@@ -1,0 +1,11 @@
+# lang/*.txt -> a C++ header: { "en", "...text..." }, ...
+file (GLOB FILES ${DIR}/*.txt)
+set (S "/* Made from lang/*.txt by embed_lang.cmake. Do not edit. */\nstatic const struct { const char *code; const char *text; } LANG_BUILTIN [] = {\n")
+foreach (F ${FILES})
+	get_filename_component (CODE ${F} NAME_WE)
+	file (READ ${F} HEX HEX)
+	string (REGEX REPLACE "([0-9a-f][0-9a-f])" "\\\\x\\1" ESC "${HEX}")
+	string (APPEND S "\t{ \"${CODE}\", \"${ESC}\" },\n")
+endforeach ()
+string (APPEND S "\t{ 0, 0 }\n};\n")
+file (WRITE ${OUT} "${S}")

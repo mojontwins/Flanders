@@ -1,0 +1,96 @@
+/*
+ * TOTETE Studio - projtree.cxx
+ */
+#include "projtree.h"
+#include "files.h"
+#include "i18n.h"
+#include <sstream>
+#include <filesystem>
+#include <algorithm>
+
+namespace fs = std::filesystem;
+
+static std::vector<std::string> words (const std::string &l) {
+	std::vector<std::string> w;
+	std::istringstream in (l.substr (0, l.find ('#')));
+	std::string s;
+	while (in >> s) w.push_back (s);
+	return w;
+}
+
+static std::string esc (std::string s) {        /* "/" is Fl_Tree's separator */
+	for (size_t i = 0; (i = s.find ('/', i)) != std::string::npos; i += 2) s.replace (i, 1, "\\/");
+	return s;
+}
+
+void ProjectTree::scan (const std::string &d) {
+	dir = d;
+	name = fs::path (d).filename ().string ();
+	items.clear ();
+	entries.clear ();
+	auto add = [&] (const std::string &where, ItemKind k, const std::string &label, const std::string &path,
+	                const std::string &arg = "", int num = -1) {
+		items.push_back (std::make_unique<Item> ());
+		Item *it = items.back ().get ();
+		it->kind = k; it->label = label; it->path = path; it->arg = arg; it->number = num;
+		entries.push_back ({ where.empty () ? esc (label) : where + "/" + esc (label), it });
+		return it;
+	};
+	std::string fMap = tr ("tree.map"), fRooms = fMap + "/" + tr ("tree.rooms"), fBack = fMap + "/" + tr ("tree.backdrops");
+	std::string fGfx = tr ("tree.graphics"), fSfx = tr ("tree.sfx"), fSrc = tr ("tree.source");
+	std::string fEng = fSrc + "/" + tr ("tree.engine"), fFiles = tr ("tree.files");
+
+	add ("", IK_CONFIG, tr ("tree.config"), join (d, "config.h"));
+	add ("", IK_MAP, fMap, join (d, "gfx/map.txt"));
+	int n = 0;
+	for (const std::string &l : read_lines (join (d, "gfx/map.txt"))) {
+		auto w = words (l);
+		if (w.size () < 2 || w [0] != "room") continue;
+		std::string nm = (isdigit ((unsigned char) w [1][0]) && w.size () > 2) ? w [2] : w [1];
+		char num [8];
+		snprintf (num, sizeof num, "%02d ", n);
+		add (fRooms, IK_ROOM, num + nm, join (d, "gfx/map.txt"), nm, n);
+		n ++;
+	}
+	for (const std::string &l : read_lines (join (d, "gfx/rooms.txt"))) {
+		if (l.rfind ("room bg ", 0) == 0) add (fBack, IK_BACKDROP, l.substr (5), join (d, "gfx/rooms.txt"), l.substr (5));
+	}
+	add (fGfx, IK_IMAGE, "tiles.png", join (d, "gfx/tiles.png"));
+	add (fGfx, IK_IMAGE, "sprites.png", join (d, "gfx/sprites.png"));
+	add (fGfx, IK_TEXT, tr ("tree.figures"), join (d, "gfx/sprites.txt"));
+	add ("", IK_TEXT, tr ("tree.script"), join (d, "gfx/script.txt"));
+	std::string sfx = join (d, "sound/sfx.txt");
+	add ("", IK_TEXT, fSfx, sfx);
+	for (const std::string &l : read_lines (sfx)) {
+		auto w = words (l);
+		if (w.size () >= 2 && w [0] == "sfx") add (fSfx, IK_SFX, w [1], sfx, w [1]);
+	}
+	add ("", IK_MUSIC, tr ("tree.music"), join (d, "sound/title.txt"));
+	for (const char *f : { "title.h", "ending.h", "hud.h", "user.h" })
+		if (file_exists (join (d, f))) add (fSrc, IK_TEXT, f, join (d, f));
+	/* the game's own engine */
+	std::string eng = join (d, "engine");
+	if (dir_exists (eng)) {
+		std::vector<std::string> files;
+		std::error_code e;
+		for (auto it = fs::recursive_directory_iterator (eng, e); it != fs::recursive_directory_iterator (); it.increment (e)) {
+			std::string ext = it->path ().extension ().string ();
+			if (it->is_regular_file () && (ext == ".c" || ext == ".h" || ext == ".txt" || ext == ".def"))
+				files.push_back (fs::relative (it->path (), eng).generic_string ());
+		}
+		std::sort (files.begin (), files.end ());
+		for (const std::string &f : files) {
+			std::string where = fEng, leaf = f;
+			size_t s = f.rfind ('/');
+			if (s != std::string::npos) { where += "/" + esc (f.substr (0, s)); leaf = f.substr (s + 1); }
+			add (where, IK_TEXT, leaf, join (eng, f));
+		}
+	}
+	add (fFiles, IK_TEXT, "map.txt", join (d, "gfx/map.txt"));
+	add (fFiles, IK_TEXT, "rooms.txt", join (d, "gfx/rooms.txt"));
+	add (fFiles, IK_TEXT, "config.h", join (d, "config.h"));
+}
+
+std::string item_text_file (const Item &it) {
+	return it.path;
+}

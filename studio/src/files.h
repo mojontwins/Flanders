@@ -1,0 +1,21 @@
+/*
+ * TOTETE Studio - files.h
+ * Small helpers around files and the system.
+ */
+#pragma once
+#include <string>
+#include <vector>
+
+std::string exe_dir ();                                 // the program's folder
+bool file_exists (const std::string &path);
+bool dir_exists (const std::string &path);
+bool read_file (const std::string &path, std::string &out);
+bool write_file (const std::string &path, const std::string &text);
+std::vector<std::string> read_lines (const std::string &path);
+std::string base_name (const std::string &path);
+std::string join (const std::string &a, const std::string &b);
+bool copy_tree (const std::string &from, const std::string &to, const std::vector<std::string> &skip, std::string &err);
+void open_with_system (const std::string &path);        // the OS's program for it
+void set_env (const char *name, const std::string &value);
+std::string get_env (const char *name);
+std::string totete_dir ();                              // engine/ and examples/ live here

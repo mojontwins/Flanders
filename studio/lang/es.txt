@@ -1,0 +1,116 @@
+# TOTETE Studio - Español.
+language.name = Español
+app.name = TOTETE Studio
+
+menu.file = Archivo
+menu.new = Nuevo proyecto...
+menu.open = Abrir proyecto...
+menu.recent = Proyectos recientes
+menu.none = (ninguno)
+menu.close = Cerrar proyecto
+menu.save = Guardar
+menu.save_all = Guardar todo
+menu.quit = Salir
+menu.edit = Editar
+menu.settings = Preferencias...
+menu.build = Compilar
+menu.run = Ejecutar
+menu.build_run = Compilar y ejecutar
+menu.help = Ayuda
+menu.about = Acerca de TOTETE Studio
+
+tool.new = Nuevo
+tool.open = Abrir
+tool.save = Guardar
+tool.build = Compilar
+tool.run = Ejecutar
+tool.build_run = Compilar y ejecutar
+tool.settings = Preferencias
+tip.new = Crear un juego nuevo (Ctrl+N)
+tip.open = Abrir la carpeta de un juego (Ctrl+O)
+tip.save = Guardar el archivo que está delante (Ctrl+S)
+tip.build = Hacer la cinta: build/game.tap (F7)
+tip.run = Abrir la cinta con el programa que el sistema tenga para los .tap (Ctrl+F5)
+tip.build_run = Compilar y luego ejecutar (F5)
+tip.settings = Idioma, tema, z88dk...
+
+tab.welcome = Bienvenida
+welcome.text = TOTETE Studio\n\nCrea un juego con Archivo > Nuevo proyecto, o abre uno con Archivo > Abrir proyecto.
+welcome.project = Elige algo en el árbol de la izquierda para editarlo.\n\nF5 compila el juego y lo ejecuta; F7 solo lo compila.
+
+tree.no_project = (sin proyecto)
+tree.config = Configuración
+tree.map = Mapa
+tree.rooms = Pantallas
+tree.backdrops = Fondos
+tree.graphics = Gráficos
+tree.figures = Figuras (sprites.txt)
+tree.script = Script
+tree.sfx = Efectos de sonido
+tree.music = Música
+tree.source = Código
+tree.engine = Motor
+tree.files = Archivos
+
+soon.text = El %1 llega en la fase %2 de TOTETE Studio.\n\nMientras tanto, edita su texto: es lo que el editor leerá y escribirá.
+soon.config = formulario de configuración
+soon.map = editor del grafo de pantallas
+soon.room = editor de pantallas y enemigos
+soon.sfx = editor de efectos de sonido
+soon.music = tracker de música
+soon.edit_text = Editar el texto
+
+image.open_system = Abrir en tu editor de imágenes
+image.reload = Recargar
+image.note = El editor de píxeles llega en la fase 7. Las pantallas y figuras usan este archivo tal como se guarde.
+
+status.no_project = Ningún proyecto abierto
+status.building = Compilando...
+status.built = Compilado: %1 bytes libres
+status.failed = La compilación ha fallado
+
+out.opened = Abierto %1
+out.no_engine_copy = Este juego no tiene carpeta engine/: usa el motor de TOTETE.
+out.building = Compilando %1...
+out.build_ok = Hecho.
+out.running = Ejecutando %1
+
+msg.not_project = %1 no es un juego de TOTETE (no tiene config.h).
+msg.save_changes = ¿Guardar los cambios de %1?
+msg.cant_write = No se puede escribir %1.
+msg.no_file = %1 no existe. ¿Crearlo?
+msg.open_first = Abre antes un proyecto.
+msg.no_totete = No se encuentra la carpeta de TOTETE (engine/, examples/). Indícala en Preferencias.
+msg.no_starters = No hay juegos en la carpeta examples/ de TOTETE de los que partir.
+msg.bad_name = El nombre no puede estar vacío ni tener / \ : * ? " < > |
+msg.exists = %1 ya existe y no está vacía.
+msg.copy_failed = Ha fallado la copia: %1
+
+dlg.open_project = Abrir la carpeta de un juego
+
+new.title = Nuevo proyecto
+new.name = Nombre:
+new.where = En la carpeta:
+new.start = Partir de:
+new.help = El juego lleva su propia copia del motor, para poder cambiarlo.
+
+settings.title = Preferencias
+settings.language = Idioma:
+settings.theme = Tema:
+settings.light = Claro
+settings.dark = Oscuro
+settings.font_size = Tamaño del texto:
+settings.z88dk = Carpeta de z88dk:
+settings.z88dk_help = La carpeta con bin/ y lib/ de z88dk (vacío: buscarla)
+settings.totete = Carpeta de TOTETE:
+settings.totete_help = La carpeta con engine/ y examples/ (vacío: junto al programa)
+settings.browse = Buscar...
+settings.choose_folder = Elige una carpeta
+
+button.ok = Aceptar
+button.cancel = Cancelar
+button.save = Guardar
+button.discard = No guardar
+button.create = Crear
+
+about.text = TOTETE Studio\nTime, Objects, Triggers, Enemies, Traps, Exit\n\nUn creador de juegos para el ZX Spectrum 48K.\nThe Mojon Twins. FLTK, z88dk, splib2.

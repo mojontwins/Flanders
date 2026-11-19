@@ -9,9 +9,8 @@
 
 #ifdef _WIN32
 #include <direct.h>
+#include <windows.h>
 #define MKDIR(d) _mkdir (d)
-#define popen _popen
-#define pclose _pclose
 #else
 #define MKDIR(d) mkdir (d, 0777)
 #endif
@@ -91,24 +90,74 @@ static long file_size (const char *path) {
 	return n;
 }
 
-static void do_compile (Project *p) {
-	char cmd [6000], path [1100], line [1024];
-	long n, end, limit;
+/* a line of a program's output */
+static void out_line (char *line) {
+	size_t l = strlen (line);
+	while (l && (line [l - 1] == '\n' || line [l - 1] == '\r')) line [-- l] = 0;
+	tt_log (TT_INFO, line);
+}
+
+/* runs cmd in the folder cwd, its output (and errors) through tt_log; its
+   exit code (-1: it couldn't run). Windows: no console window shows. */
+static int run (const char *cmd, const char *cwd) {
+#ifdef _WIN32
+	SECURITY_ATTRIBUTES sa = { sizeof sa, 0, TRUE };
+	HANDLE rd, wr;
+	STARTUPINFOA si;
+	PROCESS_INFORMATION pi;
+	char line [1024], buf [512], full [8000];
+	DWORD n, code = (DWORD) -1;
+	int k = 0;
+	if (!CreatePipe (&rd, &wr, &sa, 0)) return -1;
+	SetHandleInformation (rd, HANDLE_FLAG_INHERIT, 0);
+	memset (&si, 0, sizeof si);
+	si.cb = sizeof si;
+	si.dwFlags = STARTF_USESTDHANDLES;
+	si.hStdOutput = si.hStdError = wr;
+	si.hStdInput = GetStdHandle (STD_INPUT_HANDLE);
+	snprintf (full, sizeof full, "cmd /c %s", cmd);
+	if (!CreateProcessA (0, full, 0, 0, TRUE, CREATE_NO_WINDOW, 0, cwd, &si, &pi)) {
+		CloseHandle (rd); CloseHandle (wr);
+		return -1;
+	}
+	CloseHandle (wr);
+	while (ReadFile (rd, buf, sizeof buf, &n, 0) && n) {
+		DWORD i;
+		for (i = 0; i < n; i ++) {
+			if (buf [i] == '\n' || k == (int) sizeof line - 1) { line [k] = 0; out_line (line); k = 0; }
+			else line [k ++] = buf [i];
+		}
+	}
+	if (k) { line [k] = 0; out_line (line); }
+	CloseHandle (rd);
+	WaitForSingleObject (pi.hProcess, INFINITE);
+	GetExitCodeProcess (pi.hProcess, &code);
+	CloseHandle (pi.hProcess); CloseHandle (pi.hThread);
+	return (int) code;
+#else
+	char full [8000], line [1024];
 	FILE *pp;
+	snprintf (full, sizeof full, "cd \"%s\" && %s 2>&1", cwd, cmd);
+	pp = popen (full, "r");
+	if (!pp) return -1;
+	while (fgets (line, sizeof line, pp)) out_line (line);
+	return pclose (pp);
+#endif
+}
+
+static void do_compile (Project *p) {
+	char cmd [6000], path [1100];
+	long n, end, limit;
+	int r;
 	path_join (path, p->build, "game.bin");
 	remove (path);
 	snprintf (cmd, sizeof cmd,
-		"cd \"%s\" && zcc +zx -vn -m -unsigned -zorg=24200 -I\"%s\" -I\"%s/splib\" -I\"%s\" -I. "
-		"-l\"%s/splib/splib2tc\" -o game.bin \"%s/engine.c\" 2>&1",
-		p->build, p->dir, p->engine, p->engine, p->engine, p->engine);
-	pp = popen (cmd, "r");
-	if (!pp) die (0, 0, "can't run zcc");
-	while (fgets (line, sizeof line, pp)) {
-		size_t l = strlen (line);
-		while (l && (line [l - 1] == '\n' || line [l - 1] == '\r')) line [-- l] = 0;
-		tt_log (TT_INFO, line);
-	}
-	if (pclose (pp)) die (0, 0, "the compiler failed");
+		"zcc +zx -vn -m -unsigned -zorg=24200 -I\"%s\" -I\"%s/splib\" -I\"%s\" -I. "
+		"-l\"%s/splib/splib2tc\" -o game.bin \"%s/engine.c\"",
+		p->dir, p->engine, p->engine, p->engine, p->engine);
+	r = run (cmd, p->build);
+	if (r == -1) die (0, 0, "can't run zcc (is z88dk set up?)");
+	if (r) die (0, 0, "the compiler failed");
 	n = file_size (path);
 	if (n < 0) die (path, 0, "the compiler made nothing");
 	end = 24200 + n;
