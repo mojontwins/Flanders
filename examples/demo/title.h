@@ -1,6 +1,7 @@
 /*
  * TOTETE demo - title.h
- * title () until a key is pressed; then the game starts.
+ * title () until a key is pressed; then the game starts. With a song in
+ * sound/title.txt (Beeptune), it plays until then.
  */
 
 unsigned char *ti_name = "T O T E T E";
@@ -14,6 +15,10 @@ void title (void) {
 	t_row = 12; t_col = 6; t_attr = 0x07; sp_s = ti_keys; print_str ();
 	t_row = 18; t_col = 10; t_attr = 0x45; sp_s = ti_press; print_str ();
 	sp_UpdateNow ();
-	wait_key ();
+	#ifdef HAS_TITLE_SONG
+		bt_loop (title_song);
+	#else
+		wait_key ();
+	#endif
 	rnd_seed = 0x5A3C + frame_ct;
 }

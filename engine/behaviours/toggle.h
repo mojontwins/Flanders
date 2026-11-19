@@ -60,9 +60,8 @@
 		inc (hl)
 		cp  (ix+EN_Y2)
 		jr  c, emt_row
-		ld  hl, _sfx_n
-		ld  (hl), 9
-		ret
+		ld  a, SFX_TOGGLE
+		jp  sfx_a
 #endasm
 
 #endif

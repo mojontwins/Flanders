@@ -15,6 +15,9 @@
 #define MAX_FIG         64
 #define MAX_BEH         32
 #define MAX_FRAMES      256
+#define MAX_SFX         64
+#define MAX_SFX_STEPS   32
+#define MAX_OPTS        96
 
 typedef struct {
 	char name [64];
@@ -31,6 +34,10 @@ typedef struct {
 	int tiles;                          /* 1: FIGURE is a tile, INK an attribute (toggle) */
 	int harmless;                       /* touching it doesn't hit the player */
 	int carries;                        /* the player can stand on it */
+	char shape [16];                    /* how editors draw its parameters:
+	                                       path span box fall cells (list.txt) */
+	char label [5][48];                 /* X1 Y1 X2 Y2 SPEED, when they mean
+	                                       something else ("" = the usual) */
 	int used;
 } Behaviour;
 
@@ -50,8 +57,11 @@ typedef struct {
 } Enemy;
 
 typedef struct {
-	char name [64];                     /* a room of rooms.txt */
-	int room;                           /* its index there */
+	char name [64];                     /* its name (the script may use it) */
+	char design [64];                   /* the room of rooms.txt it draws
+	                                       ("uses DESIGN"; else its name) */
+	int room;                           /* that room's index in rooms.txt */
+	int gx, gy, has_pos;                /* "at X Y": where editors show it */
 	char exn [4][64];                   /* exits by name, "-" none */
 	int ex [4];                         /* exits: map index, 255 none */
 	int flags;                          /* 1 fly */
@@ -59,6 +69,27 @@ typedef struct {
 	int nen;
 	int line;
 } MapRoom;
+
+typedef struct {
+	int frames, period, slide, flags;   /* flags: 1 noise, 2 rest */
+} SfxStep;
+
+typedef struct {
+	char name [32];                     /* upper case: SFX_NAME */
+	int prio;
+	SfxStep step [MAX_SFX_STEPS];
+	int nsteps;
+	int line;
+} Sfx;
+
+enum { OPT_NUMBER, OPT_BOOL, OPT_CHOICE, OPT_KEY, OPT_STRING, OPT_INK, OPT_COLOUR, OPT_ATTR };
+
+typedef struct {
+	char section [64], name [64];
+	int type, min, max, none, has_default;
+	char def [128], values [512], label [128], help [256], cond [64];
+	int line;
+} CfgOpt;
 
 typedef struct {
 	char dir [1024], gfx [1024], build [1024], engine [1024];
@@ -89,6 +120,16 @@ typedef struct {
 	Buf sc_index, sc_data, sc_texts;
 	int use_c [256], use_a [256];
 	int has_s [8];                      /* by section kind, see scc.c */
+
+	/* sound (sfx.c) and the title song */
+	Sfx sfx [MAX_SFX];
+	int nsfx;
+	char sfx_file [1100];
+	Buf song;                           /* Beeptune song bytes (none: n 0) */
+
+	/* engine/config.def (configdef.c) */
+	CfgOpt opt [MAX_OPTS];
+	int nopts;
 } Project;
 
 /* conv.c */
@@ -102,5 +143,18 @@ void script_compile (Project *p);
 
 /* mktap.c */
 void mktap_run (Project *p);
+
+/* sfx.c */
+void sfx_read (Project *p);
+int sfx_index (Project *p, const char *name);
+int sfx_pitch (const char *s);
+void sfx_write (Project *p, FILE *f, int asm_part);
+int sfx_render (const Sfx *s, int idle, int slice, int faps, int rate, unsigned char **out);
+int wav_write8 (const char *path, const unsigned char *levels, int n, int rate);
+
+/* configdef.c */
+void cfgdef_read (Project *p);
+void cfgdef_check (Project *p);
+void cfgdef_write (Project *p);
 
 #endif

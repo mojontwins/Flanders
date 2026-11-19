@@ -4,13 +4,13 @@
 CC ?= cc
 CFLAGS ?= -O2 -Wall -Wno-unused-function
 WINCC ?= x86_64-w64-mingw32-gcc
-SRC = main.c util.c conv.c scc.c mktap.c
+SRC = main.c lib.c util.c conv.c scc.c mktap.c sfx.c configdef.c vendor/beeptune/song.c
 
-totete: $(SRC) util.h project.h
+totete: $(SRC) util.h project.h totete.h
 	$(CC) $(CFLAGS) -o $@ $(SRC) -lm
 
 windows: totete.exe
-totete.exe: $(SRC) util.h project.h
+totete.exe: $(SRC) util.h project.h totete.h
 	$(WINCC) $(CFLAGS) -o $@ $(SRC) -lm
 
 clean:

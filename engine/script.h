@@ -335,8 +335,9 @@ void script_lib (void) {
 			cp  $E0                     ; SOUND N
 			jr  nz, sca_ne0
 			call sc_val
-			ld  (_sfx_n), a
-			jp  _sfx
+			ld  l, a
+			ld  h, 0
+			jp  _sfx_play
 		.sca_ne0
 	#endif
 	#ifdef USE_A_E1

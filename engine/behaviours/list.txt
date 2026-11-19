@@ -1,6 +1,10 @@
-# TOTETE behaviours: NAME ID KIND [harmless] [carries]
+# TOTETE behaviours: NAME ID KIND [harmless] [carries] [shape S] [X1 "label"...]
 #   KIND sprite: the map line ends FIGURE INK; tiles: TILE ATTR (no sprite)
 #   harmless: touching it is no hit; carries: the player stands on it.
+#   shape: how editors draw its parameters: path (X1,Y1 to X2,Y2), span
+#   (X1 to X2 along row Y1), box ((X1,Y1)-(X2,Y2)), fall (at X1 from Y1
+#   down to Y2), cells (characters (X1,Y1)-(X2,Y2)). X1 Y1 X2 Y2 SPEED
+#   "label": what that number means here, when it isn't the usual.
 # A behaviour file defines two assembly routines, ei_NAME (setting up,
 # once per room) and em_NAME (moving, every frame), with IX = its record
 # (EN_* in enemies.h). Wrap it in #ifndef BEH_NAME_H ... (it may need
@@ -20,13 +24,13 @@
 #   faller    drops at a random column of X1..X2 from Y1 to Y2, then walks
 #   toggle    cells (X1,Y1)-(X2,Y2) (characters) switch every SPEED x 8
 #             frames between TILE in ATTR (deadly) and nothing
-linear    1  sprite
-chaser    2  sprite
-random    3  sprite
-drop      4  sprite
-ghost     5  sprite
-bouncer   6  sprite
-hopper    7  sprite
-platform  8  sprite harmless carries
-faller    9  sprite
-toggle    10 tiles
+linear    1  sprite                     shape path
+chaser    2  sprite                     shape span
+random    3  sprite                     shape span
+drop      4  sprite                     shape fall  X2 "wait (frames)"
+ghost     5  sprite                     shape span  SPEED "time shown (x 8 frames)"
+bouncer   6  sprite                     shape box
+hopper    7  sprite                     shape span  Y2 "hop height"
+platform  8  sprite harmless carries    shape path
+faller    9  sprite                     shape box
+toggle    10 tiles                      shape cells  SPEED "time each way (x 8 frames)"

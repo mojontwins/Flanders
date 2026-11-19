@@ -32,8 +32,10 @@
 		ld  a, (ix+EN_Y2)
 		ld  (ix+EN_MX), 1
 		ld  (ix+EN_CT), 8
-		ld  hl, _sfx_n
-		ld  (hl), 8
+		push af
+		ld  a, SFX_DRIP
+		call sfx_a
+		pop af
 	.emd_sety
 		ld  (ix+EN_Y), a
 		ret

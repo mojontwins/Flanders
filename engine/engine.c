@@ -25,6 +25,9 @@
 #include "build_cfg.h"
 #include <spritepack.h>
 #include "config.h"
+#include "config_def.h"                 /* the defaults: engine/config.def */
+
+#define MIN_FAPS_PER_FRAME 2            /* 25 fps: two interrupts a frame */
 
 /* collision map cells (put_tile in printer.h) */
 #define C_SOLID         1
@@ -39,41 +42,6 @@
 #define R_FLAGS         5
 #define R_ENEMIES       6
 #define RF_FLY          1
-
-/* defaults for options a config.h may leave out */
-#ifndef DAMAGE_MODE
-	#define DAMAGE_MODE     1
-#endif
-#ifndef ON_HIT
-	#define ON_HIT          1
-#endif
-#ifndef FLICKER_FRAMES
-	#define FLICKER_FRAMES  50
-#endif
-#ifndef TURN_FIRST
-	#define TURN_FIRST      1
-#endif
-#ifndef AIR_CONTROL
-	#define AIR_CONTROL     0
-#endif
-#ifndef AIR_SPEED
-	#define AIR_SPEED       1
-#endif
-#ifndef FALL_KILLS
-	#define FALL_KILLS      0
-#endif
-#ifndef WALK_SPEED
-	#define WALK_SPEED      2
-#endif
-#ifndef FLY_SPEED
-	#define FLY_SPEED       2
-#endif
-#ifndef BORDER_COLOUR
-	#define BORDER_COLOUR   0
-#endif
-#ifndef KEY_JUMP2
-	#define KEY_JUMP2       0
-#endif
 
 /* ====================================================================== */
 /* splib2 housekeeping                                                     */
@@ -92,7 +60,7 @@ extern void isr (void);
 	._isr
 		ld  hl, _isrc
 		inc (hl)
-		ret
+		jp  sfx_tick                ; the sound effect goes on (sfx_player.h)
 #endasm
 
 /* the sprites' clipping rectangle (IY for SPMoveSprAbs): the play area */
@@ -158,16 +126,45 @@ unsigned char __FASTCALL__ inport (unsigned int port) {
 	#endasm
 }
 
-/* 25 fps: two interrupts since the last call */
+/* ====================================================================== */
+/* Sound: sfx_player.h (at the end of this file, out of contended memory)  */
+/* plays the effects of sound/sfx.txt (SFX_* in assets.h) in the time each */
+/* frame leaves over. sfx_play (SFX_JUMP) from C; from assembly,           */
+/* ld a, SFX_JUMP + call sfx_a (keeps BC DE HL IX IY).                     */
+/* ====================================================================== */
+
+void __FASTCALL__ sfx_play (unsigned char n);
+void sfx_stop (void);
+void sfx_play_wait (unsigned char n);
+extern void sfx_idle_wait (void);
+extern void sfx_halt (void);
+
+void sfx_lib (void) {
+	#asm
+		.sfx_a
+			push bc
+			push de
+			push hl
+			ld  l, a
+			ld  h, 0
+			call _sfx_play
+			pop hl
+			pop de
+			pop bc
+			ret
+	#endasm
+}
+
+/* 25 fps: until two interrupts since the last frame, the sound playing */
 void wait_frame (void) {
-	while (isrc < 2);
+	sfx_idle_wait ();
 	isrc = 0;
 }
 
+/* wf_n interrupts (50ths of a second), the sound playing */
 unsigned char wf_n;
 void wait_frames (void) {
-	isrc = 0;
-	while (isrc < wf_n);
+	while (wf_n --) sfx_halt ();
 	isrc = 0;
 }
 
@@ -230,79 +227,8 @@ unsigned char any_key (void) {
 
 /* wait for a key (after the keys are released) */
 void wait_key (void) {
-	while (any_key ());
-	while (!any_key ());
-}
-
-/* ====================================================================== */
-/* Sound: beeper sweeps. sfx_n (set by anyone during the frame) is played  */
-/* at the end of the frame: 1 jump, 2 land, 3 die, 4 pick up, 5 door,      */
-/* 6 win, 7 tick, 8 splash, 9 zap; the script's SOUND n plays any.         */
-/* ====================================================================== */
-
-unsigned char sfx_n;
-/* per effect: length (half periods), first period, change a half period */
-unsigned char sfx_tab [] = {
-	0, 0, 0,
-	24, 40, 254,        /* 1 jump: up      */
-	6, 120, 0,          /* 2 land: a thud  */
-	120, 20, 2,         /* 3 die: down     */
-	30, 60, 254,        /* 4 pick up       */
-	40, 100, 0,         /* 5 door          */
-	200, 90, 255,       /* 6 win           */
-	4, 30, 0,           /* 7 tick          */
-	16, 30, 3,          /* 8 splash        */
-	10, 12, 1           /* 9 zap           */
-};
-#define NSFX 9
-
-void sfx (void) {
-	#asm
-			ld  a, (_sfx_n)
-			or  a
-			ret z
-			cp  NSFX + 1
-			jr  c, sfx_ok
-			xor a
-			ld  (_sfx_n), a
-			ret
-		.sfx_ok
-			ld  e, a
-			add a, a
-			add a, e
-			ld  e, a
-			ld  d, 0
-			ld  hl, _sfx_tab
-			add hl, de
-			ld  b, (hl)                 ; B = half periods
-			inc hl
-			ld  c, (hl)                 ; C = period
-			inc hl
-			ld  e, (hl)                 ; E = its change
-			xor a
-			ld  (_sfx_n), a
-			di
-			ld  d, BORDER_COLOUR        ; D = the speaker bit + the border
-		.sfx_half
-			ld  a, d
-			xor 16
-			ld  d, a
-			out ($FE), a
-			ld  a, c
-		.sfx_wait
-			push af
-			pop af
-			dec a
-			jr  nz, sfx_wait
-			ld  a, c
-			add a, e
-			jr  nz, sfx_pnz
-			inc a
-		.sfx_pnz
-			ld  c, a
-			djnz sfx_half
-			ei
-	#endasm
+	while (any_key ()) sfx_halt ();
+	while (!any_key ()) sfx_halt ();
 }
 
 /* ====================================================================== */
@@ -314,6 +240,9 @@ void hud_life (void);
 #include "player.h"
 #include "enemies.h"
 #include "script.h"
+#ifdef HAS_TITLE_SONG
+	#include "beeptune.h"               /* bt_loop (title_song) for title.h */
+#endif
 
 /* the screen (rows 0-23) blank in colour t_attr */
 void cls_all (void) {
@@ -335,7 +264,9 @@ void type_text (void) {
 		t_tile = *sp_s ++ - 32; put_raw ();
 		if (++ t_col == 32) { t_col = 0; ++ t_row; }
 		sp_UpdateNow ();
-		sfx_n = 7; sfx ();
+		#ifdef SFX_TICK
+			sfx_play (SFX_TICK);
+		#endif
 		wf_n = 2; wait_frames ();
 	}
 }
@@ -398,9 +329,9 @@ void damage (void) {
 	#if DAMAGE_MODE == 2
 		if (life > ENERGY_DRAIN) life -= ENERGY_DRAIN; else { life = 0; over = 1; }
 		hud_life ();
-		if (!(frame_ct & 3)) sfx_n = 9;
+		sfx_play (SFX_HIT);
 	#elif ON_HIT == 2
-		sfx_n = 3;
+		sfx_play (SFX_HIT);
 		if (-- life == 0) over = 1;
 		hud_life ();
 		flicker = FLICKER_FRAMES;
@@ -424,7 +355,7 @@ void on_hit (void) {
 /* lost a life (or a lot of energy) where you stand: back where you came
    into the room; 1 if it was the last */
 unsigned char die (void) {
-	sfx_n = 3; sfx ();
+	sfx_play (SFX_DIE);
 	#ifdef HAS_DEAD_FRAME
 		s_n = 0; s_f = 5 + pfacing; s_x = px; s_y = py; spr_put ();
 		sp_UpdateNow ();
@@ -501,7 +432,6 @@ unsigned char play (void) {
 			enemies_draw ();
 			player_draw ();
 			sp_UpdateNow ();
-			sfx ();
 
 			if (won) return 1;
 			if (over) return 0;
@@ -557,3 +487,6 @@ void main (void) {
 		else ending_over ();
 	}
 }
+
+/* last: the sound player's timing loop as high in memory as it gets */
+#include "sfx_player.h"

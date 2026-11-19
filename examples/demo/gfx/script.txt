@@ -22,7 +22,7 @@ PRESS FIRE AT bru_03
 	THEN
 		%STAR = 1
 		DRAW char 18 13 0 7
-		SOUND 4
+		SOUND STAR
 		TEXT 1, 23, "STAR!"
 	END
 END

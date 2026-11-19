@@ -14,8 +14,13 @@ engine/            the engine (C + inline assembly)
   player.h         walking, jumping (modes 1 and 2), falling, flying
   enemies.h        the baddies; behaviours/NAME.h each, list.txt
   script.h         the script interpreter
+  sfx_player.h     sound effects in the frame time left over (Mojon Twins, MK1)
+  beeptune.h       the title song player (Beeptune)
+  config.def       every config.h option: type, range, default, label, help
+  sound/           sfx.txt (default effects), required.txt (what the engine plays)
   splib/           splib2tc.lib, spritepack.h
 tools/             totete: converter, script compiler, compiler driver, tape
+                   (also a library: totete.h, for TOTETE Studio)
 examples/demo/     a three-room game using every part
 tests/go.sh        build + run a key script in SkoolKit (screenshots)
 ```
@@ -29,21 +34,26 @@ tools/totete build examples/demo # examples/demo/build/game.tap
 ```
 
 `totete conv GAME` only converts (build/*.h); `totete tap GAME` only makes
-the tape from build/game.bin. The engine is found next to the program
-(`../engine`), or with `-e DIR` / `$TOTETE_ENGINE`.
+the tape from build/game.bin; `totete sfxwav GAME` writes each sound effect
+as `build/sfx_NAME.wav`, timed as the player plays it. The engine is the
+game's own `engine/` folder if it has one (a full copy, so a game can
+change its engine), else `-e DIR`, `$TOTETE_ENGINE`, or `../engine` next
+to the program.
 
 ## A game folder
 
 | file | what |
 |---|---|
-| `config.h` | settings: player mode, jumps, damage, keys, MAX_ENEMIES... (see the demo's, every option is there) |
+| `config.h` | settings: player mode, jumps, damage, keys, MAX_ENEMIES... `engine/config.def` lists them all with their ranges and defaults; the build checks the values and fills in what config.h leaves out |
 | `gfx/tiles.png` | 256x64, 32 tiles a row, white = ink; tiles 0-63 are the font |
 | `gfx/rooms.txt` | rooms in roomed's format (`encoding compact`, `solid_bit 6`); `header BG HDR1`; rooms named `bg ...` are backdrops |
 | `gfx/sprites.png` | 16x16 frames, 16 a row. 0-5 the player facing right: stand, walk, walk, jump, fall, dead (optional) |
 | `gfx/sprites.txt` | the baddies' figures: `FIRST NAME [face]` (2 frames; `face`: mirrored when going left) |
-| `gfx/map.txt` | `start ROOM X Y`; `room [N] NAME LEFT RIGHT UP DOWN [fly]` and its baddies `BEHAVIOUR X1 Y1 X2 Y2 SPEED FIGURE INK` |
+| `gfx/map.txt` | `start ROOM X Y`; `room [N] NAME LEFT RIGHT UP DOWN [fly] [uses DESIGN] [at X Y]` and its baddies `BEHAVIOUR X1 Y1 X2 Y2 SPEED FIGURE INK`. `uses`: draw another room of rooms.txt (one drawing, several map rooms); `at`: where editors show the room |
 | `gfx/script.txt` | the script (optional) |
 | `gfx/loading.scr` | the loading screen (optional, 6912 bytes) |
+| `sound/sfx.txt` | the sound effects (default: the engine's); it must have those in `engine/sound/required.txt` |
+| `sound/title.txt` | the title song, Beeptune's text format (or `title.bts`); optional |
 | `title.h` `ending.h` `hud.h` `user.h` | your code: title, endings, HUD (rows 22-23), `user_frame ()` |
 
 Colours in rooms say what a cell is: BRIGHT solid, FLASH deadly (not
@@ -56,7 +66,9 @@ script conditions and actions script.txt uses, the tiles the rooms draw.
 
 `engine/behaviours/list.txt`: linear, chaser, random, drop, ghost,
 bouncer, hopper, platform (harmless, carries), faller, toggle (tiles). A
-new one is a line there (`NAME ID sprite|tiles [harmless] [carries]`) and
+new one is a line there (`NAME ID sprite|tiles [harmless] [carries]
+[shape S] [X1 "label"...]`: the shape and labels tell editors how to show
+its parameters) and
 `engine/behaviours/NAME.h` with two assembly routines, `ei_NAME` (set up)
 and `em_NAME` (move), IX pointing at the baddie's record (enemies.h).
 
@@ -77,7 +89,15 @@ covers the cell), `PLAYER FALLING`, `PLAYER NOT_FALLING`, `PLAYER STILL`.
 
 Actions: `P = V`, `P += V`, `P -= V`, `DRAW char|rect|pattern|zigzag ...`
 (a roomed line), `TEXT X, Y[, ATTR], "TEXT"` (`|` next line), `WARP TO n,
-X, Y`, `SOUND n`, `SHOW`, `PAUSE n`, `WIN GAME`, `GAME OVER`, `BREAK`,
+X, Y`, `SOUND n` (or `SOUND NAME`, an effect of sfx.txt), `SHOW`, `PAUSE n`, `WIN GAME`, `GAME OVER`, `BREAK`,
 `OVERRIDE HIT` (in PLAYER HIT: no damage this time), `CALL name`.
 
 The bytecode is described at the top of `tools/scc.c`.
+
+## Sound
+
+Effects are played by `sfx_player.h` in the time each frame leaves over,
+so they never stop the game; a more important effect (higher priority)
+isn't cut by a lesser one. `sfx_play (SFX_NAME)` in your code. The title
+plays `sound/title.txt` with `bt_loop (title_song)` until a key is pressed
+(the demo's `title.h`).

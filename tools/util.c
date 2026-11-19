@@ -7,26 +7,49 @@
 #include <string.h>
 #include <ctype.h>
 
+/* where messages go, and where an error jumps (see util.h) */
+static void log_stdout (int kind, const char *msg) {
+	if (kind == TT_INFO) printf ("%s\n", msg);
+	else fprintf (stderr, "%s%s\n", kind == TT_WARN ? "warning: " : "", msg);
+}
+void (*tt_log) (int kind, const char *msg) = log_stdout;
+jmp_buf *tt_on_error;
+char tt_error [1024];
+
+static void vmsg (char *o, size_t n, const char *file, int line, const char *fmt, va_list ap) {
+	int k = 0;
+	if (file && line) k = snprintf (o, n, "%s:%d: ", file, line);
+	else if (file) k = snprintf (o, n, "%s: ", file);
+	if (k < 0) k = 0;
+	if ((size_t) k < n) vsnprintf (o + k, n - k, fmt, ap);
+}
+
 void die (const char *file, int line, const char *fmt, ...) {
 	va_list ap;
-	if (file && line) fprintf (stderr, "%s:%d: ", file, line);
-	else if (file) fprintf (stderr, "%s: ", file);
 	va_start (ap, fmt);
-	vfprintf (stderr, fmt, ap);
+	vmsg (tt_error, sizeof tt_error, file, line, fmt, ap);
 	va_end (ap);
-	fputc ('\n', stderr);
+	if (tt_on_error) longjmp (*tt_on_error, 1);
+	tt_log (TT_ERROR, tt_error);
 	exit (1);
 }
 
 void warn (const char *file, int line, const char *fmt, ...) {
+	char m [1024];
 	va_list ap;
-	fprintf (stderr, "warning: ");
-	if (file && line) fprintf (stderr, "%s:%d: ", file, line);
-	else if (file) fprintf (stderr, "%s: ", file);
 	va_start (ap, fmt);
-	vfprintf (stderr, fmt, ap);
+	vmsg (m, sizeof m, file, line, fmt, ap);
 	va_end (ap);
-	fputc ('\n', stderr);
+	tt_log (TT_WARN, m);
+}
+
+void info (const char *fmt, ...) {
+	char m [1024];
+	va_list ap;
+	va_start (ap, fmt);
+	vsnprintf (m, sizeof m, fmt, ap);
+	va_end (ap);
+	tt_log (TT_INFO, m);
 }
 
 void buf_add (Buf *bf, int v) {

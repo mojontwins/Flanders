@@ -7,10 +7,20 @@
 #define TOTETE_UTIL_H
 
 #include <stdio.h>
+#include <setjmp.h>
 
-/* stop with "file:line: message" (line 0: no line) */
+/* Messages. die () stops with "file:line: message" (line 0: no line):
+   with tt_on_error set it longjmps there (the message in tt_error), so a
+   program using the tools as a library goes on; else it prints and exits.
+   Everything printed goes through tt_log (kind TT_INFO, TT_WARN or
+   TT_ERROR), which prints to stdout / stderr unless replaced. */
+enum { TT_INFO, TT_WARN, TT_ERROR };
+extern void (*tt_log) (int kind, const char *msg);
+extern jmp_buf *tt_on_error;
+extern char tt_error [1024];
 void die (const char *file, int line, const char *fmt, ...);
 void warn (const char *file, int line, const char *fmt, ...);
+void info (const char *fmt, ...);
 
 /* a growing array of bytes */
 typedef struct {

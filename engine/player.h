@@ -441,8 +441,8 @@ void player_move (void) {
 			ld  (_pfall), a
 			ld  a, P_RISE
 			ld  (_pstate), a
-			ld  a, 1
-			ld  (_sfx_n), a
+			ld  a, SFX_JUMP
+			call sfx_a
 			jp  pm_frame
 
 		.pm_nojump
@@ -580,8 +580,8 @@ void player_move (void) {
 			ld  (_pvx), a
 			ld  (_pframe), a
 			ld  (_pfall), a
-			ld  a, 2
-			ld  (_sfx_n), a
+			ld  a, SFX_LAND
+			call sfx_a
 			jp  pm_frame
 
 	#if AIR_CONTROL

@@ -11,7 +11,7 @@ void ending_won (void) {
 	spr_hide_all ();
 	t_attr = 0x07; cls_area ();
 	t_row = 10; t_col = 11; t_attr = 0x46; sp_s = en_won; type_text ();
-	sfx_n = 6; sfx ();
+	sfx_play_wait (SFX_WIN);
 	wait_key ();
 }
 

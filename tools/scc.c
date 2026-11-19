@@ -21,7 +21,7 @@
  *             F0 TRUE            (> and <= swap the operands)
  * Actions:    00 P V  P = V      01 P V  P += V    02 P V  P -= V
  *             20 obj  DRAW (a roomed object, compact)
- *             6D N X Y  WARP TO N, X, Y           E0 N  SOUND N
+ *             6D N X Y  WARP TO N, X, Y           E0 N  SOUND N (or NAME)
  *             E1 SHOW            E3 X Y ATTR LO HI  TEXT X, Y[, ATTR], "..."
  *             E4 N  PAUSE N      F0 WIN GAME       F1 GAME OVER
  *             F2 BREAK           F3 OVERRIDE HIT   F4 LO HI  CALL name
@@ -214,7 +214,14 @@ static int action (Project *p, Buf *b, int clause_start) {
 		buf_add (b, 0x6D); buf_add (b, room_ref (p)); operand (b); operand (b);
 		return 0x6D;
 	}
-	if (is ("SOUND")) { ti ++; buf_add (b, 0xE0); operand (b); return 0xE0; }
+	if (is ("SOUND")) {
+		int k;
+		ti ++;
+		buf_add (b, 0xE0);
+		if (ti < ntok && (k = sfx_index (p, tok [ti])) >= 0) { ti ++; buf_add (b, k); }
+		else operand (b);
+		return 0xE0;
+	}
 	if (is ("SHOW")) { ti ++; buf_add (b, 0xE1); return 0xE1; }
 	if (is ("PAUSE")) { ti ++; buf_add (b, 0xE4); operand (b); return 0xE4; }
 	if (is ("TEXT")) {

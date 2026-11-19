@@ -24,6 +24,7 @@
  * script's opcodes (USE_C_*, USE_A_*).
  */
 #include "project.h"
+#include "vendor/beeptune/song.h"
 #include <stdlib.h>
 #include <string.h>
 #include <ctype.h>
@@ -45,8 +46,8 @@ static void read_behaviours (Project *p) {
 	if (!lines_read (&ls, path)) die (path, 0, "missing (the engine's list of behaviours)");
 	p->nbeh = 0;
 	for (i = 0; i < ls.n; i ++) {
-		char *w [8];
-		int n = split (ls.l [i], w, 8);
+		char *w [24];
+		int n = split (ls.l [i], w, 24);
 		Behaviour *b;
 		if (!n) continue;
 		if (n < 3 || num (w [1], 255) < 1) die (path, i + 1, "NAME ID sprite|tiles [harmless] [carries]");
@@ -56,10 +57,22 @@ static void read_behaviours (Project *p) {
 		b->id = num (w [1], 255);
 		b->tiles = !strcmp (w [2], "tiles");
 		b->harmless = b->carries = 0;
+		snprintf (b->shape, sizeof b->shape, "%s", b->tiles ? "cells" : "path");
+		memset (b->label, 0, sizeof b->label);
 		for (j = 3; j < n; j ++) {
+			static const char *PN [] = { "X1", "Y1", "X2", "Y2", "SPEED", 0 };
+			int k;
+			for (k = 0; PN [k]; k ++) if (!strcmp (w [j], PN [k])) break;
 			if (!strcmp (w [j], "harmless")) b->harmless = 1;
 			else if (!strcmp (w [j], "carries")) b->carries = 1;
-			else die (path, i + 1, "%s: harmless or carries?", w [j]);
+			else if (!strcmp (w [j], "shape") && j + 1 < n) snprintf (b->shape, sizeof b->shape, "%s", w [++ j]);
+			else if (PN [k] && j + 1 < n) {
+				char *v = w [++ j];
+				size_t l = strlen (v);
+				if (v [0] == '"' && l >= 2) { v [l - 1] = 0; v ++; }
+				snprintf (b->label [k], sizeof b->label [k], "%s", v);
+			}
+			else die (path, i + 1, "%s: harmless, carries, shape NAME, or X1..SPEED \"label\"?", w [j]);
 		}
 		b->used = 0;
 	}
@@ -74,6 +87,8 @@ void project_open (Project *p, const char *dir, const char *engine) {
 	snprintf (p->engine, 1024, "%s", engine);
 	path_join (path, dir, "config.h");
 	config_read (&p->cfg, path);
+	cfgdef_read (p);
+	cfgdef_check (p);
 	p->max_enemies = config_int (&p->cfg, "MAX_ENEMIES", 4);
 	if (p->max_enemies < 1 || p->max_enemies > MAX_EN)
 		die ("config.h", 0, "MAX_ENEMIES: 1 to %d", MAX_EN);
@@ -309,17 +324,25 @@ static void map_read (Project *p) {
 					     n > 2 ? w [2] : "", w [1], p->nmap);
 				a = 2;
 			}
-			if (n < a + 5) die (path, i + 1, "room [N] NAME LEFT RIGHT UP DOWN [fly]");
+			if (n < a + 5) die (path, i + 1, "room [N] NAME LEFT RIGHT UP DOWN [fly] [uses DESIGN] [at X Y]");
 			m = &p->map [p->nmap ++];
 			memset (m, 0, sizeof (MapRoom));
 			snprintf (m->name, 64, "%s", w [a]);
-			m->room = room_index (p, w [a]);
-			if (m->room < 0) die (path, i + 1, "room %s is not in rooms.txt", w [a]);
+			snprintf (m->design, 64, "%s", w [a]);
+			for (j = 0; j < p->nmap - 1; j ++)
+				if (!strcmp (p->map [j].name, m->name)) die (path, i + 1, "room %s twice in the map (to draw it again: room OTHER_NAME ... uses %s)", m->name, m->name);
 			for (j = 0; j < 4; j ++) snprintf (m->exn [j], 64, "%s", w [a + 1 + j]);
 			for (j = a + 5; j < n; j ++) {
 				if (!strcmp (w [j], "fly")) m->flags |= 1;
-				else die (path, i + 1, "unknown room flag %s (fly)", w [j]);
+				else if (!strcmp (w [j], "uses") && j + 1 < n) snprintf (m->design, 64, "%s", w [++ j]);
+				else if (!strcmp (w [j], "at") && j + 2 < n) {
+					m->gx = atoi (w [j + 1]); m->gy = atoi (w [j + 2]); m->has_pos = 1;
+					j += 2;
+				}
+				else die (path, i + 1, "%s: fly, uses DESIGN or at X Y", w [j]);
 			}
+			m->room = room_index (p, m->design);
+			if (m->room < 0) die (path, i + 1, "room %s is not in rooms.txt", m->design);
 			m->line = i + 1;
 		} else {
 			Enemy *e;
@@ -553,6 +576,28 @@ static void jump_free (Project *p, Buf *o) {
 	buf_add (o, 128);
 }
 
+/* sound/title.txt or sound/title.bts: the title song (Beeptune) */
+static void song_read (Project *p) {
+	static Song song;
+	static unsigned char b [65536];
+	char path [1100], msg [256];
+	size_t n;
+	FILE *f;
+	p->song.n = 0;
+	path_join (path, p->dir, "sound/title.txt");
+	f = fopen (path, "rb");
+	if (!f) {
+		path_join (path, p->dir, "sound/title.bts");
+		f = fopen (path, "rb");
+	}
+	if (!f) return;
+	fclose (f);
+	if (song_load (&song, path, msg, sizeof msg)) die (path, 0, "%s", msg);
+	n = song_encode (&song, b, sizeof b);
+	if (!n) die (path, 0, "the song doesn't fit");
+	buf_addn (&p->song, b, (int) n);
+}
+
 void conv_run (Project *p) {
 	char path [1100];
 	FILE *f;
@@ -564,6 +609,8 @@ void conv_run (Project *p) {
 	rooms_read (p);
 	figures_read (p);
 	map_read (p);
+	sfx_read (p);
+	song_read (p);
 	script_compile (p);
 	sprites_conv (p);
 
@@ -630,6 +677,7 @@ void conv_run (Project *p) {
 	fprintf (f, "#pragma output STACKPTR=%d\n", adfree);
 	fprintf (f, "#define NSPR %d\n#define NUMBLOCKS %d\n#define AD_FREE %d\n", nspr, nblocks, adfree);
 	fclose (f);
+	cfgdef_write (p);
 
 	/* assets.h */
 	path_join (path, p->build, "assets.h");
@@ -642,6 +690,9 @@ void conv_run (Project *p) {
 	         p->start_room, p->start_x, p->start_y);
 	fprintf (f, "#define PF_LEFT 6\n");
 	if (has_dead) fprintf (f, "#define HAS_DEAD_FRAME\n");
+	sfx_write (p, f, 0);
+	if (p->song.n) fprintf (f, "#define HAS_TITLE_SONG\nextern unsigned char title_song [];\n");
+	fprintf (f, "extern unsigned char sfx_table [];\n");
 	for (i = 0; i < p->nbeh; i ++) {
 		char u [40];
 		up (u, p->beh [i].name);
@@ -710,6 +761,11 @@ void conv_run (Project *p) {
 		if (p->sc_texts.n) asm_bytes (f, p->sc_texts.b, p->sc_texts.n);
 		else fprintf (f, "\t\tdefb 0\n");
 	}
+	sfx_write (p, f, 1);
+	if (p->song.n) {
+		fprintf (f, "\t._title_song\n");
+		asm_bytes (f, p->song.b, p->song.n);
+	}
 	fprintf (f, "#endasm\n");
 	fclose (f);
 
@@ -751,7 +807,7 @@ void conv_run (Project *p) {
 	}
 	fclose (f);
 
-	printf ("totete: %d tiles, %d frames (%d stored), %d rooms (%d bytes), map %d bytes, script %d bytes\n",
+	info ("totete: %d tiles, %d frames (%d stored), %d rooms (%d bytes), map %d bytes, script %d bytes, %d sound effects%s",
 	        ntused, nftab, nfdata, nout, rooms.n, maps.n,
-	        p->sc_data.n + p->sc_index.n + p->sc_texts.n);
+	        p->sc_data.n + p->sc_index.n + p->sc_texts.n, p->nsfx, p->song.n ? ", a title song" : "");
 }

@@ -105,5 +105,5 @@ void mktap_run (Project *p) {
 	if (!f) die (path, 0, "can't write it");
 	fwrite (out.b, 1, out.n, f);
 	fclose (f);
-	printf ("totete: %s, %d bytes of code%s\n", path, ncode, scr ? ", with the loading screen" : "");
+	info ("totete: %s, %d bytes of code%s", path, ncode, scr ? ", with the loading screen" : "");
 }
