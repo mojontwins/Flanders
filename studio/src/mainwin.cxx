@@ -8,6 +8,10 @@
 #include "files.h"
 #include "builder.h"
 #include "newproject.h"
+#include "codeeditor.h"
+#include "configform.h"
+#include "symbols.h"
+#include "highlight.h"
 #include <FL/Fl.H>
 #include <FL/fl_ask.H>
 #include <FL/Fl_Native_File_Chooser.H>
@@ -55,6 +59,9 @@ MainWindow::MainWindow (int w, int h) : Fl_Double_Window (w, h) {
 	tabs->end ();
 	output = new OutputView (TREE_W, MENU_H + TOOL_H + th - OUT_H, w - TREE_W, OUT_H);
 	output->on_open = [this] (const std::string &f, int l) { open_text (f, l); };
+	g_open_location = [this] (const std::string &f, int l) { open_text (f, l); };
+	g_output = [this] (int k, const std::string &l) { output->add (k, l); };
+	g_output_clear = [this] () { output->clear (); };
 	right->end ();
 	tile->end ();
 	status = new Fl_Box (0, h - STATUS_H, w, STATUS_H);
@@ -282,7 +289,7 @@ Editor *MainWindow::open_text (const std::string &path, int line) {
 			if (fl_choice ("%s", tr ("button.cancel"), tr ("button.create"), 0, trf ("msg.no_file", path).c_str ()) != 1) return 0;
 			write_file (path, "");
 		}
-		e = new TextEditor (tabs->x (), tabs->y () + 26, tabs->w (), tabs->h () - 26, path);
+		e = new CodeEditor (tabs->x (), tabs->y () + 26, tabs->w (), tabs->h () - 26, path);
 		e->id = "text:" + path;
 		e->title = base_name (path);
 		add_editor (e);
@@ -300,12 +307,20 @@ Editor *MainWindow::open_item (Item *it) {
 	Editor *e = find_editor (id);
 	if (e) { tabs->value (e); tabs->redraw (); return e; }
 	int x = tabs->x (), y = tabs->y () + 26, w = tabs->w (), h = tabs->h () - 26;
-	if (it->kind == IK_IMAGE) {
+	if (it->kind == IK_CONFIG) {
+		std::string def = join (proj.dir, "engine/config.def");
+		if (!file_exists (def)) def = join (totete_dir (), "engine/config.def");
+		ConfigEditor *c = new ConfigEditor (x, y, w, h, it->path, def);
+		std::string path = it->path;
+		c->open_text = [this, path] () { open_text (path); };
+		e = c;
+		e->title = it->label;
+	} else if (it->kind == IK_IMAGE) {
 		e = new ImageView (x, y, w, h, it->path);
 		e->title = it->label;
 	} else {
 		static const struct { ItemKind k; const char *key; int phase; } soon [] = {
-			{ IK_CONFIG, "soon.config", 3 }, { IK_MAP, "soon.map", 4 }, { IK_ROOM, "soon.room", 5 },
+			{ IK_MAP, "soon.map", 4 }, { IK_ROOM, "soon.room", 5 },
 			{ IK_BACKDROP, "soon.room", 5 }, { IK_SFX, "soon.sfx", 6 }, { IK_MUSIC, "soon.music", 6 } };
 		for (auto &s : soon) if (s.k == it->kind) {
 			ComingSoon *c = new ComingSoon (x, y, w, h, s.key, s.phase);
@@ -364,9 +379,26 @@ bool MainWindow::open_project (const std::string &dir) {
 	output->clear ();
 	output->add (4, trf ("out.opened", dir));
 	if (!dir_exists (join (dir, "engine"))) output->add (1, tr ("out.no_engine_copy"));
+	reindex ();
 	relabel ();
 	set_status ("");
 	return true;
+}
+
+/* the symbols for completion and Go to definition */
+void MainWindow::reindex () {
+	if (!has_project ()) { project_index ().clear (); return; }
+	std::string eng = join (proj.dir, "engine");
+	if (!dir_exists (eng)) eng = join (totete_dir (), "engine");
+	project_index ().scan (proj.dir, eng);
+}
+
+/* after a save: other tabs showing that file, unchanged, read it again */
+void MainWindow::saved (Editor *by) {
+	for (int i = 0; i < tabs->children (); i ++) {
+		Editor *e = dynamic_cast<Editor *> (tabs->child (i));
+		if (e && e != by && !e->dirty () && !e->file ().empty () && e->file () == by->file ()) e->reload ();
+	}
 }
 
 bool MainWindow::close_project () {
@@ -407,8 +439,10 @@ bool MainWindow::save_all () {
 		if (f.find ("map.txt") != std::string::npos || f.find ("rooms.txt") != std::string::npos ||
 		    f.find ("sfx.txt") != std::string::npos) refresh = true;
 		if (!e->save ()) ok = false;
+		else saved (e);
 	}
 	if (refresh) refresh_tree ();
+	reindex ();
 	return ok;
 }
 
@@ -417,8 +451,9 @@ void MainWindow::save_current () {
 	if (!e) return;
 	bool refresh = e->dirty () && (e->file ().find ("map.txt") != std::string::npos ||
 		e->file ().find ("rooms.txt") != std::string::npos || e->file ().find ("sfx.txt") != std::string::npos);
-	e->save ();
+	if (e->save ()) saved (e);
 	if (refresh) refresh_tree ();
+	reindex ();
 }
 
 /* ====================================================================== */
@@ -430,21 +465,50 @@ void MainWindow::build (bool and_run) {
 	if (build_busy ()) return;
 	if (!save_all ()) return;
 	output->clear ();
+	build_errors ().clear ();
+	errors_changed ();
 	output->add (4, trf ("out.building", proj.name));
 	set_status (tr ("status.building"));
 	run_after = and_run;
 	build_start (proj.dir, BUILD_ALL,
-		[this] (int kind, const std::string &l) { output->add (kind, l); },
+		[this] (int kind, const std::string &l) {
+			/* compiler errors and warnings coloured; the places remembered */
+			std::string low = l, f;
+			for (char &c : low) c = (char) tolower ((unsigned char) c);
+			if (kind == 0 && low.find ("error") != std::string::npos) kind = 2;
+			else if (kind == 0 && low.find ("warning") != std::string::npos) kind = 1;
+			int line;
+			if (kind == 2 && parse_location (l, f, line)) {
+				f = resolve_location (f, proj.dir);
+				if (!f.empty ()) build_errors () [f].insert (line);
+			}
+			output->add (kind, l);
+		},
 		[this] (const BuildResult &r) {
+			errors_changed ();
 			if (r.ok) {
 				output->add (3, tr ("out.build_ok"));
 				set_status (trf ("status.built", std::to_string (r.bytes_left)));
 				if (run_after) run ();
+				reindex ();
 			} else {
+				std::string f;
+				int line;
+				if (parse_location (r.error, f, line)) {
+					f = resolve_location (f, proj.dir);
+					if (!f.empty ()) build_errors () [f].insert (line);
+				}
 				output->add (2, r.error);
 				set_status (tr ("status.failed"));
 			}
 		});
+}
+
+void MainWindow::errors_changed () {
+	for (int i = 0; i < tabs->children (); i ++) {
+		CodeEditor *c = dynamic_cast<CodeEditor *> (tabs->child (i));
+		if (c) c->errors_changed ();
+	}
 }
 
 void MainWindow::run () {

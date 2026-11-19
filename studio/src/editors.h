@@ -1,8 +1,8 @@
 /*
  * TOTETE Studio - editors.h
- * What opens in a tab: the text editor (phase 2: plain; phase 3 adds
- * highlighting, completion, search), an image view (until the pixel
- * editor), and a page for the editors still to come.
+ * What opens in a tab: the base class, an image view (until the pixel
+ * editor), a page for the editors still to come, and the build output.
+ * The text editor is codeeditor.h; the configuration form configform.h.
  */
 #pragma once
 #include <FL/Fl_Group.H>
@@ -25,23 +25,6 @@ public:
 	virtual void relabel () {}
 	virtual void goto_line (int) {}
 	virtual const std::string &file () const { static std::string none; return none; }
-};
-
-class TextEditor : public Editor {
-	Fl_Text_Buffer *buf;
-	Fl_Text_Editor *ed;
-	std::string path;
-	bool modified = false, hooked = false;
-	static void modify_cb (int, int, int, int, const char *, void *);
-public:
-	TextEditor (int x, int y, int w, int h, const std::string &path);
-	~TextEditor ();
-	bool dirty () const override { return modified; }
-	bool save () override;
-	void reload () override;
-	void theme_changed () override;
-	void goto_line (int line) override;
-	const std::string &file () const override { return path; }
 };
 
 class ImageView : public Editor {
@@ -67,6 +50,11 @@ public:
 	ComingSoon (int x, int y, int w, int h, const std::string &what_key, int phase);
 	void relabel () override;
 };
+
+/* "file:line:" or sccz80's "file" L:line in a line of output; and the
+   file found from the project's folder */
+bool parse_location (const std::string &l, std::string &file, int &line);
+std::string resolve_location (const std::string &file, const std::string &base_dir);
 
 /* the build output: coloured lines; a double click on "file:line" opens it */
 class OutputView : public Fl_Text_Display {

@@ -604,6 +604,8 @@ void conv_run (Project *p) {
 	Buf rooms = {0}, maps = {0}, jt = {0};
 	int roff [MAX_ROOMS], moff [MAX_MAP], nout = 0, i, j, t, ntused = 0;
 	int nspr, nblocks, adfree;
+	int packed = 0, nrdict = 0, rbuf = 0;
+	unsigned char rdict [256];
 
 	tiles_read (p);
 	rooms_read (p);
@@ -636,6 +638,8 @@ void conv_run (Project *p) {
 		buf_add (&rooms, 255);
 	}
 	for (t = 0; t < 64; t ++) p->tile_used [t] = 1;
+	if (config_int (&p->cfg, "COMPRESS_ROOMS", 0))
+		packed = rooms_compress (&rooms, roff, nout, rdict, &nrdict, &rbuf);
 
 	/* the map: per room its rooms_data index, exits, flags, baddies */
 	for (i = 0; i < p->nmap; i ++) {
@@ -690,6 +694,7 @@ void conv_run (Project *p) {
 	         p->start_room, p->start_x, p->start_y);
 	fprintf (f, "#define PF_LEFT 6\n");
 	if (has_dead) fprintf (f, "#define HAS_DEAD_FRAME\n");
+	if (packed) fprintf (f, "#define ROOMS_PACKED\n#define ROOM_BUF %d\n", rbuf);
 	sfx_write (p, f, 0);
 	if (p->song.n) fprintf (f, "#define HAS_TITLE_SONG\nextern unsigned char title_song [];\n");
 	fprintf (f, "extern unsigned char sfx_table [];\n");
@@ -742,6 +747,11 @@ void conv_run (Project *p) {
 	for (i = 0; i < nftab; i ++) fprintf (f, "\t\tdefw sf_data + %d\n", ftab [i] * 96);
 	fprintf (f, "\t._rooms_off\n");
 	for (i = 0; i < nout; i ++) fprintf (f, "\t\tdefw %d\n", roff [i]);
+	if (packed) {
+		fprintf (f, "\t.room_dict\t\t\t\t; the dictionary, right before the buffer\n");
+		if (nrdict) asm_bytes (f, rdict, nrdict);
+		fprintf (f, "\t._room_buf\n\t\tdefs %d\n", rbuf);
+	}
 	fprintf (f, "\t._rooms_data\n");
 	asm_bytes (f, rooms.b, rooms.n);
 	fprintf (f, "\t._map_off\n");

@@ -13,7 +13,8 @@ find_package (FLTK 1.4 REQUIRED CONFIG)
 set (TOOLS ${CMAKE_CURRENT_SOURCE_DIR}/../tools)
 add_library (totete STATIC
 	${TOOLS}/lib.c ${TOOLS}/util.c ${TOOLS}/conv.c ${TOOLS}/scc.c ${TOOLS}/mktap.c
-	${TOOLS}/sfx.c ${TOOLS}/configdef.c ${TOOLS}/vendor/beeptune/song.c)
+	${TOOLS}/sfx.c ${TOOLS}/configdef.c ${TOOLS}/vendor/beeptune/song.c
+	${TOOLS}/roomzx0.c ${TOOLS}/vendor/zx0/optimize.c ${TOOLS}/vendor/zx0/compress.c ${TOOLS}/vendor/zx0/memory.c)
 target_include_directories (totete PUBLIC ${TOOLS})
 if (NOT MSVC)
 	target_compile_options (totete PRIVATE -O2 -w)
@@ -32,6 +33,7 @@ endif ()
 add_executable (totete-studio WIN32 ${STUDIO_RC}
 	src/main.cxx src/i18n.cxx src/theme.cxx src/settings.cxx src/files.cxx
 	src/mainwin.cxx src/projtree.cxx src/editors.cxx src/builder.cxx src/newproject.cxx src/testdrive.cxx
+	src/highlight.cxx src/symbols.cxx src/codeeditor.cxx src/configform.cxx
 	${LANG_H})
 target_include_directories (totete-studio PRIVATE ${CMAKE_CURRENT_BINARY_DIR} src)
 target_link_libraries (totete-studio PRIVATE totete fltk::images fltk::fltk)

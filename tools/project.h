@@ -144,6 +144,9 @@ void script_compile (Project *p);
 /* mktap.c */
 void mktap_run (Project *p);
 
+/* roomzx0.c */
+int rooms_compress (Buf *data, int *roff, int nout, unsigned char *dict, int *ndict, int *bufsize);
+
 /* sfx.c */
 void sfx_read (Project *p);
 int sfx_index (Project *p, const char *name);

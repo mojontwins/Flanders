@@ -4,7 +4,16 @@ The application to make TOTETE games: a project tree, editors in tabs, the
 build output, and Build / Run. FLTK 1.4 (static), C++17; the totete tools
 are linked in as a library (`../tools/totete.h`).
 
-Phase 2 (this): the window and tree, New / Open project (a new game gets
+Phase 3 (this): the text editor (syntax colours for C with its #asm as
+Z80, the script, and the data files; completion with Ctrl+Space from the
+project's symbols; Go to definition with F12 or the right click; a find
+and replace bar, Ctrl+F / Ctrl+H, with regular expressions, case, whole
+words, in the file or the whole project; Go to line, Ctrl+G; the build's
+errors marked on their lines) and the configuration form, made from the
+engine's config.def (labels and help in English and Spanish), which
+changes only the values in config.h.
+
+Phase 2: the window and tree, New / Open project (a new game gets
 its own copy of the engine), a plain text editor for every text file, an
 image view for the PNGs, Build (in a thread; double click a `file:line`
 in the output to go there) and Run (the system's program for .tap files),

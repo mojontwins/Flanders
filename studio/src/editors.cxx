@@ -17,78 +17,6 @@
 #include <cstring>
 
 /* ====================================================================== */
-/* Text                                                                    */
-/* ====================================================================== */
-
-TextEditor::TextEditor (int x, int y, int w, int h, const std::string &p) : Editor (x, y, w, h), path (p) {
-	buf = new Fl_Text_Buffer ();
-	ed = new Fl_Text_Editor (x, y, w, h);
-	ed->buffer (buf);
-	ed->linenumber_width (48);
-	ed->linenumber_align (FL_ALIGN_RIGHT);
-	resizable (ed);
-	end ();
-	reload ();
-	theme_changed ();
-}
-
-TextEditor::~TextEditor () {
-	buf->remove_modify_callback (modify_cb, this);
-	ed->buffer (0);
-	delete buf;
-}
-
-void TextEditor::modify_cb (int, int ins, int del, int, const char *, void *data) {
-	TextEditor *t = (TextEditor *) data;
-	if ((ins || del) && !t->modified) {
-		t->modified = true;
-		if (t->on_change) t->on_change (t);
-	}
-}
-
-void TextEditor::reload () {
-	std::string s;
-	read_file (path, s);
-	if (hooked) buf->remove_modify_callback (modify_cb, this);
-	buf->text (s.c_str ());
-	buf->add_modify_callback (modify_cb, this);
-	hooked = true;
-	modified = false;
-	if (on_change) on_change (this);
-}
-
-bool TextEditor::save () {
-	if (!modified) return true;
-	char *t = buf->text ();
-	bool ok = write_file (path, t);
-	free (t);
-	if (!ok) { fl_alert ("%s", trf ("msg.cant_write", path).c_str ()); return false; }
-	modified = false;
-	if (on_change) on_change (this);
-	return true;
-}
-
-void TextEditor::theme_changed () {
-	const Theme &T = theme ();
-	ed->color (T.text_bg, T.sel);
-	ed->textcolor (T.text_fg);
-	ed->cursor_color (T.text_fg);
-	ed->linenumber_bgcolor (T.line_bg);
-	ed->linenumber_fgcolor (T.out_dim);
-	ed->textfont (FL_COURIER);
-	ed->textsize (settings ().font_size);
-	ed->linenumber_size (settings ().font_size - 2);
-	ed->redraw ();
-}
-
-void TextEditor::goto_line (int line) {
-	int pos = buf->skip_lines (0, line - 1);
-	ed->insert_position (pos);
-	ed->scroll (line > 5 ? line - 5 : 1, 0);
-	ed->take_focus ();
-}
-
-/* ====================================================================== */
 /* Images (until the pixel editor of phase 7)                              */
 /* ====================================================================== */
 
@@ -171,6 +99,13 @@ void ComingSoon::relabel () {
 	btn->label (tr ("soon.edit_text"));
 }
 
+std::string resolve_location (const std::string &file, const std::string &base) {
+	if (file_exists (file)) return file;
+	for (const std::string &f : { join (base, file), join (join (base, "gfx"), base_name (file)), join (join (base, "sound"), base_name (file)) })
+		if (file_exists (f)) return f;
+	return "";
+}
+
 /* ====================================================================== */
 /* Build output                                                            */
 /* ====================================================================== */
@@ -209,7 +144,7 @@ void OutputView::add (int kind, const std::string &line) {
 }
 
 /* "file:line:" or sccz80's "file" L:line */
-static bool location (const std::string &l, std::string &file, int &line) {
+bool parse_location (const std::string &l, std::string &file, int &line) {
 	static const std::regex a ("\"([^\"]+)\" L:([0-9]+)");
 	static const std::regex b ("^((?:[A-Za-z]:)?[^:]+):([0-9]+):");
 	std::smatch m;
@@ -227,10 +162,9 @@ int OutputView::handle (int e) {
 		std::string s = l, file;
 		free (l);
 		int line;
-		if (location (s, file, line) && on_open) {
-			if (!file_exists (file)) file = join (base_dir, file);
-			if (!file_exists (file)) file = join (join (base_dir, "gfx"), base_name (file));
-			if (file_exists (file)) on_open (file, line);
+		if (parse_location (s, file, line) && on_open) {
+			file = resolve_location (file, base_dir);
+			if (!file.empty ()) on_open (file, line);
 		}
 		return 1;
 	}

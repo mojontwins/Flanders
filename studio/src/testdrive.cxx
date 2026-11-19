@@ -7,6 +7,7 @@
  *   lang:CODE  theme:dark|light
  *   wait:SECONDS     shot:FILE.png (the screen, with ImageMagick)
  *   newproj:DIR      a new game in DIR from examples/demo
+ *   type:TEXT complete gotodef:WORD goto:LINE find:RX findproj:RX save
  *   quit
  */
 #include "mainwin.h"
@@ -15,6 +16,8 @@
 #include "theme.h"
 #include "i18n.h"
 #include "newproject.h"
+#include "codeeditor.h"
+#include "configform.h"
 #include <FL/Fl.H>
 #include <sstream>
 #include <vector>
@@ -48,6 +51,18 @@ static void step (void *) {
 		else if (c == "settings") Fl::add_timeout (0.01, [] (void *) { W->settings (); });
 		else if (c == "newdialog") Fl::add_timeout (0.01, [] (void *) { W->new_project (); });
 		else if (c == "closedialog") { if (Fl::modal ()) Fl::modal ()->hide (); }
+		else if (c == "type") { CodeEditor *e = dynamic_cast<CodeEditor *> (W->current ()); if (e) e->test_type (a); }
+		else if (c == "complete") { CodeEditor *e = dynamic_cast<CodeEditor *> (W->current ()); if (e) e->complete (); }
+		else if (c == "gotodef") { CodeEditor *e = dynamic_cast<CodeEditor *> (W->current ()); if (e) e->go_to_definition (a); }
+		else if (c == "goto") { Editor *e = W->current (); if (e) e->goto_line (atoi (a.c_str ())); }
+		else if (c == "find") { CodeEditor *e = dynamic_cast<CodeEditor *> (W->current ()); if (e) e->test_find (a, false); }
+		else if (c == "findproj") { CodeEditor *e = dynamic_cast<CodeEditor *> (W->current ()); if (e) e->test_find (a, true); }
+		else if (c == "save") W->save_current ();
+		else if (c == "cfgset") {
+			ConfigEditor *e = dynamic_cast<ConfigEditor *> (W->current ());
+			size_t q = a.find ('=');
+			if (e && q != std::string::npos) e->test_set (a.substr (0, q), a.substr (q + 1));
+		}
 		else if (c == "quit") { exit (0); }
 	}
 }

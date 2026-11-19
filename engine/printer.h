@@ -383,7 +383,9 @@ void room_objects (void) {
 	#endasm
 }
 
-/* lp = the room A of rooms_data (its header) */
+/* lp = the room A of rooms_data (its header). With COMPRESS_ROOMS, a
+   packed room (bit 15 of its rooms_off entry) is unpacked into room_buf
+   first (the dictionary lies right before it) and lp points there. */
 void room_lp (void) {
 	#asm
 		.room_lp_a
@@ -396,14 +398,86 @@ void room_lp (void) {
 			inc hl
 			ld  d, (hl)
 			ld  hl, _rooms_data
+	#ifdef ROOMS_PACKED
+			bit 7, d
+			jr  z, rl_raw
+			res 7, d
+			add hl, de
+			ld  de, _room_buf
+			call dzx0_standard
+			ld  hl, _room_buf
+			ld  (_lp), hl
+			ret
+		.rl_raw
+	#endif
 			add hl, de
 			ld  (_lp), hl
 	#endasm
 }
 
+#ifdef ROOMS_PACKED
+#asm
+	; ZX0 decoder by Einar Saukas & Urusergi, "standard" version (68 bytes),
+	; https://github.com/einar-saukas/ZX0 (BSD 3-Clause).
+	; HL: the packed data, DE: where it goes
+	.dzx0_standard
+		ld  bc, $ffff
+		push bc
+		inc bc
+		ld  a, $80
+	.dzx0s_literals
+		call dzx0s_elias
+		ldir
+		add a, a
+		jr  c, dzx0s_new_offset
+		call dzx0s_elias
+	.dzx0s_copy
+		ex  (sp), hl
+		push hl
+		add hl, de
+		ldir
+		pop hl
+		ex  (sp), hl
+		add a, a
+		jr  nc, dzx0s_literals
+	.dzx0s_new_offset
+		pop bc
+		ld  c, $fe
+		call dzx0s_elias_loop
+		inc c
+		ret z
+		ld  b, c
+		ld  c, (hl)
+		inc hl
+		rr  b
+		rr  c
+		push bc
+		ld  bc, 1
+		call nc, dzx0s_elias_backtrack
+		inc bc
+		jr  dzx0s_copy
+	.dzx0s_elias
+		inc c
+	.dzx0s_elias_loop
+		add a, a
+		jr  nz, dzx0s_elias_skip
+		ld  a, (hl)
+		inc hl
+		rla
+	.dzx0s_elias_skip
+		ret c
+	.dzx0s_elias_backtrack
+		add a, a
+		rl  c
+		rl  b
+		jr  dzx0s_elias_loop
+#endasm
+#endif
+
 /* room room_n of rooms_data: a blank play area, its backdrop (another room,
    drawn first), its objects. Its header: backdrop (0 none, else room + 1),
-   HDR1 (anything: the script reads it) */
+   HDR1 (anything: the script reads it). The room is fetched again after
+   its backdrop: a packed backdrop takes the same buffer. */
 void room_draw (void) {
 	#asm
 			ld  a, $07                  ; black paper, white ink
@@ -415,25 +489,25 @@ void room_draw (void) {
 			ld  a, (hl)                 ; the backdrop
 			inc hl
 			ld  b, (hl)                 ; HDR1
-			inc hl
-			ld  (_lp), hl
 			ld  hl, _room_hdr1
 			ld  (hl), b
 			or  a
 			jr  z, rd_objects
-			ld  hl, (_lp)
-			push hl
 			dec a
 			call room_lp_a
-			ld  hl, (_lp)               ; skip the backdrop header
-			inc hl
-			inc hl
-			ld  (_lp), hl
+			call rd_skip_hdr
 			call _room_objects
-			pop hl
-			ld  (_lp), hl
+			ld  a, (_room_n)
+			call room_lp_a
 		.rd_objects
+			call rd_skip_hdr
 			jp  _room_objects
+		.rd_skip_hdr
+			ld  hl, (_lp)
+			inc hl
+			inc hl
+			ld  (_lp), hl
+			ret
 	#endasm
 }
 

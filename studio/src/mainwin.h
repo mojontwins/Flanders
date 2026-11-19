@@ -66,6 +66,10 @@ public:
 	void theme_changed ();
 	void refresh_tree ();
 	void test_open (const std::string &tree_path);
+	void reindex ();
+	Editor *current () { return dynamic_cast<Editor *> (tabs->value ()); }
+	void saved (Editor *by);
+	void errors_changed ();
 	int handle (int e) override;
 	void resize (int x, int y, int w, int h) override;
 };
