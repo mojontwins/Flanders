@@ -1,0 +1,757 @@
+/*
+ * TOTETE tools - conv.c
+ * The converter: config.h and gfx/ into build/assets.h and
+ * build/build_cfg.h, the two headers the engine is compiled with.
+ *
+ *   gfx/tiles.png      256x64, 32 tiles a row, white = ink; 0-63 the font.
+ *                      Only the tiles in use are stored (the font always).
+ *   gfx/sprites.png    256 wide, 16x16 frames, 16 a row. Frames 0-5 are the
+ *                      player facing right (stand, walk 1, walk 2, jump,
+ *                      fall, dead); the baddies' figures follow, 2 frames
+ *                      each, named in sprites.txt. A frame with red pixels:
+ *                      red see-through, black ink, white paper; without:
+ *                      black see-through, the rest ink, and a mask made for
+ *                      it (the inside plus a 1 pixel halo).
+ *   gfx/sprites.txt    FIRST_FRAME NAME [face]: face = mirrored copies too.
+ *   gfx/rooms.txt      roomed, compact encoding, 2 header bytes (backdrop,
+ *                      HDR1). Rooms named "bg ..." are backdrops.
+ *   gfx/map.txt        start, the rooms of the game, their exits and
+ *                      baddies (format at the top of the example's file).
+ *   gfx/script.txt     the script (scc.c).
+ *
+ * Only what the game uses goes out: the rooms of map.txt and their
+ * backdrops, the figures its baddies use, the behaviours (USE_EN_*), the
+ * script's opcodes (USE_C_*, USE_A_*).
+ */
+#include "project.h"
+#include <stdlib.h>
+#include <string.h>
+#include <ctype.h>
+
+#define STB_IMAGE_IMPLEMENTATION
+#define STBI_ONLY_PNG
+#define STBI_NO_STDIO_FILES_OVERRIDE
+#include "vendor/stb_image.h"
+
+/* ====================================================================== */
+/* Opening a project                                                       */
+/* ====================================================================== */
+
+static void read_behaviours (Project *p) {
+	char path [1100];
+	Lines ls;
+	int i, j;
+	path_join (path, p->engine, "behaviours/list.txt");
+	if (!lines_read (&ls, path)) die (path, 0, "missing (the engine's list of behaviours)");
+	p->nbeh = 0;
+	for (i = 0; i < ls.n; i ++) {
+		char *w [8];
+		int n = split (ls.l [i], w, 8);
+		Behaviour *b;
+		if (!n) continue;
+		if (n < 3 || num (w [1], 255) < 1) die (path, i + 1, "NAME ID sprite|tiles [harmless] [carries]");
+		if (p->nbeh == MAX_BEH) die (path, i + 1, "too many behaviours");
+		b = &p->beh [p->nbeh ++];
+		snprintf (b->name, 32, "%s", w [0]);
+		b->id = num (w [1], 255);
+		b->tiles = !strcmp (w [2], "tiles");
+		b->harmless = b->carries = 0;
+		for (j = 3; j < n; j ++) {
+			if (!strcmp (w [j], "harmless")) b->harmless = 1;
+			else if (!strcmp (w [j], "carries")) b->carries = 1;
+			else die (path, i + 1, "%s: harmless or carries?", w [j]);
+		}
+		b->used = 0;
+	}
+}
+
+void project_open (Project *p, const char *dir, const char *engine) {
+	char path [1100];
+	memset (p, 0, sizeof (Project));
+	snprintf (p->dir, 1024, "%s", dir);
+	path_join (p->gfx, dir, "gfx");
+	path_join (p->build, dir, "build");
+	snprintf (p->engine, 1024, "%s", engine);
+	path_join (path, dir, "config.h");
+	config_read (&p->cfg, path);
+	p->max_enemies = config_int (&p->cfg, "MAX_ENEMIES", 4);
+	if (p->max_enemies < 1 || p->max_enemies > MAX_EN)
+		die ("config.h", 0, "MAX_ENEMIES: 1 to %d", MAX_EN);
+	p->player_mode = config_int (&p->cfg, "PLAYER_MODE", 1);
+	if (p->player_mode != 1 && p->player_mode != 2)
+		die ("config.h", 0, "PLAYER_MODE: 1 (Phantomas) or 2 (free)");
+	read_behaviours (p);
+}
+
+/* ====================================================================== */
+/* Images                                                                  */
+/* ====================================================================== */
+
+typedef struct {
+	int w, h;
+	unsigned char *px;                  /* RGBA */
+} Image;
+
+static void image_read (Image *im, const char *path) {
+	int ch;
+	im->px = stbi_load (path, &im->w, &im->h, &ch, 4);
+	if (!im->px) die (path, 0, "can't read it as a PNG (%s)", stbi_failure_reason ());
+}
+
+static unsigned char *pixel (Image *im, int x, int y) {
+	return im->px + (y * im->w + x) * 4;
+}
+
+/* ====================================================================== */
+/* Tiles                                                                   */
+/* ====================================================================== */
+
+static void tiles_read (Project *p) {
+	char path [1100];
+	Image im;
+	int t, x, y;
+	path_join (path, p->gfx, "tiles.png");
+	image_read (&im, path);
+	if (im.w != 256 || im.h != 64) die (path, 0, "must be 256x64, it is %dx%d", im.w, im.h);
+	for (t = 0; t < 256; t ++)
+		for (y = 0; y < 8; y ++) {
+			int b = 0;
+			for (x = 0; x < 8; x ++) {
+				unsigned char *c = pixel (&im, (t & 31) * 8 + x, (t >> 5) * 8 + y);
+				if (c [3] >= 128 && c [0] + c [1] + c [2] >= 384) b |= 128 >> x;
+			}
+			p->cells [t][y] = b;
+		}
+	stbi_image_free (im.px);
+}
+
+/* ====================================================================== */
+/* Room objects (shared with the script's DRAW)                            */
+/*   char X Y CODE ATTR | rect X Y CODE ATTR X2 Y2 |                       */
+/*   pattern X Y CODE ATTR X2 Y2 W H | zigzag X Y CODE ATTR X2 Y2          */
+/* encoded as the engine's room_object () reads them:                      */
+/*   char     X Y 0 CODE ATTR                                              */
+/*   rect     X Y 1 CODE ATTR X2 Y2                                        */
+/*   zigzag   X Y 2 CODE ATTR X2 Y2                                        */
+/*   figure   X Y 0x80|(W-1)<<3|(H-1) CODE ATTR    (a pattern, one copy)   */
+/*   pattern  X Y 0x40|(W-1)<<3|(H-1) CODE ATTR X2 Y2                      */
+/* Returns the number of words used (the object's), 0 if w [0] is not one. */
+/* ====================================================================== */
+
+int obj_encode (Project *p, char **w, int nw, Buf *out, unsigned char *tiles,
+                const char *file, int line) {
+	int npar, v [8], i, k;
+	(void) p;
+	if (!strcmp (w [0], "char")) { npar = 4; k = 0; }
+	else if (!strcmp (w [0], "rect")) { npar = 6; k = 1; }
+	else if (!strcmp (w [0], "zigzag")) { npar = 6; k = 2; }
+	else if (!strcmp (w [0], "pattern")) { npar = 8; k = 3; }
+	else return 0;
+	if (nw < npar + 1) die (file, line, "%s needs %d numbers", w [0], npar);
+	for (i = 0; i < npar; i ++) {
+		v [i] = num (w [i + 1], 255);
+		if (v [i] < 0) die (file, line, "%s: %s is not a number 0-255", w [0], w [i + 1]);
+	}
+	if (v [0] > 31 || v [1] > 23 || (k && (v [4] > 31 || v [5] > 23 || v [4] < v [0] || v [5] < v [1])))
+		die (file, line, "%s: outside the screen", w [0]);
+	if (k == 0) {
+		buf_add (out, v [0]); buf_add (out, v [1]); buf_add (out, 0);
+		buf_add (out, v [2]); buf_add (out, v [3]);
+		if (v [2] != 255) tiles [v [2]] = 1;
+	} else if (k == 1 || k == 2) {
+		buf_add (out, v [0]); buf_add (out, v [1]); buf_add (out, k);
+		buf_add (out, v [2]); buf_add (out, v [3]); buf_add (out, v [4]); buf_add (out, v [5]);
+		if (v [2] != 255) tiles [v [2]] = 1;
+		if (k == 2) {
+			if (v [2] == 255) die (file, line, "zigzag: tile 255");
+			tiles [v [2] + 1] = 1;
+		}
+	} else {
+		int pw = v [6], ph = v [7], t;
+		if (pw < 1 || pw > 8 || ph < 1 || ph > 8) die (file, line, "pattern: W and H 1 to 8");
+		t = ((pw - 1) << 3) | (ph - 1);
+		buf_add (out, v [0]); buf_add (out, v [1]);
+		if (v [4] - v [0] + 1 == pw && v [5] - v [1] + 1 == ph) {
+			buf_add (out, 0x80 | t); buf_add (out, v [2]); buf_add (out, v [3]);
+		} else {
+			buf_add (out, 0x40 | t); buf_add (out, v [2]); buf_add (out, v [3]);
+			buf_add (out, v [4]); buf_add (out, v [5]);
+		}
+		if (v [2] != 255) {
+			if (v [2] + pw * ph > 256) die (file, line, "pattern: tiles past 255");
+			for (i = 0; i < pw * ph; i ++) tiles [v [2] + i] = 1;
+		}
+	}
+	return npar + 1;
+}
+
+/* ====================================================================== */
+/* rooms.txt                                                               */
+/* ====================================================================== */
+
+static void rooms_read (Project *p) {
+	char path [1100];
+	Lines ls;
+	int i;
+	Room *r = 0;
+	int compact = 0;
+	path_join (path, p->gfx, "rooms.txt");
+	if (!lines_read (&ls, path)) die (path, 0, "missing");
+	for (i = 0; i < ls.n; i ++) {
+		char copy [1024], *w [16];
+		int n;
+		snprintf (copy, sizeof copy, "%s", ls.l [i]);
+		n = split (copy, w, 16);
+		if (!n) continue;
+		if (!strcmp (w [0], "room")) {
+			char *s = strstr (ls.l [i], "room") + 4;
+			char *e;
+			if (p->nrooms == MAX_ROOMS) die (path, i + 1, "more than %d rooms", MAX_ROOMS);
+			r = &p->rooms [p->nrooms ++];
+			memset (r, 0, sizeof (Room));
+			while (*s == ' ' || *s == '\t') s ++;
+			e = strchr (s, '#');
+			if (e) *e = 0;
+			e = s + strlen (s);
+			while (e > s && isspace ((unsigned char) e [-1])) * -- e = 0;
+			snprintf (r->name, 64, "%s", *s ? s : "room");
+			r->line = i + 1;
+		} else if (!strcmp (w [0], "header")) {
+			if (!r) die (path, i + 1, "header outside a room");
+			if (n > 1) r->hdr [0] = num (w [1], 255);
+			if (n > 2) r->hdr [1] = num (w [2], 255);
+			if (r->hdr [0] < 0 || r->hdr [1] < 0) die (path, i + 1, "header: numbers 0-255");
+		} else if (!strcmp (w [0], "end")) {
+			r = 0;
+		} else if (!strcmp (w [0], "encoding")) {
+			compact = (n > 1 && !strcmp (w [1], "compact"));
+		} else if (!strcmp (w [0], "solid_bit")) {
+			if (n < 2 || strcmp (w [1], "6")) die (path, i + 1, "the engine takes BRIGHT (bit 6) as solid: solid_bit 6");
+		} else if (!strcmp (w [0], "object")) {
+			die (path, i + 1, "custom objects: the engine knows none");
+		} else if (r) {
+			if (!obj_encode (p, w, n, &r->objs, r->tiles, path, i + 1))
+				die (path, i + 1, "unknown line: %s", w [0]);
+		}
+	}
+	if (!compact) die (path, 0, "set 'encoding compact' (the engine reads the compact encoding)");
+	for (i = 0; i < p->nrooms; i ++)
+		if (!strncmp (p->rooms [i].name, "bg ", 3)) p->backdrop [++ p->nbackdrops] = i;
+	for (i = 0; i < p->nrooms; i ++)
+		if (p->rooms [i].hdr [0] > p->nbackdrops)
+			die (path, p->rooms [i].line, "room %s: backdrop %d, there are %d",
+			     p->rooms [i].name, p->rooms [i].hdr [0], p->nbackdrops);
+}
+
+static int room_index (Project *p, const char *name) {
+	int i;
+	for (i = 0; i < p->nrooms; i ++) if (!strcmp (p->rooms [i].name, name)) return i;
+	return -1;
+}
+
+/* ====================================================================== */
+/* sprites.txt (figures)                                                   */
+/* ====================================================================== */
+
+static void figures_read (Project *p) {
+	char path [1100];
+	Lines ls;
+	int i;
+	path_join (path, p->gfx, "sprites.txt");
+	if (!lines_read (&ls, path)) return;
+	for (i = 0; i < ls.n; i ++) {
+		char *w [8];
+		int n = split (ls.l [i], w, 8);
+		Figure *f;
+		if (!n) continue;
+		if (n < 2 || num (w [0], 255) < 6) die (path, i + 1, "FIRST_FRAME NAME [face] (frames 0-5 are the player)");
+		if (p->nfig == MAX_FIG) die (path, i + 1, "too many figures");
+		f = &p->fig [p->nfig ++];
+		f->first = num (w [0], 255);
+		snprintf (f->name, 64, "%s", w [1]);
+		f->face = (n > 2 && !strcmp (w [2], "face"));
+	}
+}
+
+static int figure_index (Project *p, const char *name) {
+	int i;
+	for (i = 0; i < p->nfig; i ++) if (!strcmp (p->fig [i].name, name)) return i;
+	return -1;
+}
+
+/* ====================================================================== */
+/* map.txt                                                                 */
+/* ====================================================================== */
+
+static void map_read (Project *p) {
+	char path [1100];
+	Lines ls;
+	int i, j, k;
+	MapRoom *m = 0;
+	path_join (path, p->gfx, "map.txt");
+	if (!lines_read (&ls, path)) die (path, 0, "missing");
+	for (i = 0; i < ls.n; i ++) {
+		char *w [16];
+		int n = split (ls.l [i], w, 16);
+		if (!n) continue;
+		if (!strcmp (w [0], "start")) {
+			if (n != 4) die (path, i + 1, "start ROOM X Y");
+			snprintf (p->start, 64, "%s", w [1]);
+			p->start_x = num (w [2], 240);
+			p->start_y = num (w [3], 160);
+			if (p->start_x < 0 || p->start_y < 0) die (path, i + 1, "start: x 0-240, y 0-160");
+		} else if (!strcmp (w [0], "room")) {
+			int a = 1;
+			if (p->nmap == MAX_MAP) die (path, i + 1, "more than %d rooms", MAX_MAP);
+			if (n > 1 && isdigit ((unsigned char) w [1][0])) {
+				if (num (w [1], 255) != p->nmap)
+					die (path, i + 1, "room %s: numbered %s, but it is room %d (they count from 0 in order)",
+					     n > 2 ? w [2] : "", w [1], p->nmap);
+				a = 2;
+			}
+			if (n < a + 5) die (path, i + 1, "room [N] NAME LEFT RIGHT UP DOWN [fly]");
+			m = &p->map [p->nmap ++];
+			memset (m, 0, sizeof (MapRoom));
+			snprintf (m->name, 64, "%s", w [a]);
+			m->room = room_index (p, w [a]);
+			if (m->room < 0) die (path, i + 1, "room %s is not in rooms.txt", w [a]);
+			for (j = 0; j < 4; j ++) snprintf (m->exn [j], 64, "%s", w [a + 1 + j]);
+			for (j = a + 5; j < n; j ++) {
+				if (!strcmp (w [j], "fly")) m->flags |= 1;
+				else die (path, i + 1, "unknown room flag %s (fly)", w [j]);
+			}
+			m->line = i + 1;
+		} else {
+			Enemy *e;
+			int b = -1;
+			for (j = 0; j < p->nbeh; j ++) if (!strcmp (p->beh [j].name, w [0])) b = j;
+			if (b < 0) die (path, i + 1, "unknown line (or behaviour): %s", w [0]);
+			if (!m) die (path, i + 1, "a baddie before the first room");
+			if (m->nen == p->max_enemies) die (path, i + 1, "more than MAX_ENEMIES (%d) baddies in a room", p->max_enemies);
+			if (n != 8) die (path, i + 1, "%s X1 Y1 X2 Y2 SPEED %s", w [0], p->beh [b].tiles ? "TILE ATTR" : "FIGURE INK");
+			e = &m->en [m->nen ++];
+			e->beh = b;
+			e->line = i + 1;
+			for (k = 0; k < 5; k ++) {
+				e->v [k] = num (w [k + 1], 255);
+				if (e->v [k] < 0) die (path, i + 1, "%s is not a number 0-255", w [k + 1]);
+			}
+			if (p->beh [b].tiles) {
+				e->frame = num (w [6], 255);
+				e->mode = num (w [7], 255);
+				if (e->frame < 0 || e->mode < 0) die (path, i + 1, "TILE and ATTR: 0-255");
+			} else {
+				snprintf (e->fig, 64, "%s", w [6]);
+				if (figure_index (p, w [6]) < 0) die (path, i + 1, "figure %s is not in sprites.txt", w [6]);
+				e->mode = num (w [7], 127);
+				if (e->mode < 0) die (path, i + 1, "INK: 0-7, +64 BRIGHT");
+			}
+			p->beh [b].used = 1;
+		}
+	}
+	if (!p->nmap) die (path, 0, "no rooms");
+	p->start_room = -1;
+	for (i = 0; i < p->nmap; i ++) {
+		if (!strcmp (p->map [i].name, p->start)) p->start_room = i;
+		for (j = 0; j < 4; j ++) {
+			if (!strcmp (p->map [i].exn [j], "-")) { p->map [i].ex [j] = 255; continue; }
+			p->map [i].ex [j] = -1;
+			for (k = 0; k < p->nmap; k ++) if (!strcmp (p->map [k].name, p->map [i].exn [j])) p->map [i].ex [j] = k;
+			if (p->map [i].ex [j] < 0)
+				die (path, p->map [i].line, "exit to %s, not a room of map.txt", p->map [i].exn [j]);
+		}
+	}
+	if (p->start_room < 0) die (path, 0, "needs \"start ROOM X Y\" with one of its rooms");
+}
+
+/* ====================================================================== */
+/* Sprites                                                                 */
+/* ====================================================================== */
+
+typedef struct {
+	unsigned char ink [16][16], mask [16][16];   /* mask 1 = see-through */
+	int empty;
+} Pic;
+
+static void auto_mask (Pic *pc) {
+	unsigned char out [16][16];
+	int st [600][2], sp = 0, x, y, dx, dy;
+	memset (out, 0, sizeof out);
+	for (x = 0; x < 16; x ++) {
+		st [sp][0] = x; st [sp ++][1] = 0;
+		st [sp][0] = x; st [sp ++][1] = 15;
+		st [sp][0] = 0; st [sp ++][1] = x;
+		st [sp][0] = 15; st [sp ++][1] = x;
+	}
+	while (sp) {
+		sp --;
+		x = st [sp][0]; y = st [sp][1];
+		if (x < 0 || x > 15 || y < 0 || y > 15 || out [y][x] || pc->ink [y][x]) continue;
+		out [y][x] = 1;
+		if (sp < 590) {
+			st [sp][0] = x + 1; st [sp ++][1] = y;
+			st [sp][0] = x - 1; st [sp ++][1] = y;
+			st [sp][0] = x; st [sp ++][1] = y + 1;
+			st [sp][0] = x; st [sp ++][1] = y - 1;
+		}
+	}
+	for (y = 0; y < 16; y ++)
+		for (x = 0; x < 16; x ++) {
+			int keep = out [y][x];
+			for (dy = -1; dy <= 1; dy ++)
+				for (dx = -1; dx <= 1; dx ++)
+					if (x + dx >= 0 && x + dx < 16 && y + dy >= 0 && y + dy < 16 && pc->ink [y + dy][x + dx]) keep = 0;
+			pc->mask [y][x] = keep;
+		}
+}
+
+static void pic_read (Image *im, int n, Pic *pc) {
+	int ox = (n & 15) * 16, oy = (n >> 4) * 16, x, y, red = 0;
+	for (y = 0; y < 16; y ++)
+		for (x = 0; x < 16; x ++) {
+			unsigned char *c = pixel (im, ox + x, oy + y);
+			if (c [3] >= 128 && c [0] > 160 && c [1] < 100 && c [2] < 100) red = 1;
+		}
+	pc->empty = 1;
+	for (y = 0; y < 16; y ++)
+		for (x = 0; x < 16; x ++) {
+			unsigned char *c = pixel (im, ox + x, oy + y);
+			int a = c [3] >= 128, dark = c [0] + c [1] + c [2] < 384;
+			int isred = a && c [0] > 160 && c [1] < 100 && c [2] < 100;
+			if (red) {
+				pc->ink [y][x] = a && !isred && dark;
+				pc->mask [y][x] = !a || isred;
+			} else {
+				pc->ink [y][x] = a && !dark;
+				pc->mask [y][x] = 0;
+			}
+			if (pc->ink [y][x] || !pc->mask [y][x]) pc->empty = 0;
+		}
+	if (!red) {
+		auto_mask (pc);
+		pc->empty = 1;
+		for (y = 0; y < 16; y ++) for (x = 0; x < 16; x ++) if (pc->ink [y][x]) pc->empty = 0;
+	}
+}
+
+static void pic_mirror (Pic *a, Pic *b) {
+	int x, y;
+	for (y = 0; y < 16; y ++)
+		for (x = 0; x < 16; x ++) {
+			b->ink [y][x] = a->ink [y][15 - x];
+			b->mask [y][x] = a->mask [y][15 - x];
+		}
+	b->empty = a->empty;
+}
+
+/* splib2 masked data: per column 16 lines then 8 blank, (graphic, mask) */
+static void pic_bytes (Pic *pc, unsigned char *o) {
+	int half, y, x, n = 0;
+	for (half = 0; half < 16; half += 8) {
+		for (y = 0; y < 16; y ++) {
+			int g = 0, m = 0;
+			for (x = 0; x < 8; x ++) {
+				if (pc->ink [y][half + x]) g |= 128 >> x;
+				if (pc->mask [y][half + x]) m |= 128 >> x;
+			}
+			o [n ++] = g; o [n ++] = m;
+		}
+		for (y = 0; y < 8; y ++) { o [n ++] = 0; o [n ++] = 255; }
+	}
+}
+
+/* the frames that go out, each stored once */
+static unsigned char fdata [MAX_FRAMES][96];
+static int nfdata;
+static int ftab [MAX_FRAMES], nftab;
+
+static void frame_out (Pic *pc) {
+	unsigned char b [96];
+	int i;
+	if (nftab == MAX_FRAMES) die ("sprites.png", 0, "too many frames");
+	pic_bytes (pc, b);
+	for (i = 0; i < nfdata; i ++) if (!memcmp (fdata [i], b, 96)) break;
+	if (i == nfdata) memcpy (fdata [nfdata ++], b, 96);
+	ftab [nftab ++] = i;
+}
+
+static int has_dead;
+
+static void sprites_conv (Project *p) {
+	char path [1100];
+	Image im;
+	Pic pc, mr;
+	int i, nf;
+	path_join (path, p->gfx, "sprites.png");
+	image_read (&im, path);
+	if (im.w != 256 || im.h % 16) die (path, 0, "must be 256 wide, rows of 16x16 frames");
+	nf = (im.h / 16) * 16;
+	nfdata = nftab = 0;
+	/* the player: 0-5 right, then 0-5 left */
+	for (i = 0; i < 6; i ++) { pic_read (&im, i, &pc); frame_out (&pc); if (i == 5) has_dead = !pc.empty; }
+	for (i = 0; i < 6; i ++) { pic_read (&im, i, &pc); pic_mirror (&pc, &mr); frame_out (&mr); }
+	/* the figures the baddies use */
+	for (i = 0; i < p->nmap; i ++) {
+		int j;
+		for (j = 0; j < p->map [i].nen; j ++)
+			if (!p->beh [p->map [i].en [j].beh].tiles)
+				p->fig [figure_index (p, p->map [i].en [j].fig)].used = 1;
+	}
+	for (i = 0; i < p->nfig; i ++) {
+		Figure *f = &p->fig [i];
+		int k;
+		if (!f->used) continue;
+		if (f->first + 2 > nf) die (path, 0, "figure %s: frames %d-%d, the sheet has %d", f->name, f->first, f->first + 1, nf);
+		f->out = nftab;
+		for (k = 0; k < 2; k ++) { pic_read (&im, f->first + k, &pc); frame_out (&pc); }
+		if (f->face)
+			for (k = 0; k < 2; k ++) { pic_read (&im, f->first + k, &pc); pic_mirror (&pc, &mr); frame_out (&mr); }
+	}
+	stbi_image_free (im.px);
+}
+
+/* ====================================================================== */
+/* Output                                                                  */
+/* ====================================================================== */
+
+static void asm_bytes (FILE *f, const unsigned char *b, int n) {
+	int i;
+	for (i = 0; i < n; i ++) {
+		if (i % 16 == 0) fprintf (f, "%s\t\tdefb ", i ? "\n" : "");
+		else fputc (',', f);
+		fprintf (f, "%d", b [i]);
+	}
+	if (n) fputc ('\n', f);
+}
+
+static void up (char *o, const char *s) {
+	for (; *s; s ++) *o ++ = isalnum ((unsigned char) *s) ? toupper ((unsigned char) *s) : '_';
+	*o = 0;
+}
+
+/* mode 2: the jump, a table of (down, across) pairs ending in 128, made
+   from JUMP_HEIGHT and JUMP_LENGTH: up and back to the same height */
+static void jump_free (Project *p, Buf *o) {
+	int h = config_int (&p->cfg, "JUMP_HEIGHT", 34);
+	int l = config_int (&p->cfg, "JUMP_LENGTH", 48);
+	int v = 1, sum = 0, n, i, acc = 0, done = 0, up [64], k = 0;
+	while (sum + v <= h) { sum += v; v ++; }
+	/* speeds 1..v-1 add to sum; the rest of h goes in the first frame */
+	for (i = v - 1; i >= 1; i --) up [k ++] = i;
+	if (k == 0) up [k ++] = 1;
+	up [0] += h - sum;
+	n = k * 2;
+	for (i = 0; i < n; i ++) {
+		int dy = i < k ? - up [i] : up [n - 1 - i];
+		int dx;
+		acc += l;
+		dx = acc / n - done;
+		done += dx;
+		buf_add (o, dy & 255);
+		buf_add (o, dx);
+	}
+	buf_add (o, 128);
+}
+
+void conv_run (Project *p) {
+	char path [1100];
+	FILE *f;
+	Buf rooms = {0}, maps = {0}, jt = {0};
+	int roff [MAX_ROOMS], moff [MAX_MAP], nout = 0, i, j, t, ntused = 0;
+	int nspr, nblocks, adfree;
+
+	tiles_read (p);
+	rooms_read (p);
+	figures_read (p);
+	map_read (p);
+	script_compile (p);
+	sprites_conv (p);
+
+	/* the rooms that go out: those of the map and their backdrops */
+	for (i = 0; i < p->nmap; i ++) {
+		Room *r = &p->rooms [p->map [i].room];
+		r->used = 1;
+		if (r->hdr [0]) p->rooms [p->backdrop [r->hdr [0]]].used = 1;
+	}
+	for (i = 0; i < p->nrooms; i ++) {
+		Room *r = &p->rooms [i];
+		if (!r->used) continue;
+		r->out = nout ++;
+		for (t = 0; t < 256; t ++) if (r->tiles [t]) p->tile_used [t] = 1;
+	}
+	for (i = 0; i < p->nrooms; i ++) {
+		Room *r = &p->rooms [i];
+		if (!r->used) continue;
+		roff [r->out] = rooms.n;
+		buf_add (&rooms, r->hdr [0] ? p->rooms [p->backdrop [r->hdr [0]]].out + 1 : 0);
+		buf_add (&rooms, r->hdr [1]);
+		buf_addn (&rooms, r->objs.b, r->objs.n);
+		buf_add (&rooms, 255);
+	}
+	for (t = 0; t < 64; t ++) p->tile_used [t] = 1;
+
+	/* the map: per room its rooms_data index, exits, flags, baddies */
+	for (i = 0; i < p->nmap; i ++) {
+		MapRoom *m = &p->map [i];
+		moff [i] = maps.n;
+		buf_add (&maps, p->rooms [m->room].out);
+		for (j = 0; j < 4; j ++) buf_add (&maps, m->ex [j]);
+		buf_add (&maps, m->flags);
+		buf_add (&maps, m->nen);
+		for (j = 0; j < m->nen; j ++) {
+			Enemy *e = &m->en [j];
+			Behaviour *b = &p->beh [e->beh];
+			int k, fr, mode;
+			if (b->tiles) {
+				fr = e->frame; mode = e->mode;
+				if (fr != 255) p->tile_used [fr] = 1;
+			} else {
+				Figure *fg = &p->fig [figure_index (p, e->fig)];
+				fr = fg->out;
+				mode = (e->mode & 0x47) | (fg->face ? 0x10 : 0);
+			}
+			buf_add (&maps, b->id);
+			for (k = 0; k < 5; k ++) buf_add (&maps, e->v [k]);
+			buf_add (&maps, fr);
+			buf_add (&maps, mode);
+		}
+	}
+	for (t = 0; t < 256; t ++) if (p->tile_used [t]) ntused ++;
+	if (p->player_mode == 2) jump_free (p, &jt);
+
+	/* build_cfg.h: memory for splib2's sprites */
+	nspr = 1 + p->max_enemies;
+	nblocks = nspr * 10 + 9;
+	adfree = 0xF000 - nblocks * 15;
+	path_join (path, p->build, "build_cfg.h");
+	f = fopen (path, "w");
+	if (!f) die (path, 0, "can't write it (is there a build/ folder?)");
+	fprintf (f, "/* Made by totete from config.h. Do not edit. */\n");
+	fprintf (f, "#pragma output STACKPTR=%d\n", adfree);
+	fprintf (f, "#define NSPR %d\n#define NUMBLOCKS %d\n#define AD_FREE %d\n", nspr, nblocks, adfree);
+	fclose (f);
+
+	/* assets.h */
+	path_join (path, p->build, "assets.h");
+	f = fopen (path, "w");
+	if (!f) die (path, 0, "can't write it");
+	fprintf (f, "/* Made by totete from gfx/. Do not edit: build again. */\n\n");
+	fprintf (f, "#define NTILES_USED %d\n", ntused);
+	fprintf (f, "#define NROOMS %d\n", p->nmap);
+	fprintf (f, "#define START_ROOM %d\n#define START_X %d\n#define START_Y %d\n",
+	         p->start_room, p->start_x, p->start_y);
+	fprintf (f, "#define PF_LEFT 6\n");
+	if (has_dead) fprintf (f, "#define HAS_DEAD_FRAME\n");
+	for (i = 0; i < p->nbeh; i ++) {
+		char u [40];
+		up (u, p->beh [i].name);
+		fprintf (f, "#define E_%s %d\n", u, p->beh [i].id);
+		if (p->beh [i].used) fprintf (f, "#define USE_EN_%s\n", u);
+	}
+	for (i = 0; i < p->nfig; i ++) {
+		char u [70];
+		if (!p->fig [i].used) continue;
+		up (u, p->fig [i].name);
+		fprintf (f, "#define F_%s %d\n", u, p->fig [i].out);
+	}
+	if (p->has_script) {
+		static const char *kinds [] = { "GAME", "ANY", "FIRE", "HIT", "FRAME", "SCREEN", "FIRE_N", "SUB" };
+		fprintf (f, "#define USE_SCRIPT\n");
+		for (i = 0; i < 8; i ++) if (p->has_s [i]) fprintf (f, "#define HAS_S_%s\n", kinds [i]);
+		for (i = 0; i < 256; i ++) {
+			if (p->use_c [i]) fprintf (f, "#define USE_C_%02X\n", i);
+			if (p->use_a [i]) fprintf (f, "#define USE_A_%02X\n", i);
+		}
+	}
+	fprintf (f, "\nextern unsigned char tiles [];\nextern unsigned char tiles_idx [];\n");
+	fprintf (f, "extern unsigned char sprite_frames [];\nextern unsigned int sprite_ftab [];\n");
+	fprintf (f, "extern unsigned char rooms_data [];\nextern unsigned int rooms_off [];\n");
+	fprintf (f, "extern unsigned int map_off [];\n");
+	if (p->player_mode == 2) fprintf (f, "extern unsigned char jump_free [];\n");
+	if (p->has_script)
+		fprintf (f, "extern unsigned char script_index [];\nextern unsigned char script_data [];\nextern unsigned char script_texts [];\n");
+	fprintf (f, "\n#asm\n\t._tiles\n");
+	{
+		Buf tb = {0}, ti = {0};
+		for (t = 0; t < 256; t ++)
+			if (p->tile_used [t]) { buf_addn (&tb, p->cells [t], 8); buf_add (&ti, t); }
+		asm_bytes (f, tb.b, tb.n);
+		fprintf (f, "\t._tiles_idx\n");
+		asm_bytes (f, ti.b, ti.n);
+	}
+	fprintf (f, "\t._sprite_frames\n");
+	{
+		unsigned char blank [16];
+		for (i = 0; i < 16; i += 2) { blank [i] = 0; blank [i + 1] = 255; }
+		asm_bytes (f, blank, 16);
+		fprintf (f, "\t.sf_data\n");
+		for (i = 0; i < nfdata; i ++) asm_bytes (f, fdata [i], 96);
+	}
+	fprintf (f, "\t._sprite_ftab\n");
+	for (i = 0; i < nftab; i ++) fprintf (f, "\t\tdefw sf_data + %d\n", ftab [i] * 96);
+	fprintf (f, "\t._rooms_off\n");
+	for (i = 0; i < nout; i ++) fprintf (f, "\t\tdefw %d\n", roff [i]);
+	fprintf (f, "\t._rooms_data\n");
+	asm_bytes (f, rooms.b, rooms.n);
+	fprintf (f, "\t._map_off\n");
+	for (i = 0; i < p->nmap; i ++) fprintf (f, "\t\tdefw map_data + %d\n", moff [i]);
+	fprintf (f, "\t.map_data\n");
+	asm_bytes (f, maps.b, maps.n);
+	if (p->player_mode == 2) {
+		fprintf (f, "\t._jump_free\n");
+		asm_bytes (f, jt.b, jt.n);
+	}
+	if (p->has_script) {
+		fprintf (f, "\t._script_index\n");
+		asm_bytes (f, p->sc_index.b, p->sc_index.n);
+		fprintf (f, "\t._script_data\n");
+		asm_bytes (f, p->sc_data.b, p->sc_data.n);
+		fprintf (f, "\t._script_texts\n");
+		if (p->sc_texts.n) asm_bytes (f, p->sc_texts.b, p->sc_texts.n);
+		else fprintf (f, "\t\tdefb 0\n");
+	}
+	fprintf (f, "#endasm\n");
+	fclose (f);
+
+	/* behaviours.h: the code of the behaviours in use, and their tables */
+	path_join (path, p->build, "behaviours.h");
+	f = fopen (path, "w");
+	if (!f) die (path, 0, "can't write it");
+	{
+		int maxid = 0, carry = 0;
+		fprintf (f, "/* Made by totete from the map's baddies. Do not edit. */\n\n");
+		for (i = 0; i < p->nbeh; i ++) {
+			if (p->beh [i].id > maxid) maxid = p->beh [i].id;
+			if (p->beh [i].used) {
+				fprintf (f, "#include \"behaviours/%s.h\"\n", p->beh [i].name);
+				if (p->beh [i].carries) carry = 1;
+			}
+		}
+		fprintf (f, "\n#asm\n\t.ei_jump\n");
+		for (t = 0; t <= maxid; t ++) {
+			for (i = 0; i < p->nbeh; i ++) if (p->beh [i].id == t && p->beh [i].used) break;
+			fprintf (f, "\t\tdefw %s%s\n", i < p->nbeh ? "ei_" : "ei_ret", i < p->nbeh ? p->beh [i].name : "");
+		}
+		fprintf (f, "\t.em_jump\n");
+		for (t = 0; t <= maxid; t ++) {
+			for (i = 0; i < p->nbeh; i ++) if (p->beh [i].id == t && p->beh [i].used) break;
+			fprintf (f, "\t\tdefw %s%s\n", i < p->nbeh ? "em_" : "em_ret", i < p->nbeh ? p->beh [i].name : "");
+		}
+		fprintf (f, "\t.en_kind\t\t\t\t; 1 a sprite, 2 it hurts, 4 it carries\n\t\tdefb 0");
+		for (t = 1; t <= maxid; t ++) {
+			int k = 0;
+			for (i = 0; i < p->nbeh; i ++) if (p->beh [i].id == t) {
+				Behaviour *b = &p->beh [i];
+				k = (b->tiles ? 0 : 1) | (b->harmless || b->tiles ? 0 : 2) | (b->carries ? 4 : 0);
+			}
+			fprintf (f, ", %d", k);
+		}
+		fprintf (f, "\n#endasm\n");
+		if (carry) fprintf (f, "#define USE_CARRY\n");
+	}
+	fclose (f);
+
+	printf ("totete: %d tiles, %d frames (%d stored), %d rooms (%d bytes), map %d bytes, script %d bytes\n",
+	        ntused, nftab, nfdata, nout, rooms.n, maps.n,
+	        p->sc_data.n + p->sc_index.n + p->sc_texts.n);
+}

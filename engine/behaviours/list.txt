@@ -1,0 +1,32 @@
+# TOTETE behaviours: NAME ID KIND [harmless] [carries]
+#   KIND sprite: the map line ends FIGURE INK; tiles: TILE ATTR (no sprite)
+#   harmless: touching it is no hit; carries: the player stands on it.
+# A behaviour file defines two assembly routines, ei_NAME (setting up,
+# once per room) and em_NAME (moving, every frame), with IX = its record
+# (EN_* in enemies.h). Wrap it in #ifndef BEH_NAME_H ... (it may need
+# another: platform.h includes linear.h).
+# A map.txt line: NAME X1 Y1 X2 Y2 SPEED FIGURE INK (pixels; toggle:
+# characters). Each one is engine/behaviours/NAME.h, compiled only when
+# map.txt uses it (USE_EN_NAME).
+#
+#   linear    back and forth between (X1,Y1) and (X2,Y2), SPEED px a frame
+#   chaser    along row Y1, X1..X2, towards the player
+#   random    along row Y1, X1..X2, turning at random
+#   drop      falls from (X1,Y1) to Y2, splashes, waits X2 frames
+#   ghost     shows at a random column of X1..X2 on row Y1, SPEED x 8 frames
+#   bouncer   bounces diagonally inside the box (X1,Y1)-(X2,Y2)
+#   hopper    along row Y1, X1..X2, hopping Y2 px high
+#   platform  like linear, harmless; carries the player
+#   faller    drops at a random column of X1..X2 from Y1 to Y2, then walks
+#   toggle    cells (X1,Y1)-(X2,Y2) (characters) switch every SPEED x 8
+#             frames between TILE in ATTR (deadly) and nothing
+linear    1  sprite
+chaser    2  sprite
+random    3  sprite
+drop      4  sprite
+ghost     5  sprite
+bouncer   6  sprite
+hopper    7  sprite
+platform  8  sprite harmless carries
+faller    9  sprite
+toggle    10 tiles

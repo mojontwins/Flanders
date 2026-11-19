@@ -1,0 +1,13 @@
+wait 60
+tap SPACE
+wait 30
+poke px 0 239
+key p 6
+wait 4
+pc
+wait 1
+pc
+wait 1
+pc
+wait 3
+pc

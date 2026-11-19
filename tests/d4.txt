@@ -1,0 +1,21 @@
+wait 60
+tap SPACE
+wait 30
+poke life 0 99
+poke px 0 239
+key p 6
+wait 40
+shot r1
+print
+mem 861D 48 16
+poke px 0 128
+poke py 0 80
+wait 20
+print
+shot plat1
+wait 40
+print
+shot plat2
+wait 40
+print
+shot plat3

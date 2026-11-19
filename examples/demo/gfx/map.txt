@@ -1,0 +1,21 @@
+# TOTETE demo: the map. Rooms in order (0, 1, 2...), each:
+#   room [N] NAME LEFT RIGHT UP DOWN [fly]
+# (NAME from rooms.txt; exits: room names, - for none), then its baddies:
+#   BEHAVIOUR X1 Y1 X2 Y2 SPEED FIGURE INK      (pixels; INK + 64 BRIGHT)
+#   toggle X1 Y1 X2 Y2 SPEED TILE ATTR          (characters)
+# engine/behaviours/list.txt has the behaviours.
+
+start bru_01 16 112
+
+room 0 bru_01 - bru_02 - -
+linear    40 112 104 112 1 devil 2
+bouncer   150 20 230 100 1 bird 5
+
+room 1 bru_02 bru_01 bru_03 - -
+platform  120 112 200 112 1 platform 6
+drop      40 0 60 112 2 drop 5
+hopper    20 112 150 24 1 hopper 4
+
+room 2 bru_03 bru_02 - - -
+chaser    96 128 220 128 1 bubble 1
+toggle    24 17 25 17 4 62 2

@@ -1,0 +1,52 @@
+# TOTETE demo script. Take the star in the last room (FIRE on it), bring
+# it back to the first room's left edge.
+ALIAS %STAR = 0
+
+ENTERING GAME
+	IF TRUE
+	THEN
+		%STAR = 0
+	END
+END
+
+ENTERING SCREEN bru_03
+	IF %STAR = 0
+	THEN
+		DRAW char 18 13 10 6
+	END
+END
+
+PRESS FIRE AT bru_03
+	IF PLAYER AT (18, 13)
+	IF %STAR = 0
+	THEN
+		%STAR = 1
+		DRAW char 18 13 0 7
+		SOUND 4
+		TEXT 1, 23, "STAR!"
+	END
+END
+
+ENTERING SCREEN bru_01
+	IF %STAR = 1
+	THEN
+		TEXT 1, 23, 70, "STAR!  BRING IT HOME"
+	END
+END
+
+ON EVERY FRAME
+	IF NPANT = 0
+	IF %STAR = 1
+	IF PX < 8
+	THEN
+		WIN GAME
+	END
+END
+
+PLAYER HIT
+	IF EN_T = 2
+	IF %STAR = 1
+	THEN
+		OVERRIDE HIT
+	END
+END

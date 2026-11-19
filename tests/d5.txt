@@ -1,0 +1,20 @@
+wait 150
+tap SPACE
+wait 30
+poke px 0 239
+key p 6
+wait 40
+poke px 0 239
+key p 6
+wait 40
+print
+poke flags 0 1
+poke px 0 150
+poke py 0 112
+wait 300
+print
+shot hit
+poke flags 0 0
+wait 150
+print
+shot hit2

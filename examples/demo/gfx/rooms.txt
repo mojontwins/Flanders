@@ -1,0 +1,65 @@
+# TOTETE demo: rooms (roomed format, compact encoding). "header BG HDR1":
+# BG the backdrop (0 none, N the Nth room called "bg ..."), HDR1 anything
+# the script wants (HDR1 there).
+encoding compact
+solid_bit 6
+bg_params 0 1
+bg_params 1 1
+bg_params 2 1
+bg_params 3 1
+bg_params 4 1
+bg_params 5 1
+bg_params 6 1
+bg_params 7 1
+bg_params 8 1
+bg_params 9 1
+
+
+room bg brujas
+header 0 0
+rect 0 0 0 45 31 1
+pattern 0 2 69 43 31 2 2 1
+rect 0 3 0 28 31 21
+char 23 3 68 28
+char 5 4 68 28
+char 16 4 68 28
+char 2 5 68 28
+char 28 5 68 28
+char 11 6 68 28
+char 20 7 68 28
+char 1 8 68 28
+char 14 9 68 28
+char 24 9 68 28
+char 7 10 68 28
+char 30 11 68 28
+char 3 12 68 28
+char 19 12 68 28
+end
+
+room bru_01
+header 1 1
+pattern 0 10 69 30 1 11 2 2
+pattern 15 10 69 30 16 11 2 2
+rect 0 12 64 80 1 21
+rect 15 12 64 80 16 21
+rect 2 16 64 80 14 21
+rect 17 16 64 80 31 21
+end
+
+room bru_02
+header 1 0
+rect 21 9 64 80 23 9
+rect 10 12 64 80 12 12
+rect 0 16 64 80 31 21
+end
+
+room bru_03
+header 1 0
+pattern 30 12 69 30 31 13 2 2
+rect 30 14 64 80 31 21
+rect 17 15 64 80 20 15
+rect 0 16 64 80 1 21
+rect 2 18 64 80 29 21
+rect 6 17 62 130 10 17
+end
+

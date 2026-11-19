@@ -1,0 +1,19 @@
+wait 60
+shot title
+tap SPACE
+wait 30
+shot room0
+print
+key p 30
+shot walk
+print
+tap q
+wait 20
+shot jump
+print
+wait 20
+print
+key p 80
+wait 10
+shot room1
+print

@@ -1,0 +1,16 @@
+wait 60
+tap SPACE
+wait 30
+poke px 0 70
+wait 10
+print
+wait 10
+print
+wait 10
+print
+wait 10
+print
+wait 10
+print
+wait 10
+print
