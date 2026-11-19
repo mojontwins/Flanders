@@ -1,6 +1,0 @@
-build/
-tools/totete
-tools/totete.exe
-*.z80
-studio/build*/
-studio/deps/

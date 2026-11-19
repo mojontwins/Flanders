@@ -1,0 +1,187 @@
+# TOTETE Studio - English. key = text (\n: a new line). A copy of this
+# file next to the program, renamed to another language code, adds a
+# language; set language.name to its own name.
+language.name = English
+app.name = TOTETE Studio
+
+menu.file = File
+menu.new = New project...
+menu.open = Open project...
+menu.recent = Recent projects
+menu.none = (none)
+menu.close = Close project
+menu.save = Save
+menu.save_all = Save all
+menu.quit = Quit
+menu.edit = Edit
+menu.settings = Settings...
+menu.build = Build
+menu.run = Run
+menu.build_run = Build and run
+menu.help = Help
+menu.about = About TOTETE Studio
+
+tool.new = New
+tool.open = Open
+tool.save = Save
+tool.build = Build
+tool.run = Run
+tool.build_run = Build and run
+tool.settings = Settings
+tip.new = Create a new game (Ctrl+N)
+tip.open = Open a game's folder (Ctrl+O)
+tip.save = Save the file in front (Ctrl+S)
+tip.build = Make the tape: build/game.tap (F7)
+tip.run = Open the tape with the program the system has for .tap files (Ctrl+F5)
+tip.build_run = Build, then run (F5)
+tip.settings = Language, theme, z88dk...
+
+tab.welcome = Welcome
+welcome.text = TOTETE Studio\n\nCreate a game with File > New project, or open one with File > Open project.
+welcome.project = Pick something in the tree on the left to edit it.\n\nF5 builds the game and runs it; F7 only builds it.
+
+tree.no_project = (no project)
+tree.config = Configuration
+tree.map = Map
+tree.rooms = Rooms
+tree.backdrops = Backdrops
+tree.graphics = Graphics
+tree.figures = Figures (sprites.txt)
+tree.script = Script
+tree.sfx = Sound effects
+tree.music = Music
+tree.source = Source
+tree.engine = Engine
+tree.files = Files
+
+soon.text = The %1 arrives in phase %2 of TOTETE Studio.\n\nUntil then, edit its text: it is what the editor will read and write.
+soon.config = configuration form
+soon.map = room graph editor
+soon.room = room and baddie editor
+soon.sfx = sound effect editor
+soon.music = music tracker
+soon.edit_text = Edit the text
+
+image.open_system = Open in your image editor
+image.reload = Reload
+image.note = The pixel editor arrives in phase 7. Rooms and figures use this file as it is saved.
+
+status.no_project = No project open
+status.building = Building...
+status.built = Built: %1 bytes free
+status.failed = The build failed
+
+out.opened = Opened %1
+out.no_engine_copy = This game has no engine/ folder: it uses TOTETE's own engine.
+out.building = Building %1...
+out.build_ok = Done.
+out.running = Running %1
+
+msg.not_project = %1 is not a TOTETE game (it has no config.h).
+msg.save_changes = Save the changes to %1?
+msg.cant_write = Can't write %1.
+msg.no_file = %1 doesn't exist. Create it?
+msg.open_first = Open a project first.
+msg.no_totete = TOTETE's folder (engine/, examples/) can't be found. Set it in Settings.
+msg.no_starters = There are no games in TOTETE's examples/ folder to start from.
+msg.bad_name = The name can't be empty or have / \ : * ? " < > |
+msg.exists = %1 already exists and isn't empty.
+msg.copy_failed = Copying failed: %1
+
+dlg.open_project = Open a game's folder
+
+new.title = New project
+new.name = Name:
+new.where = In folder:
+new.start = Start from:
+new.help = The game gets its own copy of the engine, so it can change it.
+
+settings.title = Settings
+settings.language = Language:
+settings.theme = Theme:
+settings.light = Light
+settings.dark = Dark
+settings.font_size = Text size
+settings.z88dk = z88dk folder:
+settings.z88dk_help = The folder with z88dk's bin/ and lib/ (empty: look for it)
+settings.totete = TOTETE folder:
+settings.totete_help = The folder with engine/ and examples/ (empty: by the program)
+settings.browse = Browse...
+settings.choose_folder = Choose a folder
+
+button.ok = OK
+button.cancel = Cancel
+button.save = Save
+button.discard = Don't save
+button.create = Create
+
+about.text = TOTETE Studio\nTime, Objects, Triggers, Enemies, Traps, Exit\n\nA game maker for the ZX Spectrum 48K.\nThe Mojon Twins. FLTK, z88dk, splib2.
+
+find.find_tip = Find (Enter: next, Shift+Enter: previous)
+find.replace_tip = Replace with (Enter: replace this one); with .* on, $1 $2... are the groups
+find.regex = Regular expression
+find.case = Match case
+find.word = Whole words
+find.prev = Previous (Shift+F3)
+find.next = Next (F3)
+find.replace = Replace
+find.replace_all = Replace all
+find.in_project = In the project
+find.close = Close (Esc)
+find.none = Not found
+find.count = %1 of %2
+find.replaced = %1 replaced
+find.bad_regex = Bad expression: %1
+find.searching = Looking for %1 in the project...
+find.found_in = %1 found in %2 files
+
+edit.goto_line = Go to line...
+edit.go_definition = Go to the definition of %1   (F12)
+edit.go_definition_none = Go to definition
+edit.find_project = Find %1 in the project
+edit.find_project_none = Find in the project
+edit.no_definition = No definition of %1 found
+edit.definitions = Definitions of %1 (double click one):
+edit.cut = Cut
+edit.copy = Copy
+edit.paste = Paste
+edit.find = Find and replace...
+
+config.edit_text = Edit config.h as text
+config.note = Grey options don't matter with the others as they are. Hover a name to see its define.
+config.default = (default: not in config.h)
+config.press_key = Press a key...
+config.no_key = (none)
+config.space = SPACE
+config.bright = Bright
+config.flash = Flash
+colour.0 = Black
+colour.1 = Blue
+colour.2 = Red
+colour.3 = Magenta
+colour.4 = Green
+colour.5 = Cyan
+colour.6 = Yellow
+colour.7 = White
+
+menu.close_view = Close this view
+settings.font = Editor font:
+
+map.add = + Room
+map.fit = Fit
+map.undo = Undo
+map.zoom_in = Zoom in (+, the wheel)
+map.zoom_out = Zoom out (-, the wheel)
+map.hint = Drag a side's handle to a room: an exit (Shift: both ways). Double click: edit. DEL: delete. Right click: more.
+map.start = start
+map.empty = No rooms yet: + Room adds one.
+map.add_here = Add a room here
+map.edit_room = Edit this room
+map.set_start = The game starts here
+map.fly = Flying room
+map.rename = Rename... (F2)
+map.duplicate = Duplicate (same drawing, own exits)
+map.delete = Delete
+map.ask_delete = Delete the room %1? Its exits go too (its drawing stays in rooms.txt).
+map.ask_name = The room's name (letters, digits, _):
+map.name_taken = There is already a room called %1.

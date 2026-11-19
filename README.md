@@ -8,37 +8,60 @@ splib2tc (coloured masked sprites).
 A game is a folder of plain files; `totete build GAME` makes the tape.
 
 ```
-engine/            the engine (C + inline assembly)
-  engine.c         main loop, keys, sound, damage, room changes
-  printer.h        tiles, texts, rooms, sprites
-  player.h         walking, jumping (modes 1 and 2), falling, flying
-  enemies.h        the baddies; behaviours/NAME.h each, list.txt
-  script.h         the script interpreter
-  sfx_player.h     sound effects in the frame time left over (Mojon Twins, MK1)
-  beeptune.h       the title song player (Beeptune)
-  config.def       every config.h option: type, range, default, label, help
-  sound/           sfx.txt (default effects), required.txt (what the engine plays)
-  splib/           splib2tc.lib, spritepack.h
-tools/             totete: converter, script compiler, compiler driver, tape
-                   (also a library: totete.h, for TOTETE Studio)
-examples/demo/     a three-room game using every part
-tests/go.sh        build + run a key script in SkoolKit (screenshots)
+totete-studio.exe            the application (Windows)
+totete-studio-linux-x86_64   the application (Linux)
+engine/                      the engine, ready to copy (New project does it)
+  engine.c printer.h player.h enemies.h script.h, behaviours/, splib/,
+  sfx_player.h, beeptune.h, config.def, sound/
+examples/demo/               a three-room game using every part
+env/bin/windows, env/bin/linux   command line tools: totete, zx0...
+env/z88dk/                   the minimal z88dk (both systems)
+app/src/totete/              the command line tool (also a library)
+app/src/totete-studio/       the application (FLTK)
+app/tests/                   build + run a key script in SkoolKit
+app/dist.sh                  makes this package
 ```
+
+The application and the command line tool find `engine/` and `env/z88dk/`
+by themselves: nothing to install or set up. A game made with New project
+gets its own copy of the engine.
 
 ## Building
 
+The command line tool needs only a C compiler:
+
 ```
-cd tools && make                 # ./totete (make windows: totete.exe)
-. env.sh                         # z88dk in the PATH (zcc, ZCCCFG)
-tools/totete build examples/demo # examples/demo/build/game.tap
+cd app/src/totete && make              # Linux, macOS, or Windows with MSYS2
+env/bin/linux/totete-linux-x86_64 build examples/demo   # -> examples/demo/build/game.tap
 ```
 
-`totete conv GAME` only converts (build/*.h); `totete tap GAME` only makes
-the tape from build/game.bin; `totete sfxwav GAME` writes each sound effect
-as `build/sfx_NAME.wav`, timed as the player plays it. The engine is the
-game's own `engine/` folder if it has one (a full copy, so a game can
-change its engine), else `-e DIR`, `$TOTETE_ENGINE`, or `../engine` next
-to the program.
+The application needs FLTK 1.4 (`app/src/totete-studio/deps.sh` builds it)
+and CMake: see `app/src/totete-studio/README.md`.
+
+### On Windows
+
+Install [MSYS2](https://www.msys2.org), open its **UCRT64** shell, and:
+
+```
+pacman -S --needed git make mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-cmake
+cd app/src/totete && make                            # totete.exe
+cd ../totete-studio && ./deps.sh                     # FLTK into deps/win
+cmake -S . -B build -G "MSYS Makefiles" -DFLTK_DIR=$PWD/deps/win/CMake
+cmake --build build                                  # build/totete-studio.exe
+```
+
+The programs it makes need nothing from MSYS2 to run (FLTK and the C++
+library are linked in).
+
+### The command line
+
+`totete build GAME` makes the tape; `totete conv GAME` only converts
+(build/*.h); `totete tap GAME` only makes the tape from build/game.bin;
+`totete sfxwav GAME` writes each sound effect as `build/sfx_NAME.wav`,
+timed as the player plays it. The engine is the game's own `engine/`
+folder if it has one, else `-e DIR`, `$TOTETE_ENGINE`, or the package's.
+z88dk: `$TOTETE_Z88DK` (its folder), else the package's `env/z88dk`, else
+`zcc` in the PATH with its environment (ZCCCFG...).
 
 ## A game folder
 

@@ -1,0 +1,90 @@
+/*
+ * TOTETE Studio - testdrive.cxx
+ * --test "cmd;cmd;...": drives the window for automatic checks.
+ *   open:TREE/PATH   select a tree entry (opens it)
+ *   build            build (and wait for it: waitbuild)
+ *   waitbuild        until the build ends
+ *   lang:CODE  theme:dark|light
+ *   wait:SECONDS     shot:FILE.png (the screen, with ImageMagick)
+ *   newproj:DIR      a new game in DIR from examples/demo
+ *   type:TEXT complete gotodef:WORD goto:LINE find:RX findproj:RX save
+ *   quit
+ */
+#include "mainwin.h"
+#include "builder.h"
+#include "settings.h"
+#include "theme.h"
+#include "i18n.h"
+#include "newproject.h"
+#include "codeeditor.h"
+#include "configform.h"
+#include "mapeditor.h"
+#include <FL/Fl.H>
+#include <sstream>
+#include <vector>
+#include <cstdlib>
+
+static std::vector<std::string> cmds;
+static size_t pc;
+static MainWindow *W;
+
+static void step (void *) {
+	while (pc < cmds.size ()) {
+		std::string c = cmds [pc ++], a;
+		size_t k = c.find (':');
+		if (k != std::string::npos) { a = c.substr (k + 1); c = c.substr (0, k); }
+		if (c == "open") W->test_open (a);
+		else if (c == "build") W->build (false);
+		else if (c == "waitbuild") { if (build_busy ()) { pc --; Fl::repeat_timeout (0.2, step); return; } }
+		else if (c == "lang") { settings ().language = a; i18n_load (a); W->relabel (); }
+		else if (c == "theme") { settings ().dark = a == "dark"; theme_apply (settings ().dark); W->theme_changed (); }
+		else if (c == "wait") { Fl::add_timeout (atof (a.c_str ()), step); return; }
+		else if (c == "shot") {
+			Fl::flush ();
+			std::string cmd = "import -window root \"" + a + "\"";
+			if (system (cmd.c_str ())) {}
+		}
+		else if (c == "newproj") {
+			std::string err;
+			if (create_project (a, "demo", err)) { W->close_project (); W->open_project (a); }
+			else printf ("newproj: %s\n", err.c_str ());
+		}
+		else if (c == "settings") Fl::add_timeout (0.01, [] (void *) { W->settings (); });
+		else if (c == "newdialog") Fl::add_timeout (0.01, [] (void *) { W->new_project (); });
+		else if (c == "closedialog") { if (Fl::modal ()) Fl::modal ()->hide (); }
+		else if (c == "type") { CodeEditor *e = dynamic_cast<CodeEditor *> (W->current ()); if (e) e->test_type (a); }
+		else if (c == "complete") { CodeEditor *e = dynamic_cast<CodeEditor *> (W->current ()); if (e) e->complete (); }
+		else if (c == "gotodef") { CodeEditor *e = dynamic_cast<CodeEditor *> (W->current ()); if (e) e->go_to_definition (a); }
+		else if (c == "goto") { Editor *e = W->current (); if (e) e->goto_line (atoi (a.c_str ())); }
+		else if (c == "find") { CodeEditor *e = dynamic_cast<CodeEditor *> (W->current ()); if (e) e->test_find (a, false); }
+		else if (c == "findproj") { CodeEditor *e = dynamic_cast<CodeEditor *> (W->current ()); if (e) e->test_find (a, true); }
+		else if (c == "save") W->save_current ();
+		else if (c == "maplink" || c == "maplink2") {
+			MapEditor *m = dynamic_cast<MapEditor *> (W->current ());
+			char a1 [64], b1 [64]; int sd;
+			if (m && sscanf (a.c_str (), "%63[^,],%d,%63s", a1, &sd, b1) == 3) m->test_link (a1, sd, b1, c == "maplink2");
+		}
+		else if (c == "maprename") {
+			MapEditor *m = dynamic_cast<MapEditor *> (W->current ());
+			size_t q = a.find (',');
+			if (m && q != std::string::npos) m->do_rename (m->find (a.substr (0, q)), a.substr (q + 1).c_str ());
+		}
+		else if (c == "mapdelete") { MapEditor *m = dynamic_cast<MapEditor *> (W->current ()); if (m) m->do_delete (m->find (a)); }
+		else if (c == "mapadd") { MapEditor *m = dynamic_cast<MapEditor *> (W->current ()); if (m) m->test_add (); }
+		else if (c == "resize") { int w = 0, h = 0; sscanf (a.c_str (), "%dx%d", &w, &h); W->resize (W->x (), W->y (), w, h); }
+		else if (c == "cfgset") {
+			ConfigEditor *e = dynamic_cast<ConfigEditor *> (W->current ());
+			size_t q = a.find ('=');
+			if (e && q != std::string::npos) e->test_set (a.substr (0, q), a.substr (q + 1));
+		}
+		else if (c == "quit") { exit (0); }
+	}
+}
+
+void test_drive (MainWindow *w, const std::string &script) {
+	W = w;
+	std::istringstream in (script);
+	std::string s;
+	while (std::getline (in, s, ';')) if (!s.empty ()) cmds.push_back (s);
+	Fl::add_timeout (0.5, step);
+}
