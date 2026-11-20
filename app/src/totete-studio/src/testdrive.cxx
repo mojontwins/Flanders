@@ -19,6 +19,7 @@
 #include "codeeditor.h"
 #include "configform.h"
 #include "mapeditor.h"
+#include "roomeditor.h"
 #include <FL/Fl.H>
 #include <sstream>
 #include <vector>
@@ -70,6 +71,11 @@ static void step (void *) {
 			if (m && q != std::string::npos) m->do_rename (m->find (a.substr (0, q)), a.substr (q + 1).c_str ());
 		}
 		else if (c == "mapdelete") { MapEditor *m = dynamic_cast<MapEditor *> (W->current ()); if (m) m->do_delete (m->find (a)); }
+		else if (c == "roomrect") { RoomEditor *r = dynamic_cast<RoomEditor *> (W->current ()); int a1, b1, c1, d1; if (r && sscanf (a.c_str (), "%d,%d,%d,%d", &a1, &b1, &c1, &d1) == 4) r->test_rect (a1, b1, c1, d1); }
+		else if (c == "roombad") { RoomEditor *r = dynamic_cast<RoomEditor *> (W->current ()); if (r) r->test_baddie (a); }
+		else if (c == "roomlayer") { RoomEditor *r = dynamic_cast<RoomEditor *> (W->current ()); if (r) r->set_layer (atoi (a.c_str ())); }
+		else if (c == "roomsel") { RoomEditor *r = dynamic_cast<RoomEditor *> (W->current ()); if (r) { r->set_tool (0); r->select (atoi (a.c_str ())); } }
+		else if (c == "roomsolid") { RoomEditor *r = dynamic_cast<RoomEditor *> (W->current ()); if (r) { r->solid = true; r->redraw (); } }
 		else if (c == "mapadd") { MapEditor *m = dynamic_cast<MapEditor *> (W->current ()); if (m) m->test_add (); }
 		else if (c == "resize") { int w = 0, h = 0; sscanf (a.c_str (), "%dx%d", &w, &h); W->resize (W->x (), W->y (), w, h); }
 		else if (c == "cfgset") {

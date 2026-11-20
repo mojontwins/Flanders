@@ -4,7 +4,17 @@ The application to make TOTETE games: a project tree, editors in tabs, the
 build output, and Build / Run. FLTK 1.4 (static), C++17; the totete tools
 are linked in as a library (`../totete/totete.h`).
 
-Phase 4 (this): the room graph (Map in the tree): the rooms of map.txt
+Phase 5 (this): the room editor (a room in the tree), roomed's tools in
+two layers. Tiles: Select / Char / Rect / Pattern / Zigzag, the tileset
+in the chosen colours, W x H, ink, paper, bright (solid), flash (deadly),
+the backdrop and HDR1, the object list (Up, Down, Delete, Apply); right
+click takes a cell's tile and colour; G grid, K solid cells. Baddies:
+the room's baddies with their figures and, by the behaviour's shape in
+list.txt, handles to drag (path, span, box, fall, cells); Add, Delete,
+the numbers (labelled as list.txt says); MAX_ENEMIES counted; the player's
+start dragged in the start room. Ctrl+Z / Ctrl+Y.
+
+Phase 4: the room graph (Map in the tree): the rooms of map.txt
 drawn as the engine draws them, the exits as links between their sides.
 Drag a side's handle onto a room for an exit that way (Shift: both
 ways); drag rooms to move them; double click to edit one; right click

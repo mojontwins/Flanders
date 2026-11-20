@@ -170,3 +170,76 @@ void RoomSet::render (int room, unsigned char *rgb) const {
 			}
 		}
 }
+
+/* ====================================================================== */
+/* Objects                                                                 */
+/* ====================================================================== */
+
+std::string RoomObj::line () const {
+	char b [128];
+	if (kind == "char") snprintf (b, sizeof b, "char %d %d %d %d", x, y, code, attr);
+	else if (kind == "rect" || kind == "zigzag") snprintf (b, sizeof b, "%s %d %d %d %d %d %d", kind.c_str (), x, y, code, attr, x2, y2);
+	else if (kind == "pattern") snprintf (b, sizeof b, "pattern %d %d %d %d %d %d %d %d", x, y, code, attr, x2, y2, w, h);
+	else return raw;
+	return b;
+}
+
+bool RoomObj::covers (int cx, int cy) const {
+	if (kind.empty ()) return false;
+	if (kind == "char") return cx == x && cy == y;
+	return cx >= x && cx <= x2 && cy >= y && cy <= y2;
+}
+
+std::vector<RoomObj> RoomDesign::objects () const {
+	std::vector<RoomObj> v;
+	for (const std::string &l : lines) {
+		auto w = words (l);
+		RoomObj o;
+		std::vector<int> n;
+		for (size_t i = 1; i < w.size (); i ++) n.push_back (atoi (w [i].c_str ()));
+		if (!w.empty () && w [0] == "header") continue;
+		if (!w.empty () && w [0] == "char" && n.size () >= 4) { o.kind = "char"; o.x = o.x2 = n [0]; o.y = o.y2 = n [1]; o.code = n [2]; o.attr = n [3]; }
+		else if (!w.empty () && (w [0] == "rect" || w [0] == "zigzag") && n.size () >= 6) { o.kind = w [0]; o.x = n [0]; o.y = n [1]; o.code = n [2]; o.attr = n [3]; o.x2 = n [4]; o.y2 = n [5]; }
+		else if (!w.empty () && w [0] == "pattern" && n.size () >= 8) { o.kind = "pattern"; o.x = n [0]; o.y = n [1]; o.code = n [2]; o.attr = n [3]; o.x2 = n [4]; o.y2 = n [5]; o.w = n [6]; o.h = n [7]; }
+		else o.raw = l;
+		v.push_back (o);
+	}
+	return v;
+}
+
+void RoomDesign::set_objects (const std::vector<RoomObj> &o) {
+	lines.clear ();
+	lines.push_back ("header " + std::to_string (bg) + " " + std::to_string (hdr1));
+	for (auto &x : o) lines.push_back (x.line ());
+}
+
+/* ====================================================================== */
+/* Sprites                                                                 */
+/* ====================================================================== */
+
+bool SpriteSheet::load (const std::string &png) {
+	rows.clear (); frames = 0;
+	Fl_PNG_Image img (png.c_str ());
+	if (img.fail () || img.w () < 256 || !img.data () || !img.data () [0]) return false;
+	const unsigned char *d = (const unsigned char *) img.data () [0];
+	int depth = img.d (), ld = img.ld () ? img.ld () : img.w () * depth;
+	frames = (img.h () / 16) * 16;
+	rows.assign (frames * 16, 0);
+	for (int f = 0; f < frames; f ++)
+		for (int y = 0; y < 16; y ++) {
+			unsigned short b = 0;
+			for (int x = 0; x < 16; x ++) {
+				const unsigned char *p = d + ((f / 16) * 16 + y) * ld + ((f % 16) * 16 + x) * depth;
+				bool white = depth >= 3 ? (p [0] > 160 && p [1] > 160 && p [2] > 160) : p [0] > 127;
+				if (depth == 4 && p [3] < 128) white = false;
+				if (white) b |= 0x8000 >> x;
+			}
+			rows [f * 16 + y] = b;
+		}
+	return true;
+}
+
+bool SpriteSheet::pixel (int f, int x, int y) const {
+	if (f < 0 || f >= frames || x < 0 || x > 15 || y < 0 || y > 15) return false;
+	return rows [f * 16 + y] & (0x8000 >> x);
+}

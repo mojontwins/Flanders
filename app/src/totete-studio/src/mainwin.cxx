@@ -11,6 +11,7 @@
 #include "codeeditor.h"
 #include "configform.h"
 #include "mapeditor.h"
+#include "roomeditor.h"
 #include "symbols.h"
 #include "highlight.h"
 #include <FL/Fl.H>
@@ -352,13 +353,15 @@ Editor *MainWindow::open_item (Item *it) {
 		};
 		e = m;
 		e->title = it->label;
+	} else if (it->kind == IK_ROOM || it->kind == IK_BACKDROP) {
+		e = new RoomEditor (x, y, w, h, proj.dir, it->arg);
+		e->title = it->label;
 	} else if (it->kind == IK_IMAGE) {
 		e = new ImageView (x, y, w, h, it->path);
 		e->title = it->label;
 	} else {
 		static const struct { ItemKind k; const char *key; int phase; } soon [] = {
-{ IK_ROOM, "soon.room", 5 },
-			{ IK_BACKDROP, "soon.room", 5 }, { IK_SFX, "soon.sfx", 6 }, { IK_MUSIC, "soon.music", 6 } };
+{ IK_SFX, "soon.sfx", 6 }, { IK_MUSIC, "soon.music", 6 } };
 		for (auto &s : soon) if (s.k == it->kind) {
 			ComingSoon *c = new ComingSoon (x, y, w, h, s.key, s.phase);
 			std::string path = it->path, arg = it->arg;

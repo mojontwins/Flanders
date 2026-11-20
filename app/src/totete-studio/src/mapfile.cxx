@@ -75,7 +75,7 @@ bool MapFile::save () const {
 		for (int j = 0; j < 4; j ++) l += " " + (r.ex [j] < 0 ? std::string ("-") : rooms [r.ex [j]].name);
 		if (r.fly) l += " fly";
 		if (!r.design.empty () && r.design != r.name) l += " uses " + r.design;
-		l += " at " + std::to_string (r.gx) + " " + std::to_string (r.gy);
+		if (r.has_pos) l += " at " + std::to_string (r.gx) + " " + std::to_string (r.gy);
 		t += l + "\n";
 		for (auto &b : r.lines) t += b + "\n";
 		if (r.lines.empty () || !r.lines.back ().empty ()) if (i + 1 < rooms.size ()) t += "\n";

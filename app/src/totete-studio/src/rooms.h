@@ -10,11 +10,23 @@
 #include <string>
 #include <vector>
 
+/* an object of a room: char, rect, pattern, zigzag; anything else (a
+   comment) is kept as its line (kind "") */
+struct RoomObj {
+	std::string kind, raw;
+	int x = 0, y = 0, code = 0, attr = 0x47, x2 = 0, y2 = 0, w = 1, h = 1;
+	std::string line () const;
+	bool covers (int cx, int cy) const;
+	bool sized () const { return kind != "char"; }
+};
+
 struct RoomDesign {
 	std::string name;
 	int bg = 0, hdr1 = 0;               // header: backdrop (0 none, n: the nth "bg" room), HDR1
 	std::vector<std::string> lines;     // its lines after "room NAME", up to "end" (not included)
 	bool is_backdrop () const { return name.rfind ("bg ", 0) == 0; }
+	std::vector<RoomObj> objects () const;          // its objects, in drawing order
+	void set_objects (const std::vector<RoomObj> &o);   // and the header line
 };
 
 class RoomSet {
@@ -32,6 +44,16 @@ public:
 	void render (int room, unsigned char *rgb) const;
 	/* a new empty room, with the header of `like` (its backdrop) */
 	int add (const std::string &name, int like);
+	unsigned char tile_row (int t, int y) const { return tiles.empty () ? 0 : tiles [(t & 255) * 8 + (y & 7)]; }
+};
+
+/* gfx/sprites.png: 16x16 frames, 16 a row; white = ink */
+class SpriteSheet {
+	std::vector<unsigned short> rows;   // per frame, 16 rows of 16 bits
+public:
+	int frames = 0;
+	bool load (const std::string &png);
+	bool pixel (int frame, int x, int y) const;
 };
 
 /* the Spectrum's colours: index 0-15 (8+ bright) */

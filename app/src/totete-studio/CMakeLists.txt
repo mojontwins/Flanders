@@ -34,7 +34,7 @@ add_executable (totete-studio WIN32 ${STUDIO_RC}
 	src/main.cxx src/i18n.cxx src/theme.cxx src/settings.cxx src/files.cxx
 	src/mainwin.cxx src/projtree.cxx src/editors.cxx src/builder.cxx src/newproject.cxx src/testdrive.cxx
 	src/highlight.cxx src/symbols.cxx src/codeeditor.cxx src/configform.cxx
-	src/rooms.cxx src/mapfile.cxx src/mapeditor.cxx
+	src/rooms.cxx src/mapfile.cxx src/mapeditor.cxx src/roomeditor.cxx
 	${LANG_H})
 target_include_directories (totete-studio PRIVATE ${CMAKE_CURRENT_BINARY_DIR} src)
 target_link_libraries (totete-studio PRIVATE totete fltk::images fltk::fltk)

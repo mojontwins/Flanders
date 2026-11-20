@@ -150,12 +150,22 @@ static int run (const char *cmd, const char *cwd) {
    in the minimal package); a copy with this folder instead (and cp or
    copy for this system) goes to build/zcc/, and ZCCCFG points there. */
 static void z88dk_prepare (Project *p) {
-	const char *z = getenv ("TOTETE_Z88DK");
-	char cfg [1100], out [1100], dir [1100], line [2048], root [1024] = "";
+	const char *ze = getenv ("TOTETE_Z88DK");
+	char z [1024], cfg [1100], out [1100], dir [1100], line [2048], root [1024] = "";
 	Lines ls;
 	FILE *f;
 	int i;
-	if (!z || !*z) return;
+	if (!ze || !*ze) return;
+	/* this system's separators all through: on Windows a / in a path
+	   given to "copy" is taken for an option */
+	snprintf (z, sizeof z, "%s", ze);
+	for (i = 0; z [i]; i ++) {
+#ifdef _WIN32
+		if (z [i] == '/') z [i] = '\\';
+#else
+		if (z [i] == '\\') z [i] = '/';
+#endif
+	}
 	snprintf (cfg, sizeof cfg, "%s/lib/config/zx.cfg", z);
 	if (!lines_read (&ls, cfg)) die (cfg, 0, "missing: is TOTETE_Z88DK (or the z88dk setting) right?");
 	/* the folder it names: CRT0's, without lib/spec_crt0 */
@@ -207,10 +217,20 @@ static void z88dk_prepare (Project *p) {
 	{
 		char env [2200], bin [1100], *path = getenv ("PATH");
 		static char e1 [1200], e2 [1200], e3 [8192];
+#ifdef _WIN32
+		{ char *c; for (c = dir; *c; c ++) if (*c == '/') *c = '\\'; }
+		snprintf (env, sizeof env, "%s\\", dir);
+#else
 		snprintf (env, sizeof env, "%s/", dir);
+#endif
 		snprintf (e1, sizeof e1, "ZCCCFG=%s", env);
+#ifdef _WIN32
+		snprintf (e2, sizeof e2, "Z80_OZFILES=%s\\lib\\", z);
+		snprintf (bin, sizeof bin, "%s\\bin", z);
+#else
 		snprintf (e2, sizeof e2, "Z80_OZFILES=%s/lib/", z);
 		snprintf (bin, sizeof bin, "%s/bin", z);
+#endif
 #ifdef _WIN32
 		snprintf (e3, sizeof e3, "PATH=%s;%s", bin, path ? path : "");
 #else
@@ -233,6 +253,10 @@ static void do_compile (Project *p) {
 		"zcc +zx -vn -m -unsigned -zorg=24200 -I\"%s\" -I\"%s/splib\" -I\"%s\" -I. "
 		"-l\"%s/splib/splib2tc\" -o game.bin \"%s/engine.c\"",
 		p->dir, p->engine, p->engine, p->engine, p->engine);
+#ifdef _WIN32
+	/* backslashes only: the tools behind zcc run Windows commands */
+	{ char *c; for (c = cmd; *c; c ++) if (*c == '/') *c = '\\'; }
+#endif
 	r = run (cmd, p->build);
 	if (r == -1) die (0, 0, "can't run zcc (is z88dk set up?)");
 	if (r) die (0, 0, "the compiler failed");
