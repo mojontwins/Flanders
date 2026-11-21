@@ -1,0 +1,376 @@
+<html>
+<head><title>Manual de TOTETE Studio</title></head>
+<body>
+
+<a name="contents"></a>
+<h1>TOTETE Studio</h1>
+
+<p><b>T</b>ime, <b>O</b>bjects, <b>T</b>riggers, <b>E</b>nemies, <b>T</b>raps, <b>E</b>xit:
+juegos de plataformas pantalla a pantalla para el ZX Spectrum 48K. Un juego es una
+carpeta de ficheros de texto e imágenes; TOTETE Studio los edita y construye la cinta.</p>
+
+<ul>
+<li><a href="#start">Para empezar</a></li>
+<li><a href="#project">La carpeta del juego y el árbol</a></li>
+<li><a href="#build">Compilar y ejecutar</a></li>
+<li><a href="#config">Configuración</a></li>
+<li><a href="#map">El mapa (grafo de pantallas)</a></li>
+<li><a href="#rooms">El editor de pantallas</a></li>
+<li><a href="#baddies">Enemigos y comportamientos</a></li>
+<li><a href="#script">El script</a></li>
+<li><a href="#sfx">Efectos de sonido</a></li>
+<li><a href="#music">Música del título</a></li>
+<li><a href="#pixels">Tiles y sprites (el editor de píxeles)</a></li>
+<li><a href="#code">Tu propio código</a></li>
+<li><a href="#settings">Preferencias</a></li>
+<li><a href="#keys">Teclas</a></li>
+<li><a href="#cli">La línea de órdenes</a></li>
+</ul>
+
+<hr>
+<a name="start"></a>
+<h2>Para empezar</h2>
+
+<p><b>Archivo &gt; Nuevo proyecto</b> crea un juego a partir de uno de los juegos
+de inicio de <tt>examples/</tt>:</p>
+<ul>
+<li><b>starter</b>: una pantalla, un enemigo, una estrella que coger. El juego más
+pequeño posible: el sitio por donde empezar.</li>
+<li><b>demo</b>: tres pantallas, un fondo, casi todos los comportamientos, un
+script con una bandera y música en el título. Un paseo por lo que hace el motor.</li>
+</ul>
+<p>El juego nuevo recibe su propia copia del motor (<tt>engine/</tt>), así que
+puedes cambiar el motor solo para ese juego. Pulsa <b>Compilar y ejecutar</b> (F5):
+la cinta, <tt>build/game.tap</tt>, se abre con el programa que tu sistema use para
+los .tap (un emulador: Fuse, ZEsarUX, Spectaculator...).</p>
+
+<p>Todo está en el árbol de la izquierda: pulsa una entrada y su editor ocupa el
+área principal, con su nombre arriba. Un editor con cambios sin guardar muestra
+<tt>*</tt> en el árbol. <b>Ctrl+S</b> guarda el actual, <b>Ctrl+Mayús+S</b> todos;
+compilar guarda antes.</p>
+
+<p>No hay que instalar nada: el paquete trae su propio z88dk mínimo
+(<tt>env/z88dk</tt>), que el Studio encuentra solo.</p>
+
+<hr>
+<a name="project"></a>
+<h2>La carpeta del juego y el árbol</h2>
+
+<table border="1" cellpadding="4">
+<tr><td><b>Entrada</b></td><td><b>Fichero</b></td><td><b>Qué es</b></td></tr>
+<tr><td>Configuración</td><td><tt>config.h</tt></td><td>los ajustes (un formulario)</td></tr>
+<tr><td>Mapa</td><td><tt>gfx/map.txt</tt></td><td>las pantallas y sus salidas; debajo, cada pantalla y los fondos</td></tr>
+<tr><td>Pantallas</td><td><tt>gfx/rooms.txt</tt> + <tt>gfx/map.txt</tt></td><td>el dibujo de cada pantalla y sus enemigos</td></tr>
+<tr><td>tiles.png</td><td><tt>gfx/tiles.png</tt></td><td>256 tiles de 8x8 (0-63 son la fuente)</td></tr>
+<tr><td>sprites.png</td><td><tt>gfx/sprites.png</tt></td><td>fotogramas de 16x16: el jugador y los enemigos</td></tr>
+<tr><td>Figuras</td><td><tt>gfx/sprites.txt</tt></td><td>qué fotogramas usa cada figura de enemigo</td></tr>
+<tr><td>Script</td><td><tt>gfx/script.txt</tt></td><td>lo que pasa: banderas, textos, puertas, ganar</td></tr>
+<tr><td>Efectos de sonido</td><td><tt>sound/sfx.txt</tt></td><td>los efectos</td></tr>
+<tr><td>Música</td><td><tt>sound/title.txt</tt></td><td>la canción del título (opcional)</td></tr>
+<tr><td>Código</td><td><tt>title.h ending.h hud.h user.h</tt>, <tt>engine/</tt></td><td>tu código C y el motor del juego</td></tr>
+<tr><td>Archivos</td><td>todo lo demás</td><td>como texto</td></tr>
+</table>
+
+<p>Opcional: <tt>gfx/loading.scr</tt>, una pantalla de carga de 6912 bytes. La
+compilación escribe en <tt>build/</tt> (la cinta es <tt>build/game.tap</tt>); no
+edites nada ahí.</p>
+
+<hr>
+<a name="build"></a>
+<h2>Compilar y ejecutar</h2>
+
+<p><b>Compilar</b> (F7) convierte los gráficos, el sonido, el mapa y el script en
+cabeceras C (<tt>build/*.h</tt>), compila el motor con z88dk y hace la cinta.
+<b>Ejecutar</b> (Ctrl+F5) abre la última cinta; <b>Compilar y ejecutar</b> (F5)
+hace las dos cosas. La salida de abajo muestra lo que ha pasado; pulsa un error
+para ir a su línea.</p>
+
+<p>La última línea dice cuántos bytes quedan libres. Solo se compila lo que el
+juego usa: los comportamientos que nombra map.txt, las condiciones y acciones
+que usa script.txt, los tiles que dibujan las pantallas. Si falta memoria, la
+sección <b>Memoria</b> de la configuración puede comprimir las pantallas.</p>
+
+<p>z88dk: el Studio usa el <tt>env/z88dk</tt> del paquete. Se puede indicar otro
+en <a href="#settings">Preferencias</a>.</p>
+
+<hr>
+<a name="config"></a>
+<h2>Configuración</h2>
+
+<p>Un formulario sobre <tt>config.h</tt>, por secciones: Juego (nombre en la
+cinta, borde, color del texto), Jugador (modo, saltos, velocidades, caídas),
+Daño (vidas o energía), Enemigos (cuántos a la vez en una pantalla), Teclas (y
+joysticks Sinclair / Kempston), Memoria (pantallas comprimidas), Sonido (el
+tiempo mínimo que cada frame da al sonido). Cada ajuste muestra su rango y lo
+que hace; los que config.h no pone toman su valor por defecto.
+<b>Editar como texto</b> abre el propio config.h.</p>
+
+<p>Los modos de jugador: <b>1 Phantomas</b> (saltos alto y largo fijos, Q / A),
+<b>2 libre</b> (altura y longitud del salto a tu gusto, control en el aire
+opcional). En las pantallas marcadas <tt>fly</tt> en el mapa el jugador vuela.</p>
+
+<hr>
+<a name="map"></a>
+<h2>El mapa (grafo de pantallas)</h2>
+
+<p>Cada pantalla es un dibujo; las flechas entre ellas son las salidas
+(izquierda, derecha, arriba, abajo). Arrastra una pantalla para colocarla.
+Arrastra el asa de un lado de una pantalla hasta otra: una salida en esa
+dirección (con Mayús, en las dos). Pulsa una salida y Supr para quitarla.
+Doble clic en una pantalla la abre; Supr borra la pantalla elegida. Botón
+derecho sobre una pantalla: su menú (pantalla inicial, volar, renombrar,
+duplicar, borrar); sobre el vacío: añadir una pantalla ahí. Rueda o + / -
+acercan, Inicio encaja, arrastrar el vacío desplaza, Ctrl+Z deshace. Renombrar
+una pantalla cambia también el script y las salidas.</p>
+
+<p>Una pantalla del mapa puede <b>usar</b> el dibujo de otra
+(<tt>uses DISEÑO</tt>): un dibujo, varias pantallas con distintos enemigos o
+salidas.</p>
+
+<p>El fichero: <tt>start PANTALLA X Y</tt>, y para cada pantalla
+<tt>room N NOMBRE IZQ DER ARR ABA [fly] [uses DISEÑO] [at X Y]</tt> (las
+salidas son nombres de pantalla, <tt>-</tt> ninguna) seguida de sus enemigos.</p>
+
+<hr>
+<a name="rooms"></a>
+<h2>El editor de pantallas</h2>
+
+<p>Dos capas: <b>Tiles</b> (el dibujo) y <b>Enemigos</b>.</p>
+
+<h3>Tiles</h3>
+<p>Una pantalla es una lista de objetos, dibujados en orden sobre su fondo:</p>
+<ul>
+<li><b>Carácter</b> (1): un tile.</li>
+<li><b>Rectángulo</b> (2): un rectángulo de un tile.</li>
+<li><b>Patrón</b> (3): un rectángulo de un patrón W x H: los tiles
+<tt>TILE + fila * W + columna</tt>, repetidos. Dibuja los patrones en el
+<a href="#pixels">editor de píxeles</a> con el mismo W x H.</li>
+<li><b>Zigzag</b> (4): dos tiles alternos.</li>
+<li><b>Seleccionar</b> (S): pulsa un objeto para editarlo en el panel; arrástralo,
+arrastra su esquina para cambiar su tamaño, las flechas lo mueven, Supr lo borra.</li>
+</ul>
+<p>El color dice qué es una celda: <b>BRIGHT</b> sólida, <b>FLASH</b> mortal (el
+juego no la hace parpadear), <b>las dos</b> una plataforma (sólida solo desde
+arriba). <b>K</b> muestra las celdas sólidas; <b>G</b> la rejilla. El botón
+derecho toma el tile y el color de una celda. El fondo es una pantalla llamada
+<tt>bg ...</tt>; HDR1 es un número que el script puede leer.</p>
+
+<h3>Enemigos</h3>
+<p>Cada enemigo se dibuja con su figura y las asas de sus parámetros (por dónde
+va, hasta dónde): arrástralas. Añadir y Borrar; el panel tiene el
+comportamiento, la figura, la tinta y los números. En la pantalla inicial se ve
+también el inicio del jugador: arrástralo. <b>El juego empieza en esta
+pantalla</b> la hace pantalla inicial. MAX_ENEMIES (configuración) es cuántos
+puede tener una pantalla.</p>
+
+<hr>
+<a name="baddies"></a>
+<h2>Enemigos y comportamientos</h2>
+
+<table border="1" cellpadding="4">
+<tr><td><b>Comportamiento</b></td><td><b>Se mueve</b></td></tr>
+<tr><td>linear</td><td>de un lado a otro entre (X1,Y1) y (X2,Y2), SPEED píxeles por frame</td></tr>
+<tr><td>chaser</td><td>por la fila Y1, X1..X2, hacia el jugador</td></tr>
+<tr><td>random</td><td>por la fila Y1, X1..X2, girando al azar</td></tr>
+<tr><td>drop</td><td>cae de (X1,Y1) a Y2, salpica, espera X2 frames</td></tr>
+<tr><td>ghost</td><td>aparece en una columna al azar de X1..X2 en la fila Y1</td></tr>
+<tr><td>bouncer</td><td>rebota en diagonal dentro de la caja (X1,Y1)-(X2,Y2)</td></tr>
+<tr><td>hopper</td><td>por la fila Y1, X1..X2, dando saltos de Y2 píxeles</td></tr>
+<tr><td>platform</td><td>como linear, inofensiva: lleva al jugador</td></tr>
+<tr><td>faller</td><td>cae en una columna al azar de Y1 a Y2 y luego anda</td></tr>
+<tr><td>toggle</td><td>las celdas (X1,Y1)-(X2,Y2) cambian entre un tile mortal y nada</td></tr>
+</table>
+
+<p>Una línea del mapa: <tt>COMPORTAMIENTO X1 Y1 X2 Y2 SPEED FIGURA TINTA</tt>
+(píxeles; TINTA + 64 es BRIGHT); toggle: <tt>toggle X1 Y1 X2 Y2 SPEED TILE ATTR</tt>
+(caracteres). Las figuras se nombran en <tt>gfx/sprites.txt</tt>:
+<tt>PRIMERO NOMBRE [face]</tt>, dos fotogramas desde PRIMERO; <tt>face</tt> si miran
+a la derecha y hay que reflejarlos cuando va a la izquierda.</p>
+
+<p>Un comportamiento nuevo: una línea en <tt>engine/behaviours/list.txt</tt> y un
+fichero <tt>engine/behaviours/NOMBRE.h</tt> con dos rutinas en ensamblador,
+<tt>ei_NOMBRE</tt> (preparar) y <tt>em_NOMBRE</tt> (mover), con IX apuntando al
+enemigo (ver <tt>enemies.h</tt>). La forma (<tt>shape</tt>) y las etiquetas de la
+lista dicen a los editores cómo mostrar sus parámetros.</p>
+
+<hr>
+<a name="script"></a>
+<h2>El script</h2>
+
+<p><tt>gfx/script.txt</tt> dice lo que pasa. El editor lo colorea, completa
+palabras (Ctrl+Espacio) y va a las definiciones (F12); Ctrl+F busca, Ctrl+H
+reemplaza, y el menú del botón derecho busca una palabra en todo el proyecto.</p>
+
+<p><b>Secciones</b>, cada una terminada en <tt>END</tt>: <tt>ENTERING GAME</tt>,
+<tt>ENTERING ANY</tt>, <tt>ENTERING SCREEN pantalla</tt>, <tt>PRESS FIRE AT ANY</tt>,
+<tt>PRESS FIRE AT pantalla</tt>, <tt>PLAYER HIT</tt>, <tt>ON EVERY FRAME</tt>,
+<tt>SUB nombre</tt>. Una pantalla es su número o su nombre. Dentro, cláusulas:</p>
+<pre>
+IF condición        (una por línea, se tienen que cumplir todas)
+THEN
+    acción          (una por línea)
+END
+</pre>
+<p><b>Valores</b>: números 0-254; <tt>$4</tt> la bandera 4; <tt>$$4</tt> la bandera
+que dice la bandera 4; <tt>%NOMBRE</tt> una bandera con nombre por
+<tt>ALIAS %NOMBRE = n</tt> (<tt>&amp;%NOMBRE</tt> su número); las del motor
+<tt>NPANT</tt> (pantalla), <tt>PX PY</tt> (jugador), <tt>LIFE</tt>,
+<tt>EN_T EN_X EN_Y</tt> (el enemigo que ha golpeado), <tt>HDR1</tt>.</p>
+
+<p><b>Condiciones</b>: <tt>A = B</tt>, <tt>&lt;</tt>, <tt>&gt;</tt>, <tt>&lt;=</tt>,
+<tt>&gt;=</tt>, <tt>&lt;&gt;</tt>, <tt>TRUE</tt>, <tt>PLAYER IN_X (A, B)</tt>,
+<tt>PLAYER IN_Y (A, B)</tt>, <tt>PLAYER AT (X, Y)</tt> (el jugador cubre esa
+celda), <tt>PLAYER FALLING</tt>, <tt>PLAYER NOT_FALLING</tt>,
+<tt>PLAYER STILL</tt>.</p>
+
+<p><b>Acciones</b>: <tt>P = V</tt>, <tt>P += V</tt>, <tt>P -= V</tt>;
+<tt>DRAW char|rect|pattern|zigzag ...</tt> (un objeto de rooms.txt: abrir
+puertas, coger cosas); <tt>TEXT X, Y[, ATTR], "TEXTO"</tt> (<tt>|</tt> nueva
+línea); <tt>WARP TO pantalla, X, Y</tt>; <tt>SOUND NOMBRE</tt>; <tt>SHOW</tt>;
+<tt>PAUSE n</tt>; <tt>WIN GAME</tt>; <tt>GAME OVER</tt>; <tt>BREAK</tt>;
+<tt>OVERRIDE HIT</tt> (en PLAYER HIT: esta vez sin daño); <tt>CALL nombre</tt>.</p>
+
+<p>Recuerda: un tile dibujado con BRIGHT es sólido. Una estrella que el jugador
+debe pisar se dibuja sin él (el starter dibuja <tt>char 28 15 10 6</tt>).</p>
+
+<hr>
+<a name="sfx"></a>
+<h2>Efectos de sonido</h2>
+
+<p>Los efectos suenan mientras el juego sigue, en el tiempo que sobra de cada
+frame, así que nunca lo paran. El orden de la lista es el número de cada
+efecto; los marcados con <tt>*</tt> los toca el motor (JUMP LAND DIE HIT DRIP
+TOGGLE) y no se pueden renombrar ni borrar. Una <b>prioridad</b> mayor no la
+corta una menor.</p>
+
+<p>Cada efecto es una lista de pasos: <b>tono</b> o <b>ruido</b> durante unos
+frames (cincuentavos de segundo) con un <b>periodo</b> (1 agudo a 245 grave; se
+muestran los Hz), con un <b>desliz</b> que se suma al periodo cada frame; o un
+<b>silencio</b>. El dibujo muestra el tono a lo largo del tiempo.
+<b>Tocar</b> (Espacio) lo hace sonar como el Spectrum; <b>% libre</b> es cuánto
+de cada frame deja libre el juego (una pantalla con mucho movimiento deja menos;
+el sonido sale entonces más corto y áspero).</p>
+
+<p>En el script: <tt>SOUND NOMBRE</tt>. En tu código: <tt>sfx_play (SFX_NOMBRE)</tt>,
+o <tt>sfx_play_wait (SFX_NOMBRE)</tt> para esperar a que acabe.</p>
+
+<p>Sonido en el Studio: en Windows siempre; en Linux mediante <tt>aplay</tt>,
+<tt>pw-cat</tt> o <tt>paplay</tt> (casi todos los escritorios tienen alguno).</p>
+
+<hr>
+<a name="music"></a>
+<h2>Música del título</h2>
+
+<p>Un tracker (Beeptune) para la canción que suena en el título hasta que se
+pulsa una tecla. Dos canales; patrones de hasta 128 filas; la lista de orden
+dice qué patrón suena cuándo y a dónde vuelve la canción al acabar.</p>
+
+<p>Escribe notas con el teclado como si fuera un piano: <tt>Z S X D C V G B H N J M</tt>
+una octava, <tt>Q 2 W 3 E R 5 T 6 Y 7 U I 9 O 0 P</tt> la siguiente. <tt>1</tt>
+calla el canal, Supr mantiene la nota anterior. <tt>+ -</tt> octava,
+Ctrl+Arriba / Abajo transporta (Mayús: una octava), Ctrl+Izq / Der otros
+patrones, Ins pone el patrón en la lista de orden, Ctrl+Supr quita la entrada.
+F5 la canción, F6 o Espacio el patrón, F7 desde la entrada del orden, F8 o Esc
+para. <b>Velocidad</b> son frames por fila.</p>
+
+<p><b>Quitar música</b> borra <tt>sound/title.txt</tt>: el título queda en
+silencio y la memoria pasa al juego. <b>Crear música de título</b> empieza una
+nueva.</p>
+
+<hr>
+<a name="pixels"></a>
+<h2>Tiles y sprites (el editor de píxeles)</h2>
+
+<h3>tiles.png</h3>
+<p>256 tiles, 32 por fila; lo claro es tinta, lo oscuro papel (los colores los
+ponen las pantallas). Los tiles 0-63 son la fuente. Pulsa un tile arriba para
+editarlo. Con un <b>tamaño de patrón</b> W x H, los W*H tiles desde el elegido se
+editan como un solo dibujo, colocados como los pinta la herramienta Patrón del
+editor de pantallas: la primera fila del dibujo son los tiles
+<tt>T, T+1 ... T+W-1</tt>, la siguiente <tt>T+W ...</tt>. Dibuja aquí un arbusto
+de 2 x 2 y usa en una pantalla un patrón 2 x 2 del tile T. La vista previa
+muestra el patrón repetido.</p>
+
+<h3>sprites.png</h3>
+<p>Fotogramas de 16x16, 16 por fila. Los fotogramas 0-5 son el jugador mirando a
+la derecha: quieto, andando (dos), saltando, cayendo, muerto (vacío: ninguno).
+Después, las figuras de los enemigos, dos fotogramas cada una
+(<tt>sprites.txt</tt>).</p>
+<p>Cada píxel es <b>tinta</b>, <b>papel</b> o <b>transparente</b>, y se editan en
+su sitio. El papel tapa lo que hay detrás del sprite. Un fotograma empieza con
+la <b>máscara automática</b>: el papel es lo que la tinta encierra o toca,
+calculado por el editor y mostrado en azul claro. Pinta papel (o transparente donde la
+máscara automática pone papel) y el fotograma pasa a tener <b>máscara
+propia</b>; el botón vuelve a la automática. En el fichero, un fotograma con
+máscara propia tiene los píxeles transparentes en rojo, la tinta oscura y el
+papel claro; uno sin ella tiene tinta clara sobre negro.</p>
+<p><b>Añadir fila</b> añade 16 fotogramas.</p>
+
+<h3>Herramientas</h3>
+<p>Lápiz (P), Línea (L), Caja (R), Caja rellena (F), Rellenar (B). El botón
+izquierdo del ratón pinta el primer color, el derecho el segundo; X los
+intercambia. Voltear (H, V), girar (T), las flechas desplazan dando la vuelta,
+Invertir (I), Borrar (Supr), Copiar y Pegar (Ctrl+C, Ctrl+V; también entre
+tiles y fotogramas), Deshacer / Rehacer. Mayús+flechas eligen otro tile o
+fotograma. Al guardar se actualizan las pantallas abiertas y el mapa.</p>
+
+<hr>
+<a name="code"></a>
+<h2>Tu propio código</h2>
+
+<ul>
+<li><tt>title.h</tt>: <tt>title ()</tt>, la pantalla de título, hasta que se pulsa
+una tecla (toca la canción con <tt>bt_loop (title_song)</tt> si la hay).</li>
+<li><tt>ending.h</tt>: <tt>ending_won ()</tt> tras WIN GAME,
+<tt>ending_over ()</tt> cuando se acaban las vidas o la energía.</li>
+<li><tt>hud.h</tt>: filas 22-23. <tt>hud_draw ()</tt> al empezar una partida,
+<tt>hud_life ()</tt> cuando cambia la vida.</li>
+<li><tt>user.h</tt>: <tt>user_frame ()</tt> se ejecuta en cada frame.</li>
+</ul>
+<p>Imprimir: pon <tt>t_row</tt>, <tt>t_col</tt>, <tt>t_attr</tt> y luego
+<tt>sp_s = "TEXTO"; print_str ();</tt> (o <tt>type_text ()</tt>, letra a letra);
+números: <tt>t_num = n; print_num2 ();</tt>. <tt>cls_all ()</tt>,
+<tt>cls_area ()</tt>, <tt>wait_key ()</tt>, <tt>wf_n = 50; wait_frames ();</tt>.
+Variables: <tt>px py</tt> (jugador), <tt>room</tt>, <tt>life</tt>.
+El código es C de sccz80 (z88dk); el motor está en la carpeta <tt>engine/</tt>
+del juego, y puedes cambiarlo.</p>
+
+<hr>
+<a name="settings"></a>
+<h2>Preferencias</h2>
+<p>Idioma (inglés, español), aspecto oscuro o claro, la fuente y el tamaño de los
+editores, la carpeta de z88dk (vacía: la del paquete) y la carpeta de TOTETE
+(vacía: se busca desde donde está el programa).</p>
+
+<hr>
+<a name="keys"></a>
+<h2>Teclas</h2>
+<table border="1" cellpadding="4">
+<tr><td>Ctrl+N / Ctrl+O / Ctrl+Q</td><td>nuevo / abrir proyecto / salir</td></tr>
+<tr><td>Ctrl+,</td><td>preferencias</td></tr>
+<tr><td>Ctrl+S / Ctrl+Mayús+S</td><td>guardar / guardar todo</td></tr>
+<tr><td>Ctrl+W</td><td>cerrar el editor actual</td></tr>
+<tr><td>F7 / F5 / Ctrl+F5</td><td>compilar / compilar y ejecutar / ejecutar</td></tr>
+<tr><td>F1</td><td>este manual, en la página del editor actual</td></tr>
+<tr><td>Ctrl+F, Ctrl+H, F3, Ctrl+G</td><td>buscar, reemplazar, buscar siguiente, ir a línea (texto)</td></tr>
+<tr><td>Ctrl+Espacio, F12</td><td>completar, ir a la definición (texto)</td></tr>
+<tr><td>Ctrl+Z / Ctrl+Y</td><td>deshacer / rehacer</td></tr>
+</table>
+
+<hr>
+<a name="cli"></a>
+<h2>La línea de órdenes</h2>
+<p><tt>env/bin/linux/totete-linux-x86_64</tt> o <tt>env\bin\windows\totete.exe</tt>:</p>
+<ul>
+<li><tt>totete build JUEGO</tt>: la cinta (<tt>JUEGO/build/game.tap</tt>).</li>
+<li><tt>totete conv JUEGO</tt>: solo la conversión (<tt>build/*.h</tt>).</li>
+<li><tt>totete tap JUEGO</tt>: solo la cinta, desde <tt>build/game.bin</tt>.</li>
+<li><tt>totete sfxwav JUEGO</tt>: cada efecto como <tt>build/sfx_NOMBRE.wav</tt>.</li>
+</ul>
+<p>El motor es el <tt>engine/</tt> del juego si lo tiene; si no, <tt>-e CARPETA</tt>,
+<tt>$TOTETE_ENGINE</tt> o el del paquete. z88dk: <tt>$TOTETE_Z88DK</tt>; si no, el
+<tt>env/z88dk</tt> del paquete; si no, <tt>zcc</tt> en el PATH.</p>
+
+<p><a href="#contents">Índice</a></p>
+</body>
+</html>

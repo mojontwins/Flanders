@@ -28,6 +28,7 @@ public:
 	virtual void theme_changed () {}
 	virtual void relabel () {}
 	virtual void goto_line (int) {}
+	virtual void gfx_changed () {}      // tiles.png or sprites.png was saved
 	virtual const std::string &file () const { static std::string none; return none; }
 };
 

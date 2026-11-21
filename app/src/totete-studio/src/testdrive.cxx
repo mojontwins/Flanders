@@ -7,6 +7,7 @@
  *   lang:CODE  theme:dark|light
  *   wait:SECONDS     shot:FILE.png (the screen, with ImageMagick)
  *   newproj:DIR      a new game in DIR from examples/demo
+ *   (and the editors' own: see below)
  *   type:TEXT complete gotodef:WORD goto:LINE find:RX findproj:RX save
  *   quit
  */
@@ -20,6 +21,9 @@
 #include "configform.h"
 #include "mapeditor.h"
 #include "roomeditor.h"
+#include "sfxeditor.h"
+#include "musiceditor.h"
+#include "pixeleditor.h"
 #include <FL/Fl.H>
 #include <sstream>
 #include <vector>
@@ -83,6 +87,17 @@ static void step (void *) {
 			size_t q = a.find ('=');
 			if (e && q != std::string::npos) e->test_set (a.substr (0, q), a.substr (q + 1));
 		}
+		else if (c == "mkeys") { MusicEditor *m = dynamic_cast<MusicEditor *> (W->current ()); if (m) m->test_keys (a); }
+		else if (c == "sfxsel") { SfxEditor *f = dynamic_cast<SfxEditor *> (W->current ()); if (f) f->select (a); }
+		else if (c == "sfxstep") { SfxEditor *f = dynamic_cast<SfxEditor *> (W->current ()); if (f) f->add_step (); }
+		else if (c == "sfxplay") { SfxEditor *f = dynamic_cast<SfxEditor *> (W->current ()); if (f) f->play (); }
+		else if (c == "pxsel") { PixelEditor *x = dynamic_cast<PixelEditor *> (W->current ()); if (x) x->select (atoi (a.c_str ())); }
+		else if (c == "pxsize") { PixelEditor *x = dynamic_cast<PixelEditor *> (W->current ()); int a1, b1; if (x && sscanf (a.c_str (), "%d,%d", &a1, &b1) == 2) x->set_size (a1, b1); }
+		else if (c == "pxpaint") { PixelEditor *x = dynamic_cast<PixelEditor *> (W->current ()); int a1, b1, c1; if (x && sscanf (a.c_str (), "%d,%d,%d", &a1, &b1, &c1) == 3) x->test_paint (a1, b1, c1); }
+		else if (c == "pxop") { PixelEditor *x = dynamic_cast<PixelEditor *> (W->current ()); if (x) x->op (atoi (a.c_str ())); }
+		else if (c == "pxaddrow") { PixelEditor *x = dynamic_cast<PixelEditor *> (W->current ()); if (x) x->add_row (); }
+		else if (c == "pxmask") { PixelEditor *x = dynamic_cast<PixelEditor *> (W->current ()); if (x) x->toggle_mask (); }
+		else if (c == "help") W->manual ();
 		else if (c == "quit") { exit (0); }
 	}
 }

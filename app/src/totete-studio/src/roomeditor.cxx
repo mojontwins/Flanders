@@ -110,7 +110,7 @@ public:
 
 class RoomCanvas : public Fl_Widget {
 	RoomEditor *ed;
-	std::vector<unsigned char> rgb, big;
+	std::vector<unsigned char> rgb, big, attrs;
 	int z = 3, ox = 0, oy = 0;
 	/* dragging */
 	enum { NONE, NEW, MOVE, SIZE, PAINT, BMOVE, BHANDLE, START } drag = NONE;
@@ -150,6 +150,19 @@ public:
 		unsigned char r, g, b;
 		zx_colour ((ink & 7) | ((ink & 64) ? 8 : 0), r, g, b);
 		if ((ink & 7) == 0) r = g = b = 40;
+		if (!ghost && attrs.size () == 22 * 32) {   /* the paper: the mask clears it to the cell's paper */
+			for (int y = 0; y < 16; y ++)
+				for (int x = 0; x < 16; x ++) {
+					if (!ed->sprites.paper (frame, x, y)) continue;
+					int cx = (px + x) / 8, cy = (py + y) / 8;
+					if (cx < 0 || cx > 31 || cy < 0 || cy > 21) continue;
+					int a = attrs [cy * 32 + cx];
+					unsigned char pr, pg, pb;
+					zx_colour (((a >> 3) & 7) | ((a & 64) ? 8 : 0), pr, pg, pb);
+					fl_color (fl_rgb_color (pr, pg, pb));
+					fl_rectf (ox + (px + x) * z, oy + (py + y) * z, z, z);
+				}
+		}
 		fl_color (fl_rgb_color (r, g, b));
 		for (int y = 0; y < 16; y ++)
 			for (int x = 0; x < 16; x ++)
@@ -165,7 +178,8 @@ public:
 		fl_color (T.canvas_bg);
 		fl_rectf (x (), y (), w (), h ());
 		rgb.resize (256 * 176 * 3);
-		ed->rooms.render (ed->di, rgb.data ());
+		attrs.resize (22 * 32);
+		ed->rooms.render (ed->di, rgb.data (), attrs.data ());
 		big.resize (256 * z * 176 * z * 3);
 		for (int yy = 0; yy < 176 * z; yy ++) {
 			const unsigned char *s = &rgb [(yy / z) * 256 * 3];
@@ -684,6 +698,12 @@ void RoomEditor::load_lists () {
 		if (w.size () >= 3 && w [0] == "#define" && w [1] == "MAX_ENEMIES") max_enemies = to_int (w [2]);
 	}
 	sprites.load (join (dir, "gfx/sprites.png"));
+}
+
+void RoomEditor::gfx_changed () {
+	sprites.load (join (dir, "gfx/sprites.png"));
+	rooms.load_tiles (join (dir, "gfx/tiles.png"));
+	redraw ();
 }
 
 void RoomEditor::reload () {

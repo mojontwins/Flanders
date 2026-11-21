@@ -416,6 +416,12 @@ MapEditor::MapEditor (int x, int y, int w, int h, const std::string &dir) : Edit
 	reload ();
 }
 
+void MapEditor::gfx_changed () {
+	rooms.load_tiles (tiles_path);
+	canvas->clear_pics ();
+	canvas->redraw ();
+}
+
 void MapEditor::reload () {
 	map.load (map_path);
 	rooms.load (rooms_path, tiles_path);

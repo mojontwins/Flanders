@@ -41,19 +41,22 @@ public:
 	int find (const std::string &name) const;
 	int backdrop_index (int n) const;    // the nth "bg" room (from 1); -1
 	/* the room as the Spectrum shows it: 256 x 176 RGB (rows 0-21) */
-	void render (int room, unsigned char *rgb) const;
+	void render (int room, unsigned char *rgb, unsigned char *attrs = nullptr) const;   // attrs: 22 x 32
 	/* a new empty room, with the header of `like` (its backdrop) */
 	int add (const std::string &name, int like);
 	unsigned char tile_row (int t, int y) const { return tiles.empty () ? 0 : tiles [(t & 255) * 8 + (y & 7)]; }
 };
 
-/* gfx/sprites.png: 16x16 frames, 16 a row; white = ink */
+/* gfx/sprites.png: 16x16 frames, 16 a row (pixels.h: ink, paper, mask) */
 class SpriteSheet {
-	std::vector<unsigned short> rows;   // per frame, 16 rows of 16 bits
+	std::vector<unsigned short> rows, paper_rows;   // per frame, 16 rows of 16 bits
 public:
 	int frames = 0;
 	bool load (const std::string &png);
 	bool pixel (int frame, int x, int y) const;
+	bool paper (int frame, int x, int y) const {
+		return frame >= 0 && frame < frames && x >= 0 && x < 16 && y >= 0 && y < 16 && (paper_rows [frame * 16 + y] & (0x8000 >> x));
+	}
 };
 
 /* the Spectrum's colours: index 0-15 (8+ bright) */

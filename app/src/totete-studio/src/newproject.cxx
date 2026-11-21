@@ -77,6 +77,7 @@ std::string new_project_dialog () {
 	Fl_Choice start (150, 88, 250, 26, tr ("new.start"));
 	for (auto &s : starters) start.add (s.c_str ());
 	start.value (0);
+	for (size_t i = 0; i < starters.size (); i ++) if (starters [i] == "starter") start.value ((int) i);   /* the smallest: the default */
 	Fl_Box help (150, 118, 350, 30, tr ("new.help"));
 	help.labelsize (12); help.align (FL_ALIGN_LEFT | FL_ALIGN_INSIDE | FL_ALIGN_WRAP);
 	Fl_Return_Button ok (520 - 200, 200 - 40, 90, 28, tr ("button.ok"));

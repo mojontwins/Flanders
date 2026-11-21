@@ -35,11 +35,12 @@ add_executable (totete-studio WIN32 ${STUDIO_RC}
 	src/mainwin.cxx src/projtree.cxx src/editors.cxx src/builder.cxx src/newproject.cxx src/testdrive.cxx
 	src/highlight.cxx src/symbols.cxx src/codeeditor.cxx src/configform.cxx
 	src/rooms.cxx src/mapfile.cxx src/mapeditor.cxx src/roomeditor.cxx
+	src/sfxeditor.cxx src/musiceditor.cxx src/pixels.cxx src/pixeleditor.cxx src/helpwin.cxx src/vendor/audio.c
 	${LANG_H})
 target_include_directories (totete-studio PRIVATE ${CMAKE_CURRENT_BINARY_DIR} src)
 target_link_libraries (totete-studio PRIVATE totete fltk::images fltk::fltk)
 if (WIN32)
-	target_link_libraries (totete-studio PRIVATE -static)
+	target_link_libraries (totete-studio PRIVATE winmm -static)
 else ()
 	# FLTK with a static libXft: its own dependencies (shared, on every desktop)
 	target_link_libraries (totete-studio PRIVATE fontconfig freetype Xrender X11 pthread)

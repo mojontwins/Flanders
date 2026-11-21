@@ -12,6 +12,10 @@
 #include "configform.h"
 #include "mapeditor.h"
 #include "roomeditor.h"
+#include "sfxeditor.h"
+#include "musiceditor.h"
+#include "pixeleditor.h"
+#include "helpwin.h"
 #include "symbols.h"
 #include "highlight.h"
 #include <FL/Fl.H>
@@ -68,6 +72,7 @@ MainWindow::MainWindow (int w, int h) : Fl_Double_Window (w, h) {
 		for (int i = 0; i < tabs->children (); i ++) {
 			Editor *e = dynamic_cast<Editor *> (tabs->child (i));
 			if (e && !e->dirty () && e->file () == path) e->reload ();
+			if (e && path.size () > 4 && path.compare (path.size () - 4, 4, ".png") == 0) e->gfx_changed ();
 		}
 		refresh_tree ();
 	};
@@ -126,6 +131,7 @@ void MainWindow::build_menu () {
 	add (bld, "menu.build", FL_F + 7, [] (Fl_Widget *, void *d) { ((MainWindow *) d)->build (false); });
 	add (bld, "menu.run", FL_CTRL + FL_F + 5, [] (Fl_Widget *, void *d) { ((MainWindow *) d)->run (); });
 	add (bld, "menu.build_run", FL_F + 5, [] (Fl_Widget *, void *d) { ((MainWindow *) d)->build (true); });
+	add (help, "menu.manual", FL_F + 1, [] (Fl_Widget *, void *d) { ((MainWindow *) d)->manual (); });
 	add (help, "menu.about", 0, [] (Fl_Widget *, void *d) { ((MainWindow *) d)->about (); });
 }
 
@@ -272,13 +278,20 @@ void MainWindow::label_tab (Editor *e) {
 	mark_tree (e);
 }
 
+/* what an item opens: the same id, the same editor (all the effects: one) */
+static std::string item_id (const Item *it) {
+	if (it->kind == IK_TEXT) return "text:" + it->path;
+	if (it->kind == IK_SFX) return "sfx:" + it->path;
+	return std::to_string (it->kind) + ":" + it->path + ":" + it->arg;
+}
+
 /* the tree entry of an editor: * in front while it has unsaved changes */
 void MainWindow::mark_tree (Editor *e) {
 	for (Fl_Tree_Item *i = tree->first (); i; i = tree->next (i)) {
 		Item *it = (Item *) i->user_data ();
 		if (!it) continue;
-		std::string id = it->kind == IK_TEXT ? "text:" + it->path : std::to_string (it->kind) + ":" + it->path + ":" + it->arg;
-		if (id != e->id) continue;
+		if (item_id (it) != e->id) continue;
+		if (it->kind == IK_SFX && !it->arg.empty ()) continue;
 		std::string l = (e->dirty () ? "* " : "") + it->label;
 		if (l != i->label ()) { i->label (l.c_str ()); tree->redraw (); }
 	}
@@ -296,7 +309,7 @@ void MainWindow::add_editor (Editor *e) {
 	show_editor (e);
 }
 
-static int line_where (const std::string &path, const std::string &first, const std::string &second) {
+[[maybe_unused]] static int line_where (const std::string &path, const std::string &first, const std::string &second) {
 	int n = 0;
 	for (const std::string &l : read_lines (path)) {
 		n ++;
@@ -329,11 +342,15 @@ Editor *MainWindow::open_text (const std::string &path, int line) {
 }
 
 Editor *MainWindow::open_item (Item *it) {
-	std::string id = std::to_string (it->kind) + ":" + it->path + ":" + it->arg;
+	std::string id = item_id (it);
 	if (it->kind == IK_TEXT) return open_text (it->path);
 	if (it->kind == IK_FOLDER) return 0;
 	Editor *e = find_editor (id);
-	if (e) { show_editor (e); return e; }
+	if (e) {
+		show_editor (e);
+		if (it->kind == IK_SFX && !it->arg.empty ()) ((SfxEditor *) e)->select (it->arg);
+		return e;
+	}
 	int x = tabs->cx (), y = tabs->cy (), w = tabs->cw (), h = tabs->ch ();
 	if (it->kind == IK_CONFIG) {
 		std::string def = join (proj.dir, "engine/config.def");
@@ -357,27 +374,17 @@ Editor *MainWindow::open_item (Item *it) {
 		e = new RoomEditor (x, y, w, h, proj.dir, it->arg);
 		e->title = it->label;
 	} else if (it->kind == IK_IMAGE) {
-		e = new ImageView (x, y, w, h, it->path);
+		e = new PixelEditor (x, y, w, h, it->path);
 		e->title = it->label;
-	} else {
-		static const struct { ItemKind k; const char *key; int phase; } soon [] = {
-{ IK_SFX, "soon.sfx", 6 }, { IK_MUSIC, "soon.music", 6 } };
-		for (auto &s : soon) if (s.k == it->kind) {
-			ComingSoon *c = new ComingSoon (x, y, w, h, s.key, s.phase);
-			std::string path = it->path, arg = it->arg;
-			ItemKind k = it->kind;
-			c->open_text = [this, path, arg, k] () {
-				int line = 0;
-				if (k == IK_ROOM) line = line_where (path, "room", arg);
-				if (k == IK_BACKDROP) line = line_where (path, "room", arg);
-				if (k == IK_SFX) line = line_where (path, "sfx", arg);
-				open_text (path, line);
-			};
-			e = c;
-			e->title = it->label;
-		}
-		if (!e) return 0;
-	}
+	} else if (it->kind == IK_SFX) {
+		SfxEditor *f = new SfxEditor (x, y, w, h, proj.dir);
+		if (!it->arg.empty ()) f->select (it->arg);
+		e = f;
+		e->title = tr ("tree.sfx");
+	} else if (it->kind == IK_MUSIC) {
+		e = new MusicEditor (x, y, w, h, it->path);
+		e->title = it->label;
+	} else return 0;
 	e->id = id;
 	add_editor (e);
 	return e;
@@ -576,6 +583,28 @@ void MainWindow::settings () {
 	if (!settings_dialog ()) return;
 	if (::settings ().language != lang) { i18n_load (::settings ().language); relabel (); }
 	if (::settings ().dark != dark || ::settings ().font_size != font || ::settings ().editor_font != face) { theme_apply (::settings ().dark); theme_changed (); }
+}
+
+void MainWindow::manual () {
+	Editor *e = current ();
+	std::string sec = "start";
+	if (dynamic_cast<ConfigEditor *> (e)) sec = "config";
+	else if (dynamic_cast<MapEditor *> (e)) sec = "map";
+	else if (dynamic_cast<RoomEditor *> (e)) sec = "rooms";
+	else if (dynamic_cast<SfxEditor *> (e)) sec = "sfx";
+	else if (dynamic_cast<MusicEditor *> (e)) sec = "music";
+	else if (dynamic_cast<PixelEditor *> (e)) sec = "pixels";
+	else if (e) {
+		std::string f = base_name (e->file ());
+		if (f == "script.txt") sec = "script";
+		else if (f == "sprites.txt" || f == "list.txt") sec = "baddies";
+		else if (f == "map.txt") sec = "map";
+		else if (f == "sfx.txt") sec = "sfx";
+		else if (f == "config.h") sec = "config";
+		else if (f.size () > 2 && f.compare (f.size () - 2, 2, ".h") == 0) sec = "code";
+		else if (f == "rooms.txt") sec = "rooms";
+	}
+	show_manual (sec);
 }
 
 void MainWindow::about () {

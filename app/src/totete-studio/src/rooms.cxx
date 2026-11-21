@@ -2,6 +2,7 @@
  * TOTETE Studio - rooms.cxx
  */
 #include "rooms.h"
+#include "pixels.h"
 #include "files.h"
 #include <FL/Fl_PNG_Image.H>
 #include <sstream>
@@ -142,7 +143,7 @@ static void objects (const RoomDesign &d, Screen &s) {
 	}
 }
 
-void RoomSet::render (int room, unsigned char *rgb) const {
+void RoomSet::render (int room, unsigned char *rgb, unsigned char *attrs) const {
 	Screen s;
 	memset (s.tile, 0, sizeof s.tile);
 	memset (s.attr, 7, sizeof s.attr);
@@ -156,6 +157,7 @@ void RoomSet::render (int room, unsigned char *rgb) const {
 	for (int r = 0; r < 22; r ++)
 		for (int c = 0; c < 32; c ++) {
 			int a = s.attr [r][c], t = s.tile [r][c];
+			if (attrs) attrs [r * 32 + c] = (unsigned char) a;
 			int br = (a & 64) ? 8 : 0;
 			unsigned char ir, ig, ib, pr, pg, pb;
 			zx_colour ((a & 7) | br, ir, ig, ib);
@@ -218,24 +220,20 @@ void RoomDesign::set_objects (const std::vector<RoomObj> &o) {
 /* ====================================================================== */
 
 bool SpriteSheet::load (const std::string &png) {
-	rows.clear (); frames = 0;
-	Fl_PNG_Image img (png.c_str ());
-	if (img.fail () || img.w () < 256 || !img.data () || !img.data () [0]) return false;
-	const unsigned char *d = (const unsigned char *) img.data () [0];
-	int depth = img.d (), ld = img.ld () ? img.ld () : img.w () * depth;
-	frames = (img.h () / 16) * 16;
+	rows.clear (); paper_rows.clear (); frames = 0;
+	Sheet sh;
+	if (!sh.load (png, true) || sh.w < 256) return false;
+	frames = sh.frames ();
 	rows.assign (frames * 16, 0);
-	for (int f = 0; f < frames; f ++)
-		for (int y = 0; y < 16; y ++) {
-			unsigned short b = 0;
+	paper_rows.assign (frames * 16, 0);
+	for (int f = 0; f < frames; f ++) {
+		Frame fr = sh.frame (f);
+		for (int y = 0; y < 16; y ++)
 			for (int x = 0; x < 16; x ++) {
-				const unsigned char *p = d + ((f / 16) * 16 + y) * ld + ((f % 16) * 16 + x) * depth;
-				bool white = depth >= 3 ? (p [0] > 160 && p [1] > 160 && p [2] > 160) : p [0] > 127;
-				if (depth == 4 && p [3] < 128) white = false;
-				if (white) b |= 0x8000 >> x;
+				if (fr.s [y][x] == PX_INK) rows [f * 16 + y] |= 0x8000 >> x;
+				if (fr.s [y][x] == PX_PAPER) paper_rows [f * 16 + y] |= 0x8000 >> x;
 			}
-			rows [f * 16 + y] = b;
-		}
+	}
 	return true;
 }
 

@@ -13,7 +13,9 @@ totete-studio-linux-x86_64   the application (Linux)
 engine/                      the engine, ready to copy (New project does it)
   engine.c printer.h player.h enemies.h script.h, behaviours/, splib/,
   sfx_player.h, beeptune.h, config.def, sound/
+examples/starter/            one room: the smallest game, New project's default
 examples/demo/               a three-room game using every part
+docs/                        the manual (English, Spanish; F1 in the Studio)
 env/bin/windows, env/bin/linux   command line tools: totete, zx0...
 env/z88dk/                   the minimal z88dk (both systems)
 app/src/totete/              the command line tool (also a library)
@@ -25,6 +27,12 @@ app/dist.sh                  makes this package
 The application and the command line tool find `engine/` and `env/z88dk/`
 by themselves: nothing to install or set up. A game made with New project
 gets its own copy of the engine.
+
+TOTETE Studio has an editor for every part of a game: the configuration
+form, the room graph, the room editor (tiles and baddies), the script, the
+sound effects (with the exact sound), the title music (a tracker), and
+the pixel editor for tiles.png and sprites.png. The manual
+(`docs/manual-en.html`, `docs/manual-es.html`) explains it all.
 
 ## Building
 
@@ -68,9 +76,9 @@ z88dk: `$TOTETE_Z88DK` (its folder), else the package's `env/z88dk`, else
 | file | what |
 |---|---|
 | `config.h` | settings: player mode, jumps, damage, keys, MAX_ENEMIES... `engine/config.def` lists them all with their ranges and defaults; the build checks the values and fills in what config.h leaves out |
-| `gfx/tiles.png` | 256x64, 32 tiles a row, white = ink; tiles 0-63 are the font |
+| `gfx/tiles.png` | 256x64, 32 tiles a row, light = ink; tiles 0-63 are the font |
 | `gfx/rooms.txt` | rooms in roomed's format (`encoding compact`, `solid_bit 6`); `header BG HDR1`; rooms named `bg ...` are backdrops |
-| `gfx/sprites.png` | 16x16 frames, 16 a row. 0-5 the player facing right: stand, walk, walk, jump, fall, dead (optional) |
+| `gfx/sprites.png` | 16x16 frames, 16 a row. 0-5 the player facing right: stand, walk, walk, jump, fall, dead (optional). A frame with red pixels has its own mask (red see-through, dark ink, light paper); without: light ink, the mask made around it |
 | `gfx/sprites.txt` | the baddies' figures: `FIRST NAME [face]` (2 frames; `face`: mirrored when going left) |
 | `gfx/map.txt` | `start ROOM X Y`; `room [N] NAME LEFT RIGHT UP DOWN [fly] [uses DESIGN] [at X Y]` and its baddies `BEHAVIOUR X1 Y1 X2 Y2 SPEED FIGURE INK`. `uses`: draw another room of rooms.txt (one drawing, several map rooms); `at`: where editors show the room |
 | `gfx/script.txt` | the script (optional) |

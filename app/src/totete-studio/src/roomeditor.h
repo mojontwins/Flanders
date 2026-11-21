@@ -108,6 +108,7 @@ public:
 	bool dirty () const override { return modified; }
 	bool save () override;
 	void reload () override;
+	void gfx_changed () override;
 	void relabel () override;
 	void theme_changed () override;
 	const std::string &file () const override { return rooms_path; }

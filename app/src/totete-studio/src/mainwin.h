@@ -83,6 +83,7 @@ public:
 	void run ();
 	void settings ();
 	void about ();
+	void manual ();                     // F1: the manual at the current editor's section
 	void quit ();
 	void relabel ();                       // the language changed
 	void theme_changed ();

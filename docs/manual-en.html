@@ -1,0 +1,363 @@
+<html>
+<head><title>TOTETE Studio manual</title></head>
+<body>
+
+<a name="contents"></a>
+<h1>TOTETE Studio</h1>
+
+<p><b>T</b>ime, <b>O</b>bjects, <b>T</b>riggers, <b>E</b>nemies, <b>T</b>raps, <b>E</b>xit:
+flip-screen platform games for the ZX Spectrum 48K. A game is a folder of plain
+files; TOTETE Studio edits them and builds the tape.</p>
+
+<ul>
+<li><a href="#start">Getting started</a></li>
+<li><a href="#project">The game folder and the tree</a></li>
+<li><a href="#build">Building and running</a></li>
+<li><a href="#config">Configuration</a></li>
+<li><a href="#map">The map (room graph)</a></li>
+<li><a href="#rooms">The room editor</a></li>
+<li><a href="#baddies">Baddies and behaviours</a></li>
+<li><a href="#script">The script</a></li>
+<li><a href="#sfx">Sound effects</a></li>
+<li><a href="#music">Title music</a></li>
+<li><a href="#pixels">Tiles and sprites (the pixel editor)</a></li>
+<li><a href="#code">Your own code</a></li>
+<li><a href="#settings">Settings</a></li>
+<li><a href="#keys">Keys</a></li>
+<li><a href="#cli">The command line</a></li>
+</ul>
+
+<hr>
+<a name="start"></a>
+<h2>Getting started</h2>
+
+<p><b>File &gt; New project</b> makes a game from one of the starting games in
+<tt>examples/</tt>:</p>
+<ul>
+<li><b>starter</b>: one room, one baddie, a star to take. The smallest game
+there is: the place to start.</li>
+<li><b>demo</b>: three rooms, a backdrop, most behaviours, a script with a
+flag, title music. A tour of what the engine does.</li>
+</ul>
+<p>The new game gets its own copy of the engine (<tt>engine/</tt>), so you can
+change the engine for that game alone. Then press <b>Build and run</b> (F5): the
+tape, <tt>build/game.tap</tt>, opens in the program your system uses for .tap
+files (an emulator: Fuse, ZEsarUX, Spectaculator...).</p>
+
+<p>Everything is in the tree on the left: click an entry and its editor takes the
+main area, with its name on top. An editor with unsaved changes shows
+<tt>*</tt> in the tree. <b>Ctrl+S</b> saves the current one, <b>Ctrl+Shift+S</b>
+all of them; building saves first.</p>
+
+<p>Nothing needs installing: the package has its own minimal z88dk
+(<tt>env/z88dk</tt>), which the Studio finds by itself.</p>
+
+<hr>
+<a name="project"></a>
+<h2>The game folder and the tree</h2>
+
+<table border="1" cellpadding="4">
+<tr><td><b>Tree entry</b></td><td><b>File</b></td><td><b>What</b></td></tr>
+<tr><td>Configuration</td><td><tt>config.h</tt></td><td>the settings (a form)</td></tr>
+<tr><td>Map</td><td><tt>gfx/map.txt</tt></td><td>the rooms and their exits; under it each room and the backdrops</td></tr>
+<tr><td>Rooms</td><td><tt>gfx/rooms.txt</tt> + <tt>gfx/map.txt</tt></td><td>each room's drawing and its baddies</td></tr>
+<tr><td>tiles.png</td><td><tt>gfx/tiles.png</tt></td><td>256 tiles of 8x8 (0-63 are the font)</td></tr>
+<tr><td>sprites.png</td><td><tt>gfx/sprites.png</tt></td><td>16x16 frames: the player and the baddies</td></tr>
+<tr><td>Figures</td><td><tt>gfx/sprites.txt</tt></td><td>which frames each baddie figure uses</td></tr>
+<tr><td>Script</td><td><tt>gfx/script.txt</tt></td><td>what happens: flags, texts, doors, winning</td></tr>
+<tr><td>Sound effects</td><td><tt>sound/sfx.txt</tt></td><td>the effects</td></tr>
+<tr><td>Music</td><td><tt>sound/title.txt</tt></td><td>the title song (optional)</td></tr>
+<tr><td>Source</td><td><tt>title.h ending.h hud.h user.h</tt>, <tt>engine/</tt></td><td>your C code and the game's engine</td></tr>
+<tr><td>Files</td><td>everything else</td><td>as text</td></tr>
+</table>
+
+<p>Optional: <tt>gfx/loading.scr</tt>, a 6912-byte loading screen. The build writes
+to <tt>build/</tt> (the tape is <tt>build/game.tap</tt>); never edit there.</p>
+
+<hr>
+<a name="build"></a>
+<h2>Building and running</h2>
+
+<p><b>Build</b> (F7) converts the graphics, sound, map and script into C headers
+(<tt>build/*.h</tt>), compiles the engine with z88dk and makes the tape.
+<b>Run</b> (Ctrl+F5) opens the last tape; <b>Build and run</b> (F5) does both. The output
+at the bottom shows what happened; click an error to go to its line.</p>
+
+<p>The last line says how many bytes are left. Only what the game uses is
+compiled: the behaviours map.txt names, the script conditions and actions
+script.txt uses, the tiles the rooms draw. If memory runs short, the
+<b>Memory</b> section of the configuration can compress the rooms.</p>
+
+<p>z88dk: the Studio uses <tt>env/z88dk</tt> of the package. Another z88dk can be
+set in <a href="#settings">Settings</a>.</p>
+
+<hr>
+<a name="config"></a>
+<h2>Configuration</h2>
+
+<p>A form over <tt>config.h</tt>, in sections: Game (name on the tape, border,
+text colour), Player (mode, jumps, speeds, falls), Damage (lives or energy),
+Baddies (how many at once in a room), Keys (and Sinclair / Kempston joysticks),
+Memory (compressed rooms), Sound (the minimum time a frame gives the sound).
+Each setting shows its range and what it does; settings left out of
+config.h take their default. <b>Edit as text</b> opens config.h itself.</p>
+
+<p>The player modes: <b>1 Phantomas</b> (fixed high and long jumps, Q / A),
+<b>2 free</b> (jump height and length of your choice, optional control in the
+air). Rooms marked <tt>fly</tt> in the map let the player fly instead.</p>
+
+<hr>
+<a name="map"></a>
+<h2>The map (room graph)</h2>
+
+<p>Each room is a picture; arrows between them are the exits (left, right, up,
+down). Drag a room to place it. Drag the handle on a room's side to another
+room: an exit that way (with Shift, both ways). Click an exit and press
+Delete to remove it. Double click a room to open it; Delete deletes the
+selected room. Right click a room for its menu (start room, fly, rename,
+duplicate, delete), or empty space to add a room there. Wheel or + / - zoom,
+Home fits, dragging empty space pans, Ctrl+Z undoes. Renaming a room changes
+the script and the exits too.</p>
+
+<p>A map room can <b>use</b> another room's drawing (<tt>uses DESIGN</tt>): one
+drawing, several rooms with different baddies or exits.</p>
+
+<p>The file: <tt>start ROOM X Y</tt>, then for each room
+<tt>room N NAME LEFT RIGHT UP DOWN [fly] [uses DESIGN] [at X Y]</tt> (exits
+are room names, <tt>-</tt> none) followed by its baddies.</p>
+
+<hr>
+<a name="rooms"></a>
+<h2>The room editor</h2>
+
+<p>Two layers: <b>Tiles</b> (the drawing) and <b>Baddies</b>.</p>
+
+<h3>Tiles</h3>
+<p>A room is a list of objects, drawn in order over its backdrop:</p>
+<ul>
+<li><b>Char</b> (1): one tile.</li>
+<li><b>Rect</b> (2): a rectangle of one tile.</li>
+<li><b>Pattern</b> (3): a rectangle of a W x H pattern: tiles
+<tt>TILE + row * W + column</tt>, repeated. Draw patterns in the
+<a href="#pixels">pixel editor</a> with the same W x H.</li>
+<li><b>Zigzag</b> (4): two tiles alternating.</li>
+<li><b>Select</b> (S): click an object to edit it in the panel; drag it, drag its
+corner to size it, arrows move it, Delete removes it.</li>
+</ul>
+<p>The colour says what a cell is: <b>BRIGHT</b> solid, <b>FLASH</b> deadly
+(the game doesn't flash it), <b>both</b> a platform (solid from above only).
+<b>K</b> shows the solid cells; <b>G</b> the grid. Right click takes the tile
+and colour of a cell. The backdrop is a room called <tt>bg ...</tt>; HDR1 is a
+number the script can read.</p>
+
+<h3>Baddies</h3>
+<p>Each baddie is drawn with its figure and the handles of its parameters
+(where it goes, how far): drag them. Add and Delete; the panel has the
+behaviour, the figure, the ink and the numbers. In the start room, the
+player's start is shown too: drag it. <b>The game starts in this room</b>
+makes this room the start room.
+MAX_ENEMIES (configuration) is how many a room may have.</p>
+
+<hr>
+<a name="baddies"></a>
+<h2>Baddies and behaviours</h2>
+
+<table border="1" cellpadding="4">
+<tr><td><b>Behaviour</b></td><td><b>Moves</b></td></tr>
+<tr><td>linear</td><td>back and forth between (X1,Y1) and (X2,Y2), SPEED pixels a frame</td></tr>
+<tr><td>chaser</td><td>along row Y1, X1..X2, towards the player</td></tr>
+<tr><td>random</td><td>along row Y1, X1..X2, turning at random</td></tr>
+<tr><td>drop</td><td>falls from (X1,Y1) to Y2, splashes, waits X2 frames</td></tr>
+<tr><td>ghost</td><td>shows at a random column of X1..X2 on row Y1</td></tr>
+<tr><td>bouncer</td><td>bounces diagonally in the box (X1,Y1)-(X2,Y2)</td></tr>
+<tr><td>hopper</td><td>along row Y1, X1..X2, hopping Y2 pixels high</td></tr>
+<tr><td>platform</td><td>like linear, harmless: carries the player</td></tr>
+<tr><td>faller</td><td>drops at a random column from Y1 to Y2, then walks</td></tr>
+<tr><td>toggle</td><td>cells (X1,Y1)-(X2,Y2) switch between a deadly tile and nothing</td></tr>
+</table>
+
+<p>A map line: <tt>BEHAVIOUR X1 Y1 X2 Y2 SPEED FIGURE INK</tt> (pixels; INK + 64
+is BRIGHT); toggle: <tt>toggle X1 Y1 X2 Y2 SPEED TILE ATTR</tt> (characters).
+Figures are named in <tt>gfx/sprites.txt</tt>: <tt>FIRST NAME [face]</tt>, two
+frames from FIRST; <tt>face</tt> if they look right and should be mirrored when
+going left.</p>
+
+<p>A new behaviour: a line in <tt>engine/behaviours/list.txt</tt> and a file
+<tt>engine/behaviours/NAME.h</tt> with two assembly routines, <tt>ei_NAME</tt>
+(set up) and <tt>em_NAME</tt> (move), IX pointing at the baddie (see
+<tt>enemies.h</tt>). The list's <tt>shape</tt> and labels tell the editors how
+to show its parameters.</p>
+
+<hr>
+<a name="script"></a>
+<h2>The script</h2>
+
+<p><tt>gfx/script.txt</tt> says what happens. The editor colours it, completes
+words (Ctrl+Space), goes to definitions (F12); Ctrl+F finds, Ctrl+H replaces,
+and the right button menu finds a word across the project.</p>
+
+<p><b>Sections</b>, each ended by <tt>END</tt>: <tt>ENTERING GAME</tt>,
+<tt>ENTERING ANY</tt>, <tt>ENTERING SCREEN room</tt>, <tt>PRESS FIRE AT ANY</tt>,
+<tt>PRESS FIRE AT room</tt>, <tt>PLAYER HIT</tt>, <tt>ON EVERY FRAME</tt>,
+<tt>SUB name</tt>. A room is its number or its name. Inside, clauses:</p>
+<pre>
+IF condition        (one per line, all must hold)
+THEN
+    action          (one per line)
+END
+</pre>
+<p><b>Values</b>: numbers 0-254; <tt>$4</tt> flag 4; <tt>$$4</tt> the flag flag 4
+says; <tt>%NAME</tt> a flag named by <tt>ALIAS %NAME = n</tt> (<tt>&amp;%NAME</tt>
+its number); the engine's <tt>NPANT</tt> (room), <tt>PX PY</tt> (player),
+<tt>LIFE</tt>, <tt>EN_T EN_X EN_Y</tt> (the baddie that hit), <tt>HDR1</tt>.</p>
+
+<p><b>Conditions</b>: <tt>A = B</tt>, <tt>&lt;</tt>, <tt>&gt;</tt>, <tt>&lt;=</tt>,
+<tt>&gt;=</tt>, <tt>&lt;&gt;</tt>, <tt>TRUE</tt>, <tt>PLAYER IN_X (A, B)</tt>,
+<tt>PLAYER IN_Y (A, B)</tt>, <tt>PLAYER AT (X, Y)</tt> (the player covers that
+cell), <tt>PLAYER FALLING</tt>, <tt>PLAYER NOT_FALLING</tt>,
+<tt>PLAYER STILL</tt>.</p>
+
+<p><b>Actions</b>: <tt>P = V</tt>, <tt>P += V</tt>, <tt>P -= V</tt>;
+<tt>DRAW char|rect|pattern|zigzag ...</tt> (a rooms.txt object: open doors,
+take things); <tt>TEXT X, Y[, ATTR], "TEXT"</tt> (<tt>|</tt> a new line);
+<tt>WARP TO room, X, Y</tt>; <tt>SOUND NAME</tt>; <tt>SHOW</tt>;
+<tt>PAUSE n</tt>; <tt>WIN GAME</tt>; <tt>GAME OVER</tt>; <tt>BREAK</tt>;
+<tt>OVERRIDE HIT</tt> (in PLAYER HIT: no damage this time); <tt>CALL name</tt>.</p>
+
+<p>Remember: a drawn tile with BRIGHT is solid. A star the player must walk
+onto is drawn without it (the starter draws <tt>char 28 15 10 6</tt>).</p>
+
+<hr>
+<a name="sfx"></a>
+<h2>Sound effects</h2>
+
+<p>The effects play while the game runs, in the time each frame leaves over, so
+they never stop it. The list's order is each effect's number; those marked
+<tt>*</tt> are played by the engine (JUMP LAND DIE HIT DRIP TOGGLE) and can't
+be renamed or deleted. A higher <b>priority</b> isn't cut by a lower one.</p>
+
+<p>Each effect is a list of steps: <b>tone</b> or <b>noise</b> for some frames
+(50ths of a second) at a <b>period</b> (1 high to 245 low; the Hz are shown),
+with a <b>slide</b> added to the period each frame; or a <b>rest</b>. The
+picture shows the pitch over time. <b>Play</b> (Space) sounds it as the
+Spectrum does; <b>Idle %</b> is how much of each frame the game leaves free
+(a busy room leaves less; the sound then is shorter and rougher).</p>
+
+<p>In the script: <tt>SOUND NAME</tt>. In your code: <tt>sfx_play (SFX_NAME)</tt>,
+or <tt>sfx_play_wait (SFX_NAME)</tt> to wait for it to end.</p>
+
+<p>Sound in the Studio: Windows always; Linux through <tt>aplay</tt>,
+<tt>pw-cat</tt> or <tt>paplay</tt> (one of them is on nearly every desktop).</p>
+
+<hr>
+<a name="music"></a>
+<h2>Title music</h2>
+
+<p>A tracker (Beeptune) for the song played on the title screen until a key is
+pressed. Two channels; patterns of up to 128 rows; the order list says which
+pattern plays when, and where the song loops back to.</p>
+
+<p>Type notes with the computer keyboard as a piano: <tt>Z S X D C V G B H N J M</tt>
+one octave, <tt>Q 2 W 3 E R 5 T 6 Y 7 U I 9 O 0 P</tt> the next. <tt>1</tt>
+silences the channel, Delete keeps the previous note. <tt>+ -</tt> octave,
+Ctrl+Up / Down transpose (Shift: an octave), Ctrl+Left / Right other patterns,
+Ins puts the pattern in the order list, Ctrl+Delete takes the entry out. F5 the
+song, F6 or Space the pattern, F7 from the order entry, F8 or Esc stop.
+<b>Speed</b> is frames per row.</p>
+
+<p><b>Remove music</b> deletes <tt>sound/title.txt</tt>: the title is silent and
+the memory goes to the game. <b>Create title music</b> starts a new one.</p>
+
+<hr>
+<a name="pixels"></a>
+<h2>Tiles and sprites (the pixel editor)</h2>
+
+<h3>tiles.png</h3>
+<p>256 tiles, 32 a row; light is ink, dark is paper (the colours come from the
+rooms). Tiles 0-63 are the font. Click a tile at the top to edit it. With a
+<b>pattern size</b> W x H, the W*H tiles from the chosen one are edited as one
+picture, laid out the way the room editor's Pattern tool draws them: the first
+row of the picture is tiles <tt>T, T+1 ... T+W-1</tt>, the next row
+<tt>T+W ...</tt>. Draw a 2 x 2 bush here, then use a 2 x 2 pattern of tile
+T in a room. The preview shows the pattern repeated.</p>
+
+<h3>sprites.png</h3>
+<p>16x16 frames, 16 a row. Frames 0-5 are the player facing right: standing,
+walking (two), jumping, falling, dead (blank: none). Then the baddies' figures,
+two frames each (<tt>sprites.txt</tt>).</p>
+<p>Each pixel is <b>ink</b>, <b>paper</b> or <b>see-through</b>, edited in
+place. Paper hides what is behind the sprite. A frame starts with the
+<b>automatic mask</b>: paper is what the ink encloses or touches, worked out
+for you and shown light blue. Paint paper (or see-through where the automatic
+mask has paper) and the frame gets <b>its own mask</b>; the button switches
+back. In the file, a frame with its own mask has red see-through pixels, dark
+ink and light paper; one without has light ink on black.</p>
+<p><b>Add a row</b> adds 16 frames.</p>
+
+<h3>Tools</h3>
+<p>Pencil (P), Line (L), Box (R), Filled box (F), Fill (B). The left mouse button
+paints the first colour, the right one the second; X swaps them. Flip (H, V),
+rotate (T), arrows shift with wrapping, Invert (I), Clear (Delete), Copy and
+Paste (Ctrl+C, Ctrl+V; also between tiles and frames), Undo / Redo. Shift+arrows
+choose another tile or frame. Saving updates the open rooms and the map.</p>
+
+<hr>
+<a name="code"></a>
+<h2>Your own code</h2>
+
+<ul>
+<li><tt>title.h</tt>: <tt>title ()</tt>, the title screen, until a key is pressed
+(it plays the song with <tt>bt_loop (title_song)</tt> if there is one).</li>
+<li><tt>ending.h</tt>: <tt>ending_won ()</tt> after WIN GAME,
+<tt>ending_over ()</tt> when the lives or the energy run out.</li>
+<li><tt>hud.h</tt>: rows 22-23. <tt>hud_draw ()</tt> when a game starts,
+<tt>hud_life ()</tt> when life changes.</li>
+<li><tt>user.h</tt>: <tt>user_frame ()</tt> runs every frame.</li>
+</ul>
+<p>Printing: set <tt>t_row</tt>, <tt>t_col</tt>, <tt>t_attr</tt>, then
+<tt>sp_s = "TEXT"; print_str ();</tt> (or <tt>type_text ()</tt>, letter by letter);
+numbers: <tt>t_num = n; print_num2 ();</tt>. <tt>cls_all ()</tt>,
+<tt>cls_area ()</tt>, <tt>wait_key ()</tt>, <tt>wf_n = 50; wait_frames ();</tt>.
+Variables: <tt>px py</tt> (player), <tt>room</tt>, <tt>life</tt>.
+The code is z88dk's sccz80 C; the engine is in the game's <tt>engine/</tt>
+folder, yours to change.</p>
+
+<hr>
+<a name="settings"></a>
+<h2>Settings</h2>
+<p>Language (English, Spanish), dark or light look, the editors' font and size,
+z88dk's folder (empty: the package's), and TOTETE's folder (empty: found from
+where the program is).</p>
+
+<hr>
+<a name="keys"></a>
+<h2>Keys</h2>
+<table border="1" cellpadding="4">
+<tr><td>Ctrl+N / Ctrl+O / Ctrl+Q</td><td>new / open project / quit</td></tr>
+<tr><td>Ctrl+,</td><td>settings</td></tr>
+<tr><td>Ctrl+S / Ctrl+Shift+S</td><td>save / save all</td></tr>
+<tr><td>Ctrl+W</td><td>close the current editor</td></tr>
+<tr><td>F7 / F5 / Ctrl+F5</td><td>build / build and run / run</td></tr>
+<tr><td>F1</td><td>this manual, at the current editor's page</td></tr>
+<tr><td>Ctrl+F, Ctrl+H, F3, Ctrl+G</td><td>find, replace, find next, go to line (text)</td></tr>
+<tr><td>Ctrl+Space, F12</td><td>complete, go to the definition (text)</td></tr>
+<tr><td>Ctrl+Z / Ctrl+Y</td><td>undo / redo</td></tr>
+</table>
+
+<hr>
+<a name="cli"></a>
+<h2>The command line</h2>
+<p><tt>env/bin/linux/totete-linux-x86_64</tt> or <tt>env\bin\windows\totete.exe</tt>:</p>
+<ul>
+<li><tt>totete build GAME</tt>: the tape (<tt>GAME/build/game.tap</tt>).</li>
+<li><tt>totete conv GAME</tt>: only the conversion (<tt>build/*.h</tt>).</li>
+<li><tt>totete tap GAME</tt>: only the tape, from <tt>build/game.bin</tt>.</li>
+<li><tt>totete sfxwav GAME</tt>: each effect as <tt>build/sfx_NAME.wav</tt>.</li>
+</ul>
+<p>The engine is the game's <tt>engine/</tt> if it has one, else <tt>-e DIR</tt>,
+<tt>$TOTETE_ENGINE</tt> or the package's. z88dk: <tt>$TOTETE_Z88DK</tt>, else the
+package's <tt>env/z88dk</tt>, else <tt>zcc</tt> in the PATH.</p>
+
+<p><a href="#contents">Contents</a></p>
+</body>
+</html>

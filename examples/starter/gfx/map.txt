@@ -1,0 +1,10 @@
+# TOTETE starter: the map. Each room:
+#   room [N] NAME LEFT RIGHT UP DOWN [fly]
+# (NAME from rooms.txt; exits: room names, - for none), then its baddies:
+#   BEHAVIOUR X1 Y1 X2 Y2 SPEED FIGURE INK      (pixels; INK + 64 BRIGHT)
+# engine/behaviours/list.txt has the behaviours. Start: room X Y (pixels).
+
+start start 16 112
+
+room 0 start - - - -
+linear    104 112 200 112 1 devil 2

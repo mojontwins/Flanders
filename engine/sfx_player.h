@@ -47,7 +47,7 @@ void __FASTCALL__ sfx_play (unsigned char n) {
 			ld  a, (_sfx_prio)
 			cp  (hl)
 			jr  z, sfx_play_go
-			ret nc 							// Something more important is playing
+			jr  nc, sfx_play_out 			// Something more important is playing
 
 		.sfx_play_go
 			ld  a, (hl)
@@ -56,6 +56,9 @@ void __FASTCALL__ sfx_play (unsigned char n) {
 			di
 			call sfx_load_step
 			ei
+		.sfx_play_out
+			// (no early ret: some sccz80 versions push a char FASTCALL
+			// parameter on entry and pop it before their ret - TOTETE)
 	#endasm
 }
 

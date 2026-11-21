@@ -60,7 +60,7 @@ void ProjectTree::scan (const std::string &d) {
 	add (fGfx, IK_TEXT, tr ("tree.figures"), join (d, "gfx/sprites.txt"));
 	add ("", IK_TEXT, tr ("tree.script"), join (d, "gfx/script.txt"));
 	std::string sfx = join (d, "sound/sfx.txt");
-	add ("", IK_TEXT, fSfx, sfx);
+	add ("", IK_SFX, fSfx, sfx);
 	for (const std::string &l : read_lines (sfx)) {
 		auto w = words (l);
 		if (w.size () >= 2 && w [0] == "sfx") add (fSfx, IK_SFX, w [1], sfx, w [1]);
