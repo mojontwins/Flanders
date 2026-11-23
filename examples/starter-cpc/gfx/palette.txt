@@ -1,0 +1,5 @@
+# The 16 pens: CPC firmware colours (0-26). Pen 0 is see-through in the
+# sprites (any colour on screen); here pens 0-7 are the Spectrum colours,
+# 8-15 the bright ones (pen 8: black too, the sprites' opaque black).
+0 1 3 4 9 10 12 13
+0 2 6 8 18 20 24 26

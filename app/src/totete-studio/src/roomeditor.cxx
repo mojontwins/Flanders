@@ -72,8 +72,9 @@ public:
 		for (int t = 0; t < 256; t ++) {
 			for (int yy = 0; yy < 16; yy ++)
 				for (int xx = 0; xx < 16; xx ++) {
-					bool ink = ed->rooms.tile_row (t, yy / 2) & (128 >> (xx / 2));
 					unsigned char *o = px + (yy * 16 + xx) * 3;
+					if (ed->rooms.cpc) { ed->rooms.tile_px (t, xx / 2, yy / 2, 0, o); continue; }
+					bool ink = ed->rooms.tile_row (t, yy / 2) & (128 >> (xx / 2));
 					o [0] = ink ? ir : pr; o [1] = ink ? ig : pg; o [2] = ink ? ib : pb;
 				}
 			fl_draw_image (px, x () + 1 + (t % 16) * 17, y () + 1 + (t / 16) * 17, 16, 16, 3);
@@ -148,6 +149,17 @@ public:
 
 	void draw_sprite (int frame, int px, int py, int ink, bool ghost) {
 		unsigned char r, g, b;
+		if (ed->sprites.cpc) {                  /* the CPC: its own colours */
+			unsigned char c [3];
+			for (int y = 0; y < 16; y ++)
+				for (int x = 0; x < 16; x ++)
+					if (ed->sprites.cpc_px (frame, x, y, c)) {
+						if (ghost && ((x + y) & 1)) continue;
+						fl_color (fl_rgb_color (c [0], c [1], c [2]));
+						fl_rectf (ox + (px + x) * z, oy + (py + y) * z, z, z);
+					}
+			return;
+		}
 		zx_colour ((ink & 7) | ((ink & 64) ? 8 : 0), r, g, b);
 		if ((ink & 7) == 0) r = g = b = 40;
 		if (!ghost && attrs.size () == 22 * 32) {   /* the paper: the mask clears it to the cell's paper */
@@ -785,6 +797,14 @@ void RoomEditor::relabel () {
 		c->value (v < 0 ? 0 : v);
 	}
 	if (c_bg->size () > 0) c_bg->replace (0, tr ("room.no_backdrop"));
+	/* the CPC: tiles have their own colours, the attribute only says what a
+	   cell is */
+	if (rooms.cpc) {
+		c_ink->hide (); c_paper->hide ();
+		k_bright->label (tr ("room.cpc_solid"));
+		k_flash->label (tr ("room.cpc_deadly"));
+		note->label (tr ("room.cpc_note"));
+	} else { c_ink->show (); c_paper->show (); }
 	sync_controls ();
 	show_baddie ();
 	set_layer (layer);
@@ -1013,6 +1033,7 @@ void RoomEditor::show_baddie () {
 	bool tiles = bh && bh->tiles;
 	if (tiles) { c_fig->hide (); c_bink->hide (); k_bbright->hide (); s_tile->show (); s_battr->show (); }
 	else { c_fig->show (); c_bink->show (); k_bbright->show (); s_tile->hide (); s_battr->hide (); }
+	if (sprites.cpc) { c_bink->hide (); k_bbright->hide (); }
 	if (on) {
 		const Baddie &b = bads [bsel];
 		for (size_t i = 0; i < behs.size (); i ++) if (behs [i].name == b.beh) c_beh->value ((int) i);

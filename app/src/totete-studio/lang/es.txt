@@ -113,7 +113,7 @@ button.save = Guardar
 button.discard = No guardar
 button.create = Crear
 
-about.text = TOTETE Studio\nTime, Objects, Triggers, Enemies, Traps, Exit\n\nUn creador de juegos para el ZX Spectrum 48K.\nThe Mojon Twins. FLTK, z88dk, splib2.
+about.text = TOTETE Studio\nTime, Objects, Triggers, Enemies, Traps, Exit\n\nUn creador de juegos para el ZX Spectrum 48K y el Amstrad CPC.\nThe Mojon Twins. FLTK, z88dk, splib2, cpcdirty, WYZ player.
 
 find.find_tip = Buscar (Intro: siguiente, Mayús+Intro: anterior)
 find.replace_tip = Reemplazar por (Intro: reemplaza este); con .* activo, $1 $2... son los grupos
@@ -342,3 +342,34 @@ pixel.b_invert = Invertir
 pixel.b_copy = Copiar
 pixel.b_paste = Pegar
 pixel.swap = Cambiar (X)
+
+# Juegos de Amstrad CPC
+new.machine = Máquina:
+new.zx = ZX Spectrum 48K
+new.cpc = Amstrad CPC (modo 0, 16 colores)
+msg.cant_read = No se puede leer %1.
+room.cpc_solid = Sólido
+room.cpc_deadly = Mortal
+room.cpc_note = Ambas: plataforma (sólida desde arriba). Clic derecho: tomar la de una celda.
+sfx.col_vol = Vol
+sfx.col_vslide = Desliz. vol
+sfx.info_cpc = Espacio toca el efecto como el reproductor WYZ del CPC (sonido: %1): tono (periodo, deslizamiento) o ruido; cada frame tiene un volumen (0-15) y un deslizamiento de volumen. Los marcados con * los necesita el motor. Más prioridad interrumpe a menos. Número = orden en la lista.
+cpcpix.palette_title = Paleta
+cpcpix.palette_help = Elige los 16 colores de la paleta (colores del firmware del CPC 0-26). El pen 0 es transparente en los sprites.
+cpcpix.same_colour = Los pens %1 y %2 tendrían el mismo color; los PNG no pueden distinguirlos y se mezclarían. ¿Seguir?
+cpcpix.palette_failed = No se pudieron recolorear las imágenes.
+cpcpix.help_tiles = Pulsa un tile arriba (4x8 píxeles, el doble de anchos en pantalla). Con un tamaño de patrón W x H, los W*H tiles desde él se editan como un solo dibujo, colocados como los pinta la herramienta Patrón del editor de pantallas. Clic izquierdo pinta el pen A, derecho el pen B. Teclas: P L R F B herramientas, X cambia pens, H V I, flechas desplazan, Ctrl+Z / Y.
+cpcpix.help_sprites = Pulsa un fotograma arriba (8x16 píxeles); las figuras (sprites.txt) son dos fotogramas. El pen 0 es transparente: la vista previa lo muestra sobre rayas. Clic izquierdo pinta el pen A, derecho el pen B. Teclas: P L R F B herramientas, X cambia pens, H V I, flechas desplazan, Ctrl+Z / Y.
+cpcpix.op_swap = Cambiar los pens A y B en el dibujo
+cpcpix.b_swap = A↔B
+cpcpix.palette = Paleta...
+cpcpix.pens = Pens
+wyz.title = Canción del título (WYZ Tracker)
+wyz.choose = Importar una canción de WYZ Tracker
+wyz.none = Este juego no tiene canción de título (sound/title.wyz): la pantalla de título está en silencio. Compón una en WYZ Tracker 2.0 e importa el .wyz.
+wyz.bad = La canción no se puede usar: %1
+wyz.info = %d bytes convertida, tempo %d, %d canales%s.
+wyz.loops = , en bucle
+wyz.ask_remove = ¿Quitar la canción del título? Se borra sound/title.wyz y el juego se construye sin ella.
+wyz.import = Importar .wyz...
+wyz.help = El juego la toca en la pantalla de título con el reproductor WYZ, y los efectos sobre una canción muda durante el juego. Compónla en WYZ Tracker 2.0 (funciona bien con Wine), guárdala e impórtala aquí: el .wyz se copia a sound/title.wyz y se convierte en cada construcción. Cuanto más grande la canción, menos memoria tiene el juego (se descomprime en un búfer justo bajo 0x9000).

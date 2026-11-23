@@ -13,6 +13,10 @@
  * Code style: mojon-c-style (tabs; preprocessor and #asm indented as
  * code). No locals, no parameters: globals. Hot paths in assembly.
  *
+ * The Amstrad CPC (TARGET_CPC, made by the tools from config.h) has its
+ * own low level, cpc/cpc.h (cpcdirty, the WYZ player); the rest is the
+ * same. Its memory map is there.
+ *
  * Memory map (48K)
  *   24200 - ...     this binary: code, splib2, data, the display list
  *   ...   - AD_FREE stack (grows down)
@@ -23,7 +27,9 @@
  */
 
 #include "build_cfg.h"
-#include <spritepack.h>
+#ifndef TARGET_CPC
+	#include <spritepack.h>
+#endif
 #include "config.h"
 #include "config_def.h"                 /* the defaults: engine/config.def */
 
@@ -43,6 +49,7 @@
 #define R_ENEMIES       6
 #define RF_FLY          1
 
+#ifndef TARGET_CPC
 /* ====================================================================== */
 /* splib2 housekeeping                                                     */
 /* ====================================================================== */
@@ -69,6 +76,7 @@ extern unsigned char clip [];
 	._clip
 		defb 0, 22, 0, 32
 #endasm
+#endif
 
 /* ====================================================================== */
 /* Globals instead of locals and parameters                                */
@@ -112,6 +120,12 @@ unsigned char p_plat;                   /* the platform it stands on      */
 unsigned char o_px, o_py, o_pstate, o_pfacing, o_pjt, o_pfi, o_pvx;
 unsigned char *o_ptab;
 
+#ifdef TARGET_CPC
+	void __FASTCALL__ wyz_play_music (unsigned char m);
+	void wyz_init (void);
+	#include "cpc.h"
+#endif
+
 /* ====================================================================== */
 /* Low level                                                               */
 /* ====================================================================== */
@@ -126,6 +140,7 @@ unsigned char __FASTCALL__ inport (unsigned int port) {
 	#endasm
 }
 
+#ifndef TARGET_CPC
 /* ====================================================================== */
 /* Sound: sfx_player.h (at the end of this file, out of contended memory)  */
 /* plays the effects of sound/sfx.txt (SFX_* in assets.h) in the time each */
@@ -138,6 +153,8 @@ void sfx_stop (void);
 void sfx_play_wait (unsigned char n);
 extern void sfx_idle_wait (void);
 extern void sfx_halt (void);
+
+#endif
 
 void sfx_lib (void) {
 	#asm
@@ -155,6 +172,7 @@ void sfx_lib (void) {
 	#endasm
 }
 
+#ifndef TARGET_CPC
 /* 25 fps: until two interrupts since the last frame, the sound playing */
 void wait_frame (void) {
 	sfx_idle_wait ();
@@ -230,6 +248,7 @@ void wait_key (void) {
 	while (any_key ()) sfx_halt ();
 	while (!any_key ()) sfx_halt ();
 }
+#endif
 
 /* ====================================================================== */
 /* The engine                                                              */
@@ -240,8 +259,18 @@ void hud_life (void);
 #include "player.h"
 #include "enemies.h"
 #include "script.h"
-#ifdef HAS_TITLE_SONG
-	#include "beeptune.h"               /* bt_loop (title_song) for title.h */
+#ifndef TARGET_CPC
+	#ifdef HAS_TITLE_SONG
+		#include "beeptune.h"           /* bt_loop (title_song) for title.h */
+	#endif
+/* the title song until a key (or just the key, without one) */
+void title_music (void) {
+	#ifdef HAS_TITLE_SONG
+		bt_loop (title_song);
+	#else
+		wait_key ();
+	#endif
+}
 #endif
 
 /* the screen (rows 0-23) blank in colour t_attr */
@@ -461,6 +490,17 @@ unsigned char play (void) {
 /* ====================================================================== */
 
 void main (void) {
+#ifdef TARGET_CPC
+	#asm
+			di
+			ld  sp, $C000
+	#endasm
+	cpc_init ();
+	wyz_init ();
+	wyz_play_music (1);                         /* the silent song: effects */
+	sp_Border (BORDER_COLOUR);
+	keys_init ();
+#else
 	#asm
 			di
 	#endasm
@@ -480,6 +520,7 @@ void main (void) {
 	#asm
 			ei
 	#endasm
+#endif
 
 	while (1) {
 		title ();
@@ -488,5 +529,9 @@ void main (void) {
 	}
 }
 
+#ifdef TARGET_CPC
+	#include "wyz.h"
+#else
 /* last: the sound player's timing loop as high in memory as it gets */
-#include "sfx_player.h"
+	#include "sfx_player.h"
+#endif

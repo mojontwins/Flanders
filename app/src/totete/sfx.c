@@ -47,7 +47,7 @@ void sfx_read (Project *p) {
 	p->nsfx = 0;
 	path_join (path, p->dir, "sound/sfx.txt");
 	if (!lines_read (&ls, path)) {
-		path_join (path, p->engine, "sound/sfx.txt");
+		path_join (path, p->engine, p->cpc ? "cpc/sfx.txt" : "sound/sfx.txt");
 		if (!lines_read (&ls, path)) die (path, 0, "missing (the game has no sound/sfx.txt either)");
 	}
 	snprintf (p->sfx_file, sizeof p->sfx_file, "%s", path);
@@ -77,9 +77,32 @@ void sfx_read (Project *p) {
 			st->frames = atoi (w [1]);
 			if (st->frames < 1) st->frames = 1;
 			if (st->frames > 255) st->frames = 255;
-			st->period = 1; st->slide = 0; st->flags = 0;
+			st->period = 1; st->slide = 0; st->flags = 0; st->vol = 15; st->vslide = 0;
 			if (!strcasecmp (w [0], "rest")) st->flags = 2;
-			else {
+			else if (p->cpc) {
+				int j;
+				if (n < 3) die (path, i + 1, "%s FRAMES %s [SLIDE] [vVOLUME] [vsVOLSLIDE]", w [0], strcasecmp (w [0], "noise") ? "PITCH" : "NOISE");
+				if (!strcasecmp (w [0], "noise")) {
+					st->flags = 1;
+					st->period = num (w [2], 31);
+					if (st->period < 1) die (path, i + 1, "noise: 1 to 31");
+				} else {
+					st->period = cpc_pitch (w [2]);
+					if (st->period < 0) die (path, i + 1, "%s: a pitch in Hz, or pNN (1-4095)", w [2]);
+				}
+				for (j = 3; j < n; j ++) {
+					if ((w [j][0] == 'v' || w [j][0] == 'V') && (w [j][1] == 's' || w [j][1] == 'S')) {
+						st->vslide = atoi (w [j] + 2);
+						if (st->vslide < -15 || st->vslide > 15) die (path, i + 1, "volume slide: -15 to 15");
+					} else if (w [j][0] == 'v' || w [j][0] == 'V') {
+						st->vol = num (w [j] + 1, 15);
+						if (st->vol < 0) die (path, i + 1, "volume: v0 to v15");
+					} else {
+						st->slide = atoi (w [j]);
+						if (st->slide < -128 || st->slide > 127) die (path, i + 1, "slide: -128 to 127");
+					}
+				}
+			} else {
 				if (n < 3) die (path, i + 1, "%s FRAMES PITCH [SLIDE]", w [0]);
 				st->period = sfx_pitch (w [2]);
 				if (st->period < 0) die (path, i + 1, "%s: a pitch in Hz, or pNN", w [2]);
@@ -231,6 +254,65 @@ int wav_write8 (const char *path, const unsigned char *lv, int n, int rate) {
 	h [40] = n & 255; h [41] = (n >> 8) & 255; h [42] = (n >> 16) & 255; h [43] = n >> 24;
 	fwrite (h, 1, 44, f);
 	for (i = 0; i < n; i ++) fputc (lv [i] ? 176 : 128, f);
+	fclose (f);
+	return 1;
+}
+
+/* ====================================================================== */
+/* CPC: an effect as the PSG plays it (AY-3-8912 at 1 MHz): the frames    */
+/* the WYZ player gets (cpc_sfx_frames), each a 50th of a second of tone  */
+/* (62500 / period Hz) and/or noise at its volume. 8-bit unsigned PCM.    */
+/* ====================================================================== */
+
+int sfx_render_ay (const Sfx *s, int rate, unsigned char **out) {
+	static const double vol [16] = { 0, 0.0078, 0.011, 0.016, 0.023, 0.033, 0.046, 0.066,
+	                                 0.094, 0.13, 0.19, 0.26, 0.37, 0.53, 0.75, 1.0 };
+	unsigned char fr [3 * 4096];
+	int nf = cpc_sfx_frames (s, fr, sizeof fr) / 3, f, i, n = 0, spf = rate / 50;
+	unsigned char *o = malloc ((size_t) (nf + 5) * spf + 1);
+	double tph = 0, nph = 0;
+	unsigned lfsr = 1, nbit = 1;
+	int tone = 0;
+	if (!o) die (0, 0, "out of memory");
+	for (f = 0; f < nf; f ++) {
+		int per = fr [f * 3] | ((fr [f * 3 + 1] >> 4) << 8), v = fr [f * 3 + 1] & 15, nz = fr [f * 3 + 2] & 31;
+		double tf = per ? 62500.0 / per : 0, nfq = nz ? 62500.0 / nz : 0, a = vol [v];
+		for (i = 0; i < spf; i ++) {
+			int on = 1;
+			if (per) {
+				tph += tf * 2 / rate;
+				while (tph >= 1) { tph -= 1; tone = !tone; }
+				on = tone;
+			}
+			if (nz) {
+				nph += nfq / rate;
+				while (nph >= 1) {
+					nph -= 1;
+					nbit = ((lfsr ^ (lfsr >> 3)) & 1);
+					lfsr = (lfsr >> 1) | (nbit << 16);
+				}
+				on = per > 1 ? (on & nbit) : nbit;
+			}
+			o [n ++] = (unsigned char) (128 + (on ? 1 : -1) * a * 90);
+		}
+	}
+	for (i = 0; i < spf * 5; i ++) o [n ++] = 128;
+	*out = o;
+	return n;
+}
+
+/* 8 bit unsigned PCM to WAV */
+int wav_write_pcm8 (const char *path, const unsigned char *pcm, int n, int rate) {
+	FILE *f = fopen (path, "wb");
+	unsigned char h [44];
+	if (!f) return 0;
+	memcpy (h, "RIFF\0\0\0\0WAVEfmt \20\0\0\0\1\0\1\0\0\0\0\0\0\0\0\0\1\0\10\0data\0\0\0\0", 44);
+	h [4] = (36 + n) & 255; h [5] = ((36 + n) >> 8) & 255; h [6] = ((36 + n) >> 16) & 255; h [7] = ((36 + n) >> 24) & 255;
+	h [24] = rate & 255; h [25] = (rate >> 8) & 255; h [26] = (rate >> 16) & 255;
+	h [28] = rate & 255; h [29] = (rate >> 8) & 255; h [30] = (rate >> 16) & 255;
+	h [40] = n & 255; h [41] = (n >> 8) & 255; h [42] = (n >> 16) & 255; h [43] = (n >> 24) & 255;
+	fwrite (h, 1, 44, f);
+	fwrite (pcm, 1, n, f);
 	fclose (f);
 	return 1;
 }

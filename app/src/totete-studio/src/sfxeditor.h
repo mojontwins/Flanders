@@ -12,7 +12,7 @@
 #include "editors.h"
 #include <vector>
 
-struct SfxStepE { int kind = 0, frames = 4, period = 60, slide = 0; };   // kind: 0 tone 1 noise 2 rest
+struct SfxStepE { int kind = 0, frames = 4, period = 60, slide = 0, vol = 15, vslide = 0; };   // kind: 0 tone 1 noise 2 rest; vol: CPC
 struct SfxE { std::string name; int prio = 1; std::vector<SfxStepE> steps; };
 
 class Fl_Hold_Browser;
@@ -25,6 +25,7 @@ class SfxGraph;
 class SfxEditor : public Editor {
 	friend class SfxGraph;
 	std::string dir, path, req_path;
+	bool cpc = false;                   // an Amstrad CPC game: the WYZ player's effects
 	std::vector<std::string> head;      // the comments before the first effect
 	std::vector<SfxE> fx;
 	std::vector<std::string> required;

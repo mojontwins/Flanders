@@ -4,6 +4,8 @@
  *   totete conv PROJECT      only build/ headers
  *   totete tap PROJECT       only build/game.tap from build/game.bin
  *   totete sfxwav PROJECT    build/sfx_NAME.wav: each effect as it sounds
+ *   totete wyz SONG.wyz      SONG.mus and SONG.mus.asm, as WYZ Tracker 2.0
+ *                            exports them for the CPC player (to check)
  * Options (before the command):
  *   -e DIR    the engine (default: the game's own engine/, else
  *             $TOTETE_ENGINE, else the engine/ of the TOTETE folder this
@@ -49,7 +51,7 @@ static int find_totete (const char *argv0, char *out, size_t n) {
 }
 
 static void usage (void) {
-	fprintf (stderr, "usage: totete [-e ENGINE_DIR] build|conv|tap|sfxwav PROJECT_DIR\n");
+	fprintf (stderr, "usage: totete [-e ENGINE_DIR] build|conv|tap|sfxwav PROJECT_DIR\n       totete wyz SONG.wyz\n");
 	exit (2);
 }
 
@@ -74,6 +76,31 @@ int main (int argc, char **argv) {
 		}
 	}
 	if (a + 1 < argc && !strcmp (argv [a], "-e")) { engine = argv [a + 1]; a += 2; }
+	if (argc - a == 2 && !strcmp (argv [a], "wyz")) {
+		Buf mus = {0}, ins = {0};
+		char out [1100];
+		FILE *f;
+		jmp_buf jb;
+		tt_on_error = &jb;
+		if (setjmp (jb)) { tt_log (TT_ERROR, tt_error); return 1; }
+		wyz_convert (argv [a + 1], &mus, &ins);
+		snprintf (out, sizeof out, "%s", argv [a + 1]);
+		s = strrchr (out, '.');
+		if (s && (!strcmp (s, ".wyz") || !strcmp (s, ".WYZ"))) *s = 0;
+		strcat (out, ".mus");
+		f = fopen (out, "wb");
+		if (!f) { fprintf (stderr, "totete: can't write %s\n", out); return 1; }
+		fwrite (mus.b, 1, mus.n, f);
+		fclose (f);
+		printf ("totete: %s (%d bytes)\n", out, mus.n);
+		strcat (out, ".asm");
+		f = fopen (out, "wb");
+		if (!f) { fprintf (stderr, "totete: can't write %s\n", out); return 1; }
+		fwrite (ins.b, 1, ins.n, f);
+		fclose (f);
+		printf ("totete: %s\n", out);
+		return 0;
+	}
 	if (argc - a != 2) usage ();
 	verb = argv [a];
 	if (strcmp (verb, "build") && strcmp (verb, "conv") && strcmp (verb, "tap") && strcmp (verb, "sfxwav")) usage ();

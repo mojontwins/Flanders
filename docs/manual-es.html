@@ -6,7 +6,7 @@
 <h1>TOTETE Studio</h1>
 
 <p><b>T</b>ime, <b>O</b>bjects, <b>T</b>riggers, <b>E</b>nemies, <b>T</b>raps, <b>E</b>xit:
-juegos de plataformas pantalla a pantalla para el ZX Spectrum 48K. Un juego es una
+juegos de plataformas pantalla a pantalla para el ZX Spectrum 48K y el Amstrad CPC. Un juego es una
 carpeta de ficheros de texto e imágenes; TOTETE Studio los edita y construye la cinta.</p>
 
 <ul>
@@ -22,6 +22,8 @@ carpeta de ficheros de texto e imágenes; TOTETE Studio los edita y construye la
 <li><a href="#music">Música del título</a></li>
 <li><a href="#pixels">Tiles y sprites (el editor de píxeles)</a></li>
 <li><a href="#code">Tu propio código</a></li>
+<li><a href="#api">Guía del programador</a></li>
+<li><a href="#cpc">Juegos de Amstrad CPC</a></li>
 <li><a href="#settings">Preferencias</a></li>
 <li><a href="#keys">Teclas</a></li>
 <li><a href="#cli">La línea de órdenes</a></li>
@@ -38,6 +40,8 @@ de inicio de <tt>examples/</tt>:</p>
 pequeño posible: el sitio por donde empezar.</li>
 <li><b>demo</b>: tres pantallas, un fondo, casi todos los comportamientos, un
 script con una bandera y música en el título. Un paseo por lo que hace el motor.</li>
+<li><b>starter-cpc</b>: el starter para Amstrad CPC (elige el CPC como
+máquina; mira <a href="#cpc">Juegos de Amstrad CPC</a>).</li>
 </ul>
 <p>El juego nuevo recibe su propia copia del motor (<tt>engine/</tt>), así que
 puedes cambiar el motor solo para ese juego. Pulsa <b>Compilar y ejecutar</b> (F5):
@@ -197,41 +201,205 @@ lista dicen a los editores cómo mostrar sus parámetros.</p>
 <a name="script"></a>
 <h2>El script</h2>
 
-<p><tt>gfx/script.txt</tt> dice lo que pasa. El editor lo colorea, completa
+<p><tt>gfx/script.txt</tt> dice lo que pasa en el juego: puertas que se abren,
+cosas que coger, mensajes, trampas, cómo se gana. Se compila a un pequeño
+bytecode que el motor ejecuta en momentos fijos; al juego solo van las
+condiciones y acciones que el script usa. El editor lo colorea, completa
 palabras (Ctrl+Espacio) y va a las definiciones (F12); Ctrl+F busca, Ctrl+H
-reemplaza, y el menú del botón derecho busca una palabra en todo el proyecto.</p>
+reemplaza, y el menú del botón derecho busca una palabra en todo el proyecto.
+Un error detiene la compilación con su línea: púlsalo en la salida.</p>
 
-<p><b>Secciones</b>, cada una terminada en <tt>END</tt>: <tt>ENTERING GAME</tt>,
-<tt>ENTERING ANY</tt>, <tt>ENTERING SCREEN pantalla</tt>, <tt>PRESS FIRE AT ANY</tt>,
-<tt>PRESS FIRE AT pantalla</tt>, <tt>PLAYER HIT</tt>, <tt>ON EVERY FRAME</tt>,
-<tt>SUB nombre</tt>. Una pantalla es su número o su nombre. Dentro, cláusulas:</p>
+<h3>La forma de un script</h3>
 <pre>
-IF condición        (una por línea, se tienen que cumplir todas)
-THEN
-    acción          (una por línea)
+# un comentario (también // un comentario)
+ALIAS %LLAVE = 0            # la bandera 0 se llama %LLAVE
+
+ENTERING SCREEN sotano      # una sección: cuándo se ejecuta
+    IF %LLAVE = 0           # una cláusula: sus condiciones...
+    THEN
+        DRAW char 12 9 33 6 # ...y sus acciones
+    END
+    IF %LLAVE = 1           # otra cláusula: se comprueban todas por orden
+    THEN
+        DRAW rect 20 14 0 7 20 16
+    END
 END
 </pre>
-<p><b>Valores</b>: números 0-254; <tt>$4</tt> la bandera 4; <tt>$$4</tt> la bandera
-que dice la bandera 4; <tt>%NOMBRE</tt> una bandera con nombre por
-<tt>ALIAS %NOMBRE = n</tt> (<tt>&amp;%NOMBRE</tt> su número); las del motor
-<tt>NPANT</tt> (pantalla), <tt>PX PY</tt> (jugador), <tt>LIFE</tt>,
-<tt>EN_T EN_X EN_Y</tt> (el enemigo que ha golpeado), <tt>HDR1</tt>.</p>
+<p>Una sección contiene cláusulas; cada cláusula cuyas condiciones se cumplen
+todas hace sus acciones, en orden, de arriba abajo (no solo la primera). Una
+condición por línea <tt>IF</tt>, una acción por línea, <tt>THEN</tt> y <tt>END</tt> en su
+propia línea. Mayúsculas o minúsculas da igual; las comas y los paréntesis son
+separadores opcionales. Cada sección puede aparecer una vez.</p>
 
-<p><b>Condiciones</b>: <tt>A = B</tt>, <tt>&lt;</tt>, <tt>&gt;</tt>, <tt>&lt;=</tt>,
-<tt>&gt;=</tt>, <tt>&lt;&gt;</tt>, <tt>TRUE</tt>, <tt>PLAYER IN_X (A, B)</tt>,
-<tt>PLAYER IN_Y (A, B)</tt>, <tt>PLAYER AT (X, Y)</tt> (el jugador cubre esa
-celda), <tt>PLAYER FALLING</tt>, <tt>PLAYER NOT_FALLING</tt>,
-<tt>PLAYER STILL</tt>.</p>
+<h3>Secciones: cuándo se ejecutan</h3>
+<table border="1" cellpadding="4">
+<tr><td><b>Sección</b></td><td><b>Se ejecuta</b></td></tr>
+<tr><td><tt>ENTERING GAME</tt></td><td>una vez, al empezar una partida, antes de la primera pantalla (entonces todas las banderas valen 0). Un <tt>WARP TO</tt> aquí elige dónde empieza el juego.</td></tr>
+<tr><td><tt>ENTERING ANY</tt></td><td>cada vez que se entra en una pantalla, tras dibujarla, en todas</td></tr>
+<tr><td><tt>ENTERING SCREEN pantalla</tt></td><td>lo mismo, solo en esa pantalla (después de ENTERING ANY)</td></tr>
+<tr><td><tt>PRESS FIRE AT ANY</tt></td><td>al pulsar FUEGO (una vez por pulsación), en cualquier pantalla</td></tr>
+<tr><td><tt>PRESS FIRE AT pantalla</tt></td><td>lo mismo, en esa pantalla (después de PRESS FIRE AT ANY)</td></tr>
+<tr><td><tt>PLAYER HIT</tt></td><td>cuando un enemigo toca al jugador, antes del daño (<tt>OVERRIDE HIT</tt> lo anula). Las celdas mortales no la ejecutan.</td></tr>
+<tr><td><tt>ON EVERY FRAME</tt></td><td>en cada frame (25 por segundo), después de moverse los enemigos y antes que el jugador. Que sea corta: cuesta tiempo en cada frame.</td></tr>
+<tr><td><tt>SUB nombre</tt></td><td>solo cuando la ejecuta un <tt>CALL nombre</tt>: cláusulas compartidas por varias secciones</td></tr>
+</table>
+<p>Una pantalla es su nombre en map.txt o su número (el orden en map.txt,
+desde 0). Al perder una vida la pantalla se vuelve a dibujar y las secciones
+ENTERING se ejecutan otra vez: dibuja lo que ha cambiado según las banderas
+(si ya se cogió la llave, dibuja el hueco) y la pantalla quedará bien también
+después de morir.</p>
 
-<p><b>Acciones</b>: <tt>P = V</tt>, <tt>P += V</tt>, <tt>P -= V</tt>;
-<tt>DRAW char|rect|pattern|zigzag ...</tt> (un objeto de rooms.txt: abrir
-puertas, coger cosas); <tt>TEXT X, Y[, ATTR], "TEXTO"</tt> (<tt>|</tt> nueva
-línea); <tt>WARP TO pantalla, X, Y</tt>; <tt>SOUND NOMBRE</tt>; <tt>SHOW</tt>;
-<tt>PAUSE n</tt>; <tt>WIN GAME</tt>; <tt>GAME OVER</tt>; <tt>BREAK</tt>;
-<tt>OVERRIDE HIT</tt> (en PLAYER HIT: esta vez sin daño); <tt>CALL nombre</tt>.</p>
+<h3>Valores</h3>
+<table border="1" cellpadding="4">
+<tr><td><tt>0</tt> ... <tt>254</tt></td><td>un número</td></tr>
+<tr><td><tt>$4</tt></td><td>la bandera 4. Hay 32 banderas, 0-31, cada una un número 0-255, todas a 0 al empezar la partida</td></tr>
+<tr><td><tt>$$4</tt></td><td>la bandera cuyo número está en la bandera 4</td></tr>
+<tr><td><tt>%LLAVE</tt></td><td>la bandera con nombre por <tt>ALIAS %LLAVE = n</tt> (escribe el ALIAS antes de usarlo)</td></tr>
+<tr><td><tt>&amp;%LLAVE</tt></td><td>el número del alias (n), para trucos con <tt>$$</tt></td></tr>
+<tr><td><tt>NPANT</tt></td><td>la pantalla en la que está el jugador (su número)</td></tr>
+<tr><td><tt>PX</tt>, <tt>PY</tt></td><td>la esquina superior izquierda del jugador en píxeles (PX 0-240, PY 0-160); el jugador mide 16x16, un carácter 8</td></tr>
+<tr><td><tt>LIFE</tt></td><td>vidas (o energía, según la configuración). Escribirla actualiza el marcador</td></tr>
+<tr><td><tt>EN_T</tt>, <tt>EN_X</tt>, <tt>EN_Y</tt></td><td>el último enemigo que tocó al jugador: el número de su comportamiento (list.txt: linear 1, chaser 2, random 3, drop 4, ghost 5, bouncer 6, hopper 7, platform 8, faller 9, toggle 10) y dónde estaba</td></tr>
+<tr><td><tt>HDR1</tt></td><td>el número HDR1 de la pantalla (en el editor de pantallas): sirve para marcar tipos de pantalla</td></tr>
+</table>
 
-<p>Recuerda: un tile dibujado con BRIGHT es sólido. Una estrella que el jugador
-debe pisar se dibuja sin él (el starter dibuja <tt>char 28 15 10 6</tt>).</p>
+<h3>Condiciones</h3>
+<table border="1" cellpadding="4">
+<tr><td><tt>A = B</tt>, <tt>A &lt;&gt; B</tt> (o <tt>!=</tt>)</td><td>igual, distinto</td></tr>
+<tr><td><tt>A &lt; B</tt>, <tt>A &gt; B</tt>, <tt>A &lt;= B</tt>, <tt>A &gt;= B</tt></td><td>comparaciones (números 0-255, sin negativos)</td></tr>
+<tr><td><tt>TRUE</tt></td><td>siempre (una cláusula necesita al menos un IF)</td></tr>
+<tr><td><tt>PLAYER IN_X (A, B)</tt></td><td>A &lt;= PX &lt;= B (píxeles)</td></tr>
+<tr><td><tt>PLAYER IN_Y (A, B)</tt></td><td>A &lt;= PY &lt;= B (píxeles)</td></tr>
+<tr><td><tt>PLAYER AT (X, Y)</tt></td><td>la caja de 16x16 del jugador cubre la celda (X, Y): X 0-31, Y 0-21</td></tr>
+<tr><td><tt>PLAYER FALLING</tt>, <tt>PLAYER NOT_FALLING</tt></td><td>en el aire (cayendo) o no</td></tr>
+<tr><td><tt>PLAYER STILL</tt></td><td>sin pulsar ninguna tecla de movimiento</td></tr>
+</table>
+
+<h3>Acciones</h3>
+<table border="1" cellpadding="4">
+<tr><td><tt>P = V</tt>, <tt>P += V</tt>, <tt>P -= V</tt></td><td>asignar, sumar, restar (P: una bandera o un valor del motor: <tt>LIFE += 1</tt> da una vida). Los números dan la vuelta en 256</td></tr>
+<tr><td><tt>DRAW char X Y TILE ATTR</tt></td><td>un tile en la celda (X, Y). El color dice qué pasa a ser la celda: BRIGHT (+64) sólida, FLASH (+128) mortal, las dos plataforma, ninguno fondo</td></tr>
+<tr><td><tt>DRAW rect X Y TILE ATTR X2 Y2</tt></td><td>un rectángulo de un tile</td></tr>
+<tr><td><tt>DRAW pattern X Y TILE ATTR X2 Y2 W H</tt></td><td>un rectángulo de un patrón W x H</td></tr>
+<tr><td><tt>DRAW zigzag X Y TILE ATTR X2 Y2</tt></td><td>TILE y TILE+1 en tablero de ajedrez</td></tr>
+<tr><td><tt>TEXT X, Y, "TEXTO"</tt><br><tt>TEXT X, Y, ATTR, "TEXTO"</tt></td><td>un texto en la columna X (0-31), fila Y (0-23: la 22 y la 23 son las del marcador), en ATTR (si no, TEXT_ATTR de la configuración). Mayúsculas, cifras y signos (caracteres 32-95); <tt>|</tt> sigue en la fila siguiente</td></tr>
+<tr><td><tt>SOUND NOMBRE</tt></td><td>un efecto de sonido (su nombre en sound/sfx.txt, o su número)</td></tr>
+<tr><td><tt>WARP TO pantalla, X, Y</tt></td><td>a esa pantalla, con el jugador en (X, Y) píxeles, al acabar el frame</td></tr>
+<tr><td><tt>SHOW</tt></td><td>pone ya en la pantalla lo dibujado (antes de un PAUSE)</td></tr>
+<tr><td><tt>PAUSE n</tt></td><td>espera n cincuentavos de segundo (el sonido sigue)</td></tr>
+<tr><td><tt>WIN GAME</tt>, <tt>GAME OVER</tt></td><td>la partida acaba al final del frame: ending_won () o ending_over ()</td></tr>
+<tr><td><tt>BREAK</tt></td><td>detiene la sección aquí (también desde dentro de un SUB)</td></tr>
+<tr><td><tt>OVERRIDE HIT</tt></td><td>en PLAYER HIT: este toque no hace daño</td></tr>
+<tr><td><tt>CALL nombre</tt></td><td>ejecuta SUB nombre y sigue</td></tr>
+</table>
+
+<h3>Recetas</h3>
+<p><b>Una puerta y su llave.</b> La llave está en la pantalla <tt>sala</tt>, la
+puerta (ladrillos sólidos, BRIGHT) en la pantalla <tt>torre</tt>:</p>
+<pre>
+ALIAS %LLAVE = 0
+
+ENTERING SCREEN sala
+    IF %LLAVE = 0
+    THEN
+        DRAW char 20 14 33 6        # la llave, sin BRIGHT: se puede pisar
+    END
+END
+
+PRESS FIRE AT sala
+    IF PLAYER AT (20, 14)
+    IF %LLAVE = 0
+    THEN
+        %LLAVE = 1
+        DRAW char 20 14 0 7         # ya no está
+        SOUND STAR
+        TEXT 1, 23, "UNA LLAVE!"
+    END
+END
+
+ENTERING SCREEN torre
+    IF %LLAVE = 1
+    THEN
+        DRAW rect 30 12 0 7 30 15   # la puerta, borrada: ya no es sólida
+    END
+END
+</pre>
+
+<p><b>Coger cinco cosas y ganar.</b> Cada cosa tiene su bandera para que siga
+cogida; la bandera 9 cuenta:</p>
+<pre>
+ALIAS %COGIDAS = 9
+
+PRESS FIRE AT ANY
+    IF PLAYER AT (16, 10)
+    IF NPANT = 3
+    IF $3 = 0
+    THEN
+        $3 = 1
+        %COGIDAS += 1
+        DRAW char 16 10 0 7
+        SOUND STAR
+    END
+    IF %COGIDAS = 5
+    THEN
+        WIN GAME
+    END
+END
+</pre>
+
+<p><b>Una trampa: caer al fondo de la pantalla del pozo te teletransporta.</b></p>
+<pre>
+ON EVERY FRAME
+    IF NPANT = 6
+    IF PY &gt;= 150
+    THEN
+        WARP TO start, 16, 112
+    END
+END
+</pre>
+
+<p><b>Enemigos inofensivos tras una píldora.</b> PLAYER HIT va antes del daño:</p>
+<pre>
+PLAYER HIT
+    IF %PILDORA = 1
+    THEN
+        OVERRIDE HIT
+        SOUND TICK
+    END
+END
+</pre>
+
+<p><b>Un trozo compartido.</b> <tt>SUB</tt> con <tt>CALL</tt>, y <tt>BREAK</tt> para salir
+antes:</p>
+<pre>
+SUB mensaje
+    IF %VISTO = 1
+    THEN
+        BREAK
+    END
+    IF TRUE
+    THEN
+        %VISTO = 1
+        TEXT 1, 23, "EL CASTILLO TE ESPERA"
+        SHOW
+        PAUSE 50
+    END
+END
+
+ENTERING SCREEN puerta
+    IF TRUE
+    THEN
+        CALL mensaje
+    END
+END
+</pre>
+
+<p>Consejos: un tile dibujado con BRIGHT es sólido, así que lo que el jugador
+debe pisar se dibuja sin él. Los textos quedan hasta que algo los tapa: bórralos
+con un TEXT de espacios. Las banderas solo guardan 0-255. Más de 32 banderas:
+<tt>#define MAX_FLAGS 64</tt> en config.h (una potencia de dos; ALIAS sigue
+nombrando solo 0-31, usa <tt>$40</tt> para el resto). Límites del script: una
+cláusula de hasta 255 bytes, 128 alias, 64 SUB.</p>
 
 <hr>
 <a name="sfx"></a>
@@ -318,22 +486,317 @@ fotograma. Al guardar se actualizan las pantallas abiertas y el mapa.</p>
 <a name="code"></a>
 <h2>Tu propio código</h2>
 
+<p>Cuatro ficheros del juego son tuyos, C normal incluido en el motor:</p>
 <ul>
 <li><tt>title.h</tt>: <tt>title ()</tt>, la pantalla de título, hasta que se pulsa
 una tecla (toca la canción con <tt>bt_loop (title_song)</tt> si la hay).</li>
 <li><tt>ending.h</tt>: <tt>ending_won ()</tt> tras WIN GAME,
 <tt>ending_over ()</tt> cuando se acaban las vidas o la energía.</li>
 <li><tt>hud.h</tt>: filas 22-23. <tt>hud_draw ()</tt> al empezar una partida,
-<tt>hud_life ()</tt> cuando cambia la vida.</li>
+<tt>hud_life ()</tt> cada vez que cambia la vida.</li>
 <li><tt>user.h</tt>: <tt>user_frame ()</tt> se ejecuta en cada frame.</li>
 </ul>
-<p>Imprimir: pon <tt>t_row</tt>, <tt>t_col</tt>, <tt>t_attr</tt> y luego
-<tt>sp_s = "TEXTO"; print_str ();</tt> (o <tt>type_text ()</tt>, letra a letra);
-números: <tt>t_num = n; print_num2 ();</tt>. <tt>cls_all ()</tt>,
-<tt>cls_area ()</tt>, <tt>wait_key ()</tt>, <tt>wf_n = 50; wait_frames ();</tt>.
-Variables: <tt>px py</tt> (jugador), <tt>room</tt>, <tt>life</tt>.
-El código es C de sccz80 (z88dk); el motor está en la carpeta <tt>engine/</tt>
-del juego, y puedes cambiarlo.</p>
+<p>Para más, el motor entero está en la carpeta <tt>engine/</tt> del juego (cada
+juego tiene su copia): la <a href="#api">guía del programador</a> de abajo lo
+describe.</p>
+
+<hr>
+<a name="api"></a>
+<h2>Guía del programador</h2>
+
+<p>Para cambiar el motor o añadir funciones desde tu código. El motor es
+<tt>engine/engine.c</tt> y los ficheros que incluye; se compila con el
+compilador de C <b>sccz80</b> de z88dk y <b>splib2</b> (modo tiles, sprites
+enmascarados con color).</p>
+
+<h3>Cómo se construye un juego</h3>
+<ol>
+<li>El conversor lee la carpeta del juego y escribe <tt>build/assets.h</tt>
+(tiles, sprites, pantallas, mapa, bytecode del script, tablas de sonido y
+<tt>#define</tt>s que dicen qué se usa), <tt>build/build_cfg.h</tt> (memoria),
+<tt>build/behaviours.h</tt> y <tt>build/config_def.h</tt> (los valores por defecto
+de <tt>engine/config.def</tt>).</li>
+<li><tt>zcc</tt> compila <tt>engine/engine.c</tt> como una sola unidad, con la
+carpeta del juego y <tt>build/</tt> en la ruta de inclusión: <tt>config.h</tt>,
+luego <tt>printer.h player.h enemies.h script.h</tt>, luego <tt>hud.h user.h
+title.h ending.h</tt>, y <tt>sfx_player.h</tt> al final (su bucle de tiempo tiene
+que quedar arriba, fuera de la memoria contendida).</li>
+<li>La cinta es <tt>build/game.tap</tt>: un cargador BASIC, la pantalla
+(<tt>gfx/loading.scr</tt>) si la hay y el código en 24200.</li>
+</ol>
+<p>Solo se compila lo que el juego usa. Los interruptores, en
+<tt>build/assets.h</tt>: <tt>USE_C_xx</tt> / <tt>USE_A_xx</tt> (condiciones y acciones
+del script, con los códigos de <tt>app/src/totete/scc.c</tt>), <tt>USE_SCRIPT</tt>,
+<tt>HAS_S_GAME HAS_S_ANY HAS_S_SCREEN HAS_S_FIRE HAS_S_FIRE_N HAS_S_HIT
+HAS_S_FRAME</tt> (secciones), <tt>USE_EN_NOMBRE</tt> (comportamientos),
+<tt>HAS_TITLE_SONG</tt>, <tt>HAS_DEAD_FRAME</tt>, <tt>SFX_NOMBRE</tt> (el número de cada
+efecto), <tt>ROOMS_PACKED</tt>.</p>
+
+<h3>Estilo y trampas</h3>
+<ul>
+<li><b>Globales, no locales ni parámetros.</b> sccz80 genera código lento con
+locales y parámetros, así que el motor lo pasa todo en globales: <tt>t_row t_col
+t_attr t_tile</tt> para dibujar, <tt>s_n s_f s_x s_y</tt> para sprites, etc.
+<tt>gi gj gk gw gp</tt> son variables de trabajo compartidas por todos: no
+esperes que sobrevivan a una llamada al motor.</li>
+<li><b>Lo que va a menudo, en ensamblador</b>, dentro de <tt>#asm ... #endasm</tt>.
+Un nombre C <tt>x</tt> es <tt>_x</tt> allí; las etiquetas locales empiezan por punto
+(<tt>.mi_bucle</tt>) y deben ser únicas en todo el programa. Nada de apóstrofos
+en los comentarios de ensamblador (z80asm los lee como comillas).</li>
+<li><b>Ningún <tt>ret</tt> a mitad de una función que recibe un <tt>char</tt> por
+<tt>__FASTCALL__</tt></b>: este sccz80 apila el parámetro al entrar y lo desapila
+antes del <tt>ret</tt> final, así que un <tt>ret</tt> en medio descuadra la pila y el
+Spectrum se resetea. Salta a una etiqueta al final.</li>
+<li>El juego va a 25 frames por segundo (dos interrupciones por frame). Nunca
+<tt>halt</tt>: usa <tt>sfx_halt ()</tt> (o <tt>wait_frame ()</tt>), que mantiene sonando
+el efecto mientras espera.</li>
+<li>Memoria: la compilación dice cuántos bytes quedan por debajo de la memoria
+de los sprites (<tt>AD_FREE</tt>); la pila crece hacia abajo desde ahí.</li>
+</ul>
+
+<h3>Un frame</h3>
+<pre>
+play ():   vida, pantalla, jugador de config.h; script_init (); hud_draw ();
+           ENTERING GAME
+  room_enter ():  dibuja la pantalla, prepara sus enemigos, ENTERING ANY / SCREEN
+  cada frame:
+    wait_frame ()          hasta que acaba el tiempo del frame (suena el efecto)
+    read_keys ()           k_left k_right k_hi k_lo k_fire k_fire_new
+    enemies_move ()
+    ON EVERY FRAME
+    user_frame ()          tu código
+    player_move ()         andar, saltar, caer; exit_dir, dead
+    player_touch (), enemies_hit ()  -> PLAYER HIT / damage ()
+    PRESS FIRE AT          si k_fire_new
+    enemies_draw (), player_draw (), sp_UpdateNow ()
+    luego: won / over acaban la partida; sc_warp teletransporta;
+           dead -> die (); exit_dir -> la pantalla siguiente
+</pre>
+<p>Así que, para acabar la partida desde C: <tt>won = 1;</tt> u <tt>over = 1;</tt>.
+Para matar al jugador: <tt>dead = 1;</tt> (o <tt>damage ();</tt>, que sigue
+DAMAGE_MODE). Para cambiar de pantalla: <tt>sc_warp_n = pantalla; sc_warp_x = x;
+sc_warp_y = y; sc_warp = 1;</tt>.</p>
+
+<h3>El estado del juego</h3>
+<table border="1" cellpadding="4">
+<tr><td><tt>room</tt></td><td>la pantalla del mapa (NPANT); <tt>room_n</tt> su dibujo en rooms.txt; <tt>room_p</tt> su entrada en el mapa; <tt>room_hdr1</tt>; <tt>room_fly</tt></td></tr>
+<tr><td><tt>ex_l ex_r ex_u ex_d</tt></td><td>las salidas de esta pantalla (números de pantalla, 255 ninguna): cámbialas para abrir un camino</td></tr>
+<tr><td><tt>px py</tt></td><td>la esquina superior izquierda del jugador, en píxeles (0-240, 0-160)</td></tr>
+<tr><td><tt>pstate</tt></td><td><tt>P_GROUND</tt>, <tt>P_RISE</tt> (subiendo en un salto), <tt>P_FALL</tt></td></tr>
+<tr><td><tt>pfacing</tt></td><td>0 derecha, <tt>PF_LEFT</tt> (6) izquierda: el fotograma es pfacing + 0-5</td></tr>
+<tr><td><tt>life</tt></td><td>vidas o energía; llama a <tt>hud_life ()</tt> después de cambiarla</td></tr>
+<tr><td><tt>flicker</tt></td><td>frames de parpadeo que quedan (sin daño mientras)</td></tr>
+<tr><td><tt>frame_ct</tt></td><td>cuenta frames (da la vuelta en 256)</td></tr>
+<tr><td><tt>dead won over</tt></td><td>ponlas a 1 para que pase al final del frame</td></tr>
+<tr><td><tt>en_t en_x en_y</tt></td><td>el último enemigo que tocó al jugador</td></tr>
+<tr><td><tt>flags []</tt></td><td>las banderas del script (<tt>MAX_FLAGS</tt>, 32): C y el script pueden hablarse a través de ellas</td></tr>
+<tr><td><tt>k_left k_right k_hi k_lo k_fire</tt></td><td>los controles en este frame (teclas, Sinclair, Kempston); <tt>k_fire_new</tt> solo en el frame en que se pulsa FUEGO</td></tr>
+<tr><td><tt>cmap [32 * fila + col]</tt></td><td>el mapa de colisiones de la pantalla (filas 0-21): 0 libre, <tt>C_SOLID</tt>, <tt>C_DEADLY</tt>, <tt>C_PLATFORM</tt></td></tr>
+</table>
+
+<h3>Dibujar (printer.h)</h3>
+<table border="1" cellpadding="4">
+<tr><td><b>Llamada</b></td><td><b>Lee</b></td><td><b>Hace</b></td></tr>
+<tr><td><tt>put_raw ()</tt></td><td><tt>t_row t_col t_attr t_tile</tt></td><td>un tile en pantalla, sin tocar el mapa de colisiones</td></tr>
+<tr><td><tt>put_tile ()</tt></td><td>lo mismo</td><td>un tile de pantalla: la celda de colisión sigue al color (BRIGHT sólida, FLASH mortal, las dos plataforma)</td></tr>
+<tr><td><tt>print_str ()</tt></td><td><tt>sp_s t_row t_col t_attr</tt></td><td>una cadena; <tt>|</tt> sigue en la misma columna una fila más abajo</td></tr>
+<tr><td><tt>print_num ()</tt>, <tt>print_num2 ()</tt></td><td><tt>t_num t_row t_col t_attr</tt></td><td>3 cifras (0-255), 2 cifras (0-99)</td></tr>
+<tr><td><tt>type_text ()</tt></td><td><tt>sp_s t_row t_col t_attr</tt></td><td>una cadena letra a letra (con SFX_TICK en cada una, si existe)</td></tr>
+<tr><td><tt>cls_area ()</tt>, <tt>cls_all ()</tt></td><td><tt>t_attr</tt></td><td>borra las filas 0-21 (y el mapa de colisiones) / toda la pantalla</td></tr>
+<tr><td><tt>room_draw ()</tt></td><td><tt>room_n</tt></td><td>el dibujo de la pantalla (fondo, objetos)</td></tr>
+<tr><td><tt>sp_UpdateNow ()</tt></td><td></td><td>pone ya los cambios en la pantalla (el frame lo hace de todos modos)</td></tr>
+</table>
+<p>Tiles: un carácter de texto es el tile <tt>código - 32</tt> (el tile 16 es "0", el
+33 es "A"); los tiles 0-63 son la fuente. Colores: TINTA + 8 * PAPEL + 64 BRIGHT
++ 128 FLASH. En ensamblador, <tt>pr_raw</tt> dibuja el tile A en (t_row, t_col)
+con t_attr.</p>
+
+<h3>Sprites (printer.h)</h3>
+<p>El sprite 0 es el jugador; los sprites 1 a MAX_ENEMIES son los enemigos de la
+pantalla (<tt>NSPR</tt> = 1 + MAX_ENEMIES, todos creados al empezar). Los
+fotogramas son los de sprites.png, en <tt>sprite_ftab</tt> (los reflejados los
+añade el conversor).</p>
+<ul>
+<li><tt>spr_put ()</tt>: el sprite <tt>s_n</tt> muestra el fotograma <tt>s_f</tt> en el píxel (<tt>s_x</tt>, <tt>s_y</tt>).</li>
+<li><tt>spr_hide ()</tt>: el sprite <tt>s_n</tt> fuera de la pantalla; <tt>spr_hide_all ()</tt>.</li>
+<li><tt>spr_colour ()</tt>: el sprite <tt>s_n</tt> en <tt>s_c</tt> = $80 + TINTA (+64 BRIGHT): su tinta sobre el papel de cada celda.</li>
+</ul>
+<p>Un sprite propio (un disparo, una mascota): sube MAX_ENEMIES en uno, no pongas
+tantos enemigos en ninguna pantalla, y en <tt>enemies_draw</tt> (enemies.h)
+cambia <tt>cp MAX_ENEMIES + 1</tt> por <tt>cp MAX_ENEMIES</tt>: los enemigos no
+tocarán el último sprite, que queda para tus <tt>spr_put</tt> desde
+<tt>user_frame ()</tt>.</p>
+
+<h3>Tiempo, teclas, azar</h3>
+<ul>
+<li><tt>wait_frame ()</tt>: hasta las dos interrupciones del frame; <tt>wf_n = n; wait_frames ();</tt> n cincuentavos de segundo; <tt>sfx_halt ()</tt> una interrupción. Todas mantienen sonando el efecto.</li>
+<li><tt>wait_key ()</tt>: espera a que se suelten las teclas y luego una tecla; <tt>any_key ()</tt> 1 si hay una pulsada.</li>
+<li><tt>read_keys ()</tt> rellena <tt>k_*</tt>; <tt>sp_LookupKey ('x')</tt> y <tt>sp_KeyPressed (código)</tt> (splib2) leen cualquier otra tecla; <tt>inport (puerto)</tt> lee un puerto.</li>
+<li><tt>rnd ()</tt>: un byte al azar (xorshift de 16 bits; <tt>rnd_seed</tt>). En ensamblador <tt>call rnd_a</tt> (A, usa HL).</li>
+</ul>
+
+<h3>Sonido</h3>
+<ul>
+<li><tt>sfx_play (SFX_NOMBRE)</tt>: empieza un efecto salvo que suene otro más importante. <tt>sfx_play_wait (SFX_NOMBRE)</tt> espera a que acabe; <tt>sfx_stop ()</tt>.</li>
+<li>Desde ensamblador: <tt>ld a, SFX_NOMBRE</tt> + <tt>call sfx_a</tt> (respeta BC DE HL IX IY).</li>
+<li>La rutina de interrupción (<tt>_isr</tt> en engine.c) cuenta frames y salta a <tt>sfx_tick</tt>, que hace avanzar el efecto; el efecto suena mientras el juego espera en <tt>sfx_idle_wait</tt>. <tt>SFX_MIN_SLICE</tt> le da un tiempo mínimo en cada frame.</li>
+<li>Música del título (beeptune.h, si hay canción): <tt>bt_loop (title_song)</tt> toca hasta una tecla; <tt>bt_play (cancion)</tt> una vez; <tt>bt_init (cancion)</tt> + <tt>bt_step ()</tt> en cada frame para música durante el juego (se lleva <tt>bt_steplen</tt> de cada frame y desactiva las interrupciones mientras: se pierden frames contados por la ISR).</li>
+</ul>
+
+<h3>El script desde C</h3>
+<ul>
+<li><tt>flags [n]</tt> son las banderas del script: pon una en C y compruébala en el script, o al revés.</li>
+<li><tt>sc_sec = id; script_run ();</tt> ejecuta una sección: 0 ENTERING GAME, 1 ENTERING ANY, 2 PRESS FIRE AT ANY, 3 PLAYER HIT, 4 ON EVERY FRAME, 5 + 2n ENTERING SCREEN n, 6 + 2n PRESS FIRE AT n. <tt>script_entering ()</tt> ejecuta las dos ENTERING de <tt>room</tt>.</li>
+<li>Una condición o acción nueva: añade su palabra y su código en <tt>app/src/totete/scc.c</tt> (el compilador; vuelve a compilar las herramientas allí y el Studio, que las enlaza) y su caso en <tt>sc_cond</tt> / <tt>sc_act</tt> de script.h, dentro de <tt>#ifdef USE_C_xx</tt> / <tt>USE_A_xx</tt>.</li>
+</ul>
+
+<h3>Enemigos y comportamientos nuevos (enemies.h)</h3>
+<p>Cada enemigo de la pantalla es un registro de 16 bytes en <tt>en []</tt>:</p>
+<table border="1" cellpadding="4">
+<tr><td><tt>EN_T</tt></td><td>id del comportamiento (list.txt), 0 ninguno</td><td><tt>EN_X EN_Y</tt></td><td>posición (píxeles)</td></tr>
+<tr><td><tt>EN_X1 EN_Y1 EN_X2 EN_Y2 EN_SP</tt></td><td>los números de la línea del mapa</td><td><tt>EN_F</tt></td><td>primer fotograma (tiles: el tile)</td></tr>
+<tr><td><tt>EN_MODE</tt></td><td>TINTA + 64 BRIGHT, + 16 si tiene fotogramas reflejados (tiles: el atributo)</td><td><tt>EN_MX EN_MY EN_CT</tt></td><td>del comportamiento (velocidades, un contador)</td></tr>
+<tr><td><tt>EN_AN</tt></td><td>fotograma de andar 0 / 1</td><td><tt>EN_FACE</tt></td><td>0 derecha, 2 izquierda</td></tr>
+<tr><td><tt>EN_ON</tt></td><td>1 está, 0 oculto e inofensivo</td><td></td><td></td></tr>
+</table>
+<p>Un comportamiento es <tt>engine/behaviours/NOMBRE.h</tt> con dos rutinas en
+ensamblador, llamadas con IX apuntando al registro: <tt>ei_NOMBRE</tt> (una vez,
+al entrar en la pantalla) y <tt>em_NOMBRE</tt> (en cada frame). Ayudas:
+<tt>en_sgn</tt> (A = SPEED, -SPEED o 0 según A &gt;, &lt; o = B),
+<tt>en_walk_x</tt> / <tt>en_walk_y</tt> (mueve EN_MX / EN_MY entre X1-X2 / Y1-Y2,
+girando en los extremos; Z activo si giró), <tt>en_column</tt> (una columna al
+azar entre X1 y X2), <tt>rnd_a</tt>. Luego una línea en <tt>list.txt</tt>:
+<tt>NOMBRE ID sprite|tiles [harmless] [carries] [shape path|span|box|fall|cells]
+[X1 "etiqueta" ...]</tt>; los editores dibujan sus asas según la forma. Para
+empezar:</p>
+<pre>
+/* TOTETE behaviour: sinker: baja de Y1 a Y2 y vuelve arriba de golpe */
+#ifndef BEH_SINKER_H
+#define BEH_SINKER_H
+#asm
+	.ei_sinker
+		ld  a, (ix+EN_SP)
+		ld  (ix+EN_MY), a
+		ret
+	.em_sinker
+		ld  a, (ix+EN_Y)
+		add a, (ix+EN_MY)
+		cp  (ix+EN_Y2)
+		jr  c, ems_ok
+		ld  a, (ix+EN_Y1)         ; abajo del todo: de vuelta arriba
+	.ems_ok
+		ld  (ix+EN_Y), a
+		ret
+#endasm
+#endif
+</pre>
+<p>con <tt>sinker 11 sprite shape fall</tt> en list.txt y
+<tt>sinker 64 0 64 120 2 devil 3</tt> en map.txt.</p>
+
+<h3>Pantallas y mapa</h3>
+<ul>
+<li>Los dibujos de las pantallas son objetos (char, rect, pattern, zigzag) en
+forma compacta (ver <tt>obj_encode</tt> en <tt>app/src/totete/conv.c</tt>);
+<tt>room_object ()</tt> dibuja el que hay en <tt>lp</tt>, como DRAW. Con
+COMPRESS_ROOMS se descomprimen antes en <tt>room_buf</tt>.</li>
+<li><tt>map_off [room]</tt> apunta a la entrada de una pantalla en el mapa: su
+dibujo, salidas IZQ DER ARR ABA, banderas (bit 0 volar) y los enemigos (una
+cuenta y 8 bytes cada uno).</li>
+<li>Para cambiar una celda de la pantalla, sólida o no: <tt>t_row = f; t_col = c;
+t_tile = t; t_attr = a; put_tile ();</tt>. Dura hasta que la pantalla se vuelve a
+dibujar (al entrar o tras perder una vida): guarda el estado en una bandera y
+repítelo en ENTERING SCREEN o en tu código.</li>
+</ul>
+
+<h3>Ejemplo: un contador de monedas en el marcador</h3>
+<p>El script cuenta en la bandera 5 (<tt>%MONEDAS += 1</tt> al coger una); C la
+muestra cada vez que cambia:</p>
+<pre>
+/* user.h */
+unsigned char coins_shown = 255;
+void user_frame (void) {
+	if (flags [5] != coins_shown) {
+		coins_shown = flags [5];
+		t_row = 23; t_col = 1; t_attr = 0x46;
+		t_num = coins_shown; print_num2 ();
+	}
+}
+</pre>
+<p>(<tt>coins_shown = 255;</tt> también en <tt>hud_draw ()</tt>, para que una partida
+nueva muestre 00.)</p>
+
+<hr>
+<a name="cpc"></a>
+<h2>Juegos de Amstrad CPC</h2>
+<p><b>Archivo &gt; Nuevo proyecto</b> pregunta la máquina: ZX Spectrum 48K o
+Amstrad CPC. Un juego de CPC parte de <tt>examples/starter-cpc</tt> (su
+<tt>config.h</tt> tiene <tt>#define TARGET_CPC 1</tt>) y sigue siendo de CPC: no
+hay conversión entre los dos. El motor es el mismo, con las mismas pantallas,
+mapa, script, malos y comportamientos; solo cambia lo de debajo (dibujo con
+cpcdirty en modo 0, sonido con el reproductor WYZ).</p>
+
+<h3>Qué cambia</h3>
+<table border="1" cellpadding="4">
+<tr><td><b>Pantalla</b></td><td>Modo 0: 128x192 píxeles dobles de ancho, 16 colores de los 27.
+Las mismas 32x24 celdas de 4x8 píxeles; la zona de juego son las filas 0-21, las filas 22-23
+son para el marcador. Pantallas, posiciones y script usan los mismos números que en el
+Spectrum (la x se divide entre dos al dibujar).</td></tr>
+<tr><td><b>Colores</b></td><td>Los atributos de las pantallas y el script no colorean nada: los
+tiles llevan sus colores. El bit de <b>brillo</b> sigue siendo sólido y el de <b>flash</b> mortal
+(ambos: plataforma), así que el editor de pantallas solo muestra <i>Sólido</i> y <i>Mortal</i>.
+El color de TEXT, PLAYER_INK y las tintas de los malos se ignoran.</td></tr>
+<tr><td><b>Tiles</b></td><td><tt>gfx/tiles.png</tt>: 128x64, tiles de 4x8 píxeles (256), en los
+colores de la paleta. Los tiles 0-63 son la fuente; el tile 0 debe ser todo pen 0 (la celda vacía).</td></tr>
+<tr><td><b>Sprites</b></td><td><tt>gfx/sprites.png</tt>: 128 de ancho, fotogramas de 8x16 píxeles,
+con fondo transparente: los píxeles transparentes son el pen 0, el resto deben ser los pens 1-15
+de la paleta (no hay máscara: el pen 0 siempre se transparenta, así que usa otro pen, negro
+incluido, para las partes oscuras que deben tapar la pantalla). <tt>sprites.txt</tt> es igual que
+en el Spectrum.</td></tr>
+<tr><td><b>Paleta</b></td><td><tt>gfx/palette.txt</tt>: 16 colores del firmware (0-26), pens 0-15.
+El pen 0 es el fondo de las pantallas y el color transparente de los sprites; no tiene por qué
+ser negro.</td></tr>
+<tr><td><b>Sonido</b></td><td>El reproductor WYZ en el chip de sonido: <tt>sound/sfx.txt</tt> tiene
+su propia sintaxis (abajo); la canción del título es de WYZ Tracker, <tt>sound/title.wyz</tt>.</td></tr>
+<tr><td><b>Teclas</b></td><td>Las mismas opciones KEY_ (letras, cifras, espacio) y el joystick
+(los dos siempre). Sin opciones Sinclair/Kempston.</td></tr>
+<tr><td><b>Límites</b></td><td>MAX_ENEMIES hasta 7 (8 sprites con el jugador).
+GAME_NAME es el nombre del archivo en la cinta.</td></tr>
+<tr><td><b>Salida</b></td><td><tt>build/game.sna</tt> (un snapshot: Ejecutar lo abre en el
+emulador que tu sistema use para .sna) y <tt>build/game.cdt</tt> (una cinta: <tt>RUN"</tt>).</td></tr>
+</table>
+
+<h3>El editor de píxeles en el CPC</h3>
+<p>El mismo editor, con píxeles el doble de anchos y 16 pens en vez de tinta y
+papel: clic izquierdo pinta el pen A, derecho el pen B (los dos marcados en la
+caja de pens; X los cambia). <b>A↔B</b> intercambia los dos pens en todo el
+dibujo. Los patrones de W x H tiles funcionan como en el Spectrum. En los
+sprites, el pen 0 se ve sobre rayas en la vista previa.</p>
+<p><b>Paleta...</b> cambia los 16 colores: elige un color del firmware para cada
+pen. Se recolorean los dos PNG (cada píxel conserva su pen) y se escribe
+<tt>palette.txt</tt>. Dos pens del mismo color no se distinguen en un PNG, así
+que el editor avisa antes.</p>
+
+<h3>Efectos de sonido en el CPC</h3>
+<pre>
+sfx NOMBRE [prioridad]
+    tone  FRAMES TONO [DESLIZ] [vVOLUMEN] [vsDESLIZVOL]
+    noise FRAMES RUIDO [DESLIZ] [vVOLUMEN] [vsDESLIZVOL]
+    rest  FRAMES
+</pre>
+<p>TONO en Hz (<tt>440</tt>) o como periodo del chip (<tt>p142</tt>: 1 agudo a
+4095 grave; Hz = 62500 / periodo). RUIDO: 1-31. DESLIZ se suma al periodo (o al
+ruido) cada frame. VOLUMEN 0-15 (15 si no se pone), DESLIZVOL se le suma cada
+frame (<tt>vs-1</tt> lo apaga poco a poco). El editor tiene columnas para ambos y
+Tocar suena como el reproductor. Los efectos suenan en el canal C, sobre la
+canción muda que el juego toca tras el título.</p>
+
+<h3>Música del título</h3>
+<p>La entrada <b>Música</b> muestra la canción del título: compónla en WYZ
+Tracker 2.0, guarda el .wyz y pulsa <b>Importar .wyz...</b>. Cada construcción la
+convierte, la comprime con ZX0 y en la pantalla de título la descomprime en un
+búfer que acaba en 0x9000; la canción más grande fija dónde empieza el búfer, y
+el código del juego debe acabar antes (la construcción dice cuánto sitio queda).
+<b>Quitar música</b>: pantalla de título en silencio.</p>
 
 <hr>
 <a name="settings"></a>
@@ -366,6 +829,8 @@ editores, la carpeta de z88dk (vacía: la del paquete) y la carpeta de TOTETE
 <li><tt>totete conv JUEGO</tt>: solo la conversión (<tt>build/*.h</tt>).</li>
 <li><tt>totete tap JUEGO</tt>: solo la cinta, desde <tt>build/game.bin</tt>.</li>
 <li><tt>totete sfxwav JUEGO</tt>: cada efecto como <tt>build/sfx_NOMBRE.wav</tt>.</li>
+<li><tt>totete wyz CANCION.wyz</tt>: convierte una canción de WYZ Tracker (<tt>CANCION.mus</tt>, <tt>CANCION.mus.asm</tt>), para comprobarla.</li>
+<li>En un juego de CPC, <tt>build</tt> hace <tt>build/game.sna</tt> y <tt>build/game.cdt</tt>.</li>
 </ul>
 <p>El motor es el <tt>engine/</tt> del juego si lo tiene; si no, <tt>-e CARPETA</tt>,
 <tt>$TOTETE_ENGINE</tt> o el del paquete. z88dk: <tt>$TOTETE_Z88DK</tt>; si no, el

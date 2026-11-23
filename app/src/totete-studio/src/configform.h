@@ -14,7 +14,7 @@
 #include <map>
 
 struct CfgOption {
-	std::string section, name, type, def, values, label, help, cond;
+	std::string section, name, type, def, values, label, help, cond, only;   // only: zx, cpc
 	std::map<std::string, std::string> label_l, help_l, values_l;   // by language
 	int min = 0, max = 255;
 	bool none = false;

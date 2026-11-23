@@ -66,6 +66,7 @@ std::vector<CfgOption> read_config_def (const std::string &path) {
 			else if (k == "label") o.label = val;
 			else if (k == "help") o.help = val;
 			else if (k == "if") o.cond = val;
+			else if (k == "only") o.only = val;
 			else if (k == "none") o.none = atoi (val.c_str ()) != 0;
 			else if (k.rfind ("label_", 0) == 0) o.label_l [k.substr (6)] = val;
 			else if (k.rfind ("help_", 0) == 0) o.help_l [k.substr (5)] = val;
@@ -324,7 +325,10 @@ void ConfigEditor::build () {
 	scroll->begin ();
 	std::string sec = "\x01";
 	int X = scroll->x () + 10, Y = scroll->y () + 8;
+	bool cpc = project_is_cpc (path.substr (0, path.find_last_of ("/\\") == std::string::npos ? 0 : path.find_last_of ("/\\")));
 	for (CfgOption &o : opts) {
+		if (!o.only.empty () && o.only != (cpc ? "cpc" : "zx")) continue;
+		if (cpc && o.name == "MAX_ENEMIES" && o.max > 7) o.max = 7;   // the CPC's sprites
 		if (o.section != sec) {
 			sec = o.section;
 			Fl_Box *hb = new Fl_Box (X, Y + 6, 400, 24);

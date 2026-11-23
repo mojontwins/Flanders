@@ -166,7 +166,7 @@ static void z88dk_prepare (Project *p) {
 		if (z [i] == '\\') z [i] = '/';
 #endif
 	}
-	snprintf (cfg, sizeof cfg, "%s/lib/config/zx.cfg", z);
+	snprintf (cfg, sizeof cfg, "%s/lib/config/%s", z, p->cpc ? "cpc.cfg" : "zx.cfg");
 	if (!lines_read (&ls, cfg)) die (cfg, 0, "missing: is TOTETE_Z88DK (or the z88dk setting) right?");
 	/* the folder it names: CRT0's, without lib/spec_crt0 */
 	for (i = 0; i < ls.n; i ++) {
@@ -181,7 +181,7 @@ static void z88dk_prepare (Project *p) {
 	}
 	path_join (dir, p->build, "zcc");
 	MKDIR (dir);
-	path_join (out, dir, "zx.cfg");
+	path_join (out, dir, p->cpc ? "cpc.cfg" : "zx.cfg");
 	f = fopen (out, "w");
 	if (!f) die (out, 0, "can't write it");
 	for (i = 0; i < ls.n; i ++) {
@@ -242,6 +242,19 @@ static void z88dk_prepare (Project *p) {
 	}
 }
 
+/* CPC: where the song buffer starts (build_cfg.h): the program must end
+   below it (its stack is up at BBC0-BFFF, with cpcdirty) */
+static long cpc_limit (Project *p) {
+	char path [1100];
+	Lines ls;
+	int i;
+	path_join (path, p->build, "build_cfg.h");
+	if (lines_read (&ls, path))
+		for (i = 0; i < ls.n; i ++)
+			if (!strncmp (ls.l [i], "#define WYZ_SONG_BUFFER ", 24)) return atol (ls.l [i] + 24);
+	return 0x8800;
+}
+
 static void do_compile (Project *p) {
 	char cmd [6000], path [1100];
 	long n, end, limit;
@@ -249,6 +262,26 @@ static void do_compile (Project *p) {
 	z88dk_prepare (p);
 	path_join (path, p->build, "game.bin");
 	remove (path);
+	if (p->cpc) {
+		snprintf (cmd, sizeof cmd,
+			"zcc +cpc -vn -m -unsigned -zorg=1024 -I\"%s\" -I\"%s/cpc\" -I\"%s\" -I. "
+			"-l\"%s/cpc/cpcdirty\" -o game.bin \"%s/engine.c\"",
+			p->dir, p->engine, p->engine, p->engine, p->engine);
+#ifdef _WIN32
+		{ char *c; for (c = cmd; *c; c ++) if (*c == '/') *c = '\\'; }
+#endif
+		r = run (cmd, p->build);
+		if (r == -1) die (0, 0, "can't run zcc (is z88dk set up?)");
+		if (r) die (0, 0, "the compiler failed");
+		n = file_size (path);
+		if (n < 0) die (path, 0, "the compiler made nothing");
+		end = 1024 + n;
+		limit = cpc_limit (p);
+		tt_bytes_left = limit - end;
+		info ("totete: game.bin ends at %lX (it must stay under %lX, the song buffer: %ld bytes left)", end, limit, limit - end);
+		if (end >= limit) die (0, 0, "too big: %ld bytes over", end - limit);
+		return;
+	}
 	snprintf (cmd, sizeof cmd,
 		"zcc +zx -vn -m -unsigned -zorg=24200 -I\"%s\" -I\"%s/splib\" -I\"%s\" -I. "
 		"-l\"%s/splib/splib2tc\" -o game.bin \"%s/engine.c\"",
@@ -273,8 +306,38 @@ int tt_compile (Project *p) {
 	return guarded (do_compile, p);
 }
 
+/* CPC: build/game.sna and build/game.cdt from build/game.bin */
+static void cpc_out (Project *p) {
+	char path [1100], name [64];
+	unsigned char *bin;
+	long n;
+	FILE *f;
+	path_join (path, p->build, "game.bin");
+	n = file_size (path);
+	f = n > 0 ? fopen (path, "rb") : 0;
+	if (!f) die (path, 0, "missing: compile first");
+	bin = malloc (n);
+	if (fread (bin, 1, n, f) != (size_t) n) { fclose (f); die (path, 0, "can't read it"); }
+	fclose (f);
+	path_join (path, p->build, "game.sna");
+	cpc_sna_write (path, bin, (int) n, 1024, 1024);
+	snprintf (name, sizeof name, "%s", config_str (&p->cfg, "GAME_NAME", "\"GAME\""));
+	{
+		/* the name without its quotes */
+		char *a = name, *b;
+		if (*a == '"') a ++;
+		b = strchr (a, '"');
+		if (b) *b = 0;
+		memmove (name, a, strlen (a) + 1);
+	}
+	path_join (path, p->build, "game.cdt");
+	cpc_cdt_write (path, name, bin, (int) n, 1024, 1024);
+	free (bin);
+	info ("totete: build/game.sna, build/game.cdt (RUN\"), %ld bytes of code", n);
+}
+
 int tt_tap (Project *p) {
-	return guarded (mktap_run, p);
+	return guarded (p->cpc ? cpc_out : mktap_run, p);
 }
 
 int tt_build (Project *p) {
@@ -285,6 +348,15 @@ static void do_wavs (Project *p) {
 	char path [1100], name [80];
 	int i, idle = 50;
 	sfx_read (p);
+	for (i = 0; i < p->nsfx && p->cpc; i ++) {
+		unsigned char *pcm;
+		int n = sfx_render_ay (&p->sfx [i], 44100, &pcm);
+		snprintf (name, sizeof name, "sfx_%s.wav", p->sfx [i].name);
+		path_join (path, p->build, name);
+		if (!wav_write_pcm8 (path, pcm, n, 44100)) die (path, 0, "can't write it");
+		free (pcm);
+	}
+	if (p->cpc) { info ("totete: %d effects as build/sfx_*.wav", p->nsfx); return; }
 	for (i = 0; i < p->nsfx; i ++) {
 		unsigned char *lv;
 		int n = sfx_render (&p->sfx [i], idle, config_int (&p->cfg, "SFX_MIN_SLICE", 0), 2, 44100, &lv);

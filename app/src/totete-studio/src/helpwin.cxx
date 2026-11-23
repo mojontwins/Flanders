@@ -63,6 +63,7 @@ void show_manual (const std::string &section) {
 	if (key != loaded) {
 		std::string html;
 		read_file (path, html);
+		brand (html);
 		std::string body = "<body bgcolor=\"" + hex (T.text_bg) + "\" text=\"" + hex (T.text_fg) +
 		                   "\" link=\"" + hex (T.out_info) + "\">";
 		size_t b = html.find ("<body>");

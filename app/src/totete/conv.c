@@ -87,11 +87,12 @@ void project_open (Project *p, const char *dir, const char *engine) {
 	snprintf (p->engine, 1024, "%s", engine);
 	path_join (path, dir, "config.h");
 	config_read (&p->cfg, path);
+	p->cpc = config_int (&p->cfg, "TARGET_CPC", 0) != 0;
 	cfgdef_read (p);
 	cfgdef_check (p);
 	p->max_enemies = config_int (&p->cfg, "MAX_ENEMIES", 4);
-	if (p->max_enemies < 1 || p->max_enemies > MAX_EN)
-		die ("config.h", 0, "MAX_ENEMIES: 1 to %d", MAX_EN);
+	if (p->max_enemies < 1 || p->max_enemies > (p->cpc ? 7 : MAX_EN))
+		die ("config.h", 0, "MAX_ENEMIES: 1 to %d", p->cpc ? 7 : MAX_EN);
 	p->player_mode = config_int (&p->cfg, "PLAYER_MODE", 1);
 	if (p->player_mode != 1 && p->player_mode != 2)
 		die ("config.h", 0, "PLAYER_MODE: 1 (Phantomas) or 2 (free)");
@@ -607,14 +608,17 @@ void conv_run (Project *p) {
 	int packed = 0, nrdict = 0, rbuf = 0;
 	unsigned char rdict [256];
 
-	tiles_read (p);
+	if (p->cpc) { cpc_palette_read (p); cpc_tiles_read (p); }
+	else tiles_read (p);
 	rooms_read (p);
 	figures_read (p);
 	map_read (p);
 	sfx_read (p);
-	song_read (p);
+	if (p->cpc) cpc_songs (p);
+	else song_read (p);
 	script_compile (p);
-	sprites_conv (p);
+	if (p->cpc) cpc_sprites_conv (p, figure_index);
+	else sprites_conv (p);
 
 	/* the rooms that go out: those of the map and their backdrops */
 	for (i = 0; i < p->nmap; i ++) {
@@ -670,7 +674,7 @@ void conv_run (Project *p) {
 	for (t = 0; t < 256; t ++) if (p->tile_used [t]) ntused ++;
 	if (p->player_mode == 2) jump_free (p, &jt);
 
-	/* build_cfg.h: memory for splib2's sprites */
+	/* build_cfg.h: memory for splib2's sprites (ZX), the machine (CPC) */
 	nspr = 1 + p->max_enemies;
 	nblocks = nspr * 10 + 9;
 	adfree = 0xF000 - nblocks * 15;
@@ -678,8 +682,13 @@ void conv_run (Project *p) {
 	f = fopen (path, "w");
 	if (!f) die (path, 0, "can't write it (is there a build/ folder?)");
 	fprintf (f, "/* Made by totete from config.h. Do not edit. */\n");
-	fprintf (f, "#pragma output STACKPTR=%d\n", adfree);
-	fprintf (f, "#define NSPR %d\n#define NUMBLOCKS %d\n#define AD_FREE %d\n", nspr, nblocks, adfree);
+	if (p->cpc) {
+		fprintf (f, "#define TARGET_CPC 1\n#define NSPR %d\n", nspr);
+		fprintf (f, "#define WYZ_SONG_BUFFER %d\n", 0x9000 - p->mus_max);
+	} else {
+		fprintf (f, "#pragma output STACKPTR=%d\n", adfree);
+		fprintf (f, "#define NSPR %d\n#define NUMBLOCKS %d\n#define AD_FREE %d\n", nspr, nblocks, adfree);
+	}
 	fclose (f);
 	cfgdef_write (p);
 
@@ -693,11 +702,26 @@ void conv_run (Project *p) {
 	fprintf (f, "#define START_ROOM %d\n#define START_X %d\n#define START_Y %d\n",
 	         p->start_room, p->start_x, p->start_y);
 	fprintf (f, "#define PF_LEFT 6\n");
-	if (has_dead) fprintf (f, "#define HAS_DEAD_FRAME\n");
+	if (p->cpc ? cpc_has_dead () : has_dead) fprintf (f, "#define HAS_DEAD_FRAME\n");
 	if (packed) fprintf (f, "#define ROOMS_PACKED\n#define ROOM_BUF %d\n", rbuf);
 	sfx_write (p, f, 0);
-	if (p->song.n) fprintf (f, "#define HAS_TITLE_SONG\nextern unsigned char title_song [];\n");
-	fprintf (f, "extern unsigned char sfx_table [];\n");
+	if (p->cpc) {
+		static const char *kn [5] = { "KEY_LEFT", "KEY_RIGHT", "KEY_JUMP", "KEY_JUMP2", "KEY_FIRE" };
+		static const char *kd [5] = { "'o'", "'p'", "'q'", "'a'", "' '" };
+		int k;
+		if (p->song.n) fprintf (f, "#define HAS_TITLE_SONG\n");
+		fprintf (f, "extern unsigned char sfx_prio [];\nextern unsigned char cpc_inks [];\nextern unsigned char spr_empty [];\n");
+		/* the keys: (0x40 | line) << 8 | bit */
+		for (k = 0; k < 5; k ++) {
+			const char *v = config_str (&p->cfg, kn [k], kd [k]);
+			int c = (v [0] == '\'' && v [1]) ? (unsigned char) v [1] : 0, kc = c ? cpc_key (c) : 0;
+			if (c && !kc) die ("config.h", 0, "%s: %s is not a key the CPC has", kn [k], v);
+			fprintf (f, "#define KC_%s 0x%04X\n", kn [k] + 4, kc);
+		}
+	} else {
+		if (p->song.n) fprintf (f, "#define HAS_TITLE_SONG\nextern unsigned char title_song [];\n");
+		fprintf (f, "extern unsigned char sfx_table [];\n");
+	}
 	for (i = 0; i < p->nbeh; i ++) {
 		char u [40];
 		up (u, p->beh [i].name);
@@ -730,21 +754,33 @@ void conv_run (Project *p) {
 	{
 		Buf tb = {0}, ti = {0};
 		for (t = 0; t < 256; t ++)
-			if (p->tile_used [t]) { buf_addn (&tb, p->cells [t], 8); buf_add (&ti, t); }
+			if (p->tile_used [t]) {
+				if (p->cpc) buf_addn (&tb, p->pat [t], 16);
+				else buf_addn (&tb, p->cells [t], 8);
+				buf_add (&ti, t);
+			}
 		asm_bytes (f, tb.b, tb.n);
 		fprintf (f, "\t._tiles_idx\n");
 		asm_bytes (f, ti.b, ti.n);
 	}
-	fprintf (f, "\t._sprite_frames\n");
-	{
-		unsigned char blank [16];
-		for (i = 0; i < 16; i += 2) { blank [i] = 0; blank [i + 1] = 255; }
-		asm_bytes (f, blank, 16);
-		fprintf (f, "\t.sf_data\n");
-		for (i = 0; i < nfdata; i ++) asm_bytes (f, fdata [i], 96);
+	if (p->cpc) {
+		unsigned char hw [16];
+		cpc_frames_write (f);
+		for (i = 0; i < 16; i ++) hw [i] = cpc_hw_ink (p->pal [i]);
+		fprintf (f, "\t._cpc_inks\n");
+		asm_bytes (f, hw, 16);
+	} else {
+		fprintf (f, "\t._sprite_frames\n");
+		{
+			unsigned char blank [16];
+			for (i = 0; i < 16; i += 2) { blank [i] = 0; blank [i + 1] = 255; }
+			asm_bytes (f, blank, 16);
+			fprintf (f, "\t.sf_data\n");
+			for (i = 0; i < nfdata; i ++) asm_bytes (f, fdata [i], 96);
+		}
+		fprintf (f, "\t._sprite_ftab\n");
+		for (i = 0; i < nftab; i ++) fprintf (f, "\t\tdefw sf_data + %d\n", ftab [i] * 96);
 	}
-	fprintf (f, "\t._sprite_ftab\n");
-	for (i = 0; i < nftab; i ++) fprintf (f, "\t\tdefw sf_data + %d\n", ftab [i] * 96);
 	fprintf (f, "\t._rooms_off\n");
 	for (i = 0; i < nout; i ++) fprintf (f, "\t\tdefw %d\n", roff [i]);
 	if (packed) {
@@ -771,10 +807,20 @@ void conv_run (Project *p) {
 		if (p->sc_texts.n) asm_bytes (f, p->sc_texts.b, p->sc_texts.n);
 		else fprintf (f, "\t\tdefb 0\n");
 	}
-	sfx_write (p, f, 1);
-	if (p->song.n) {
-		fprintf (f, "\t._title_song\n");
-		asm_bytes (f, p->song.b, p->song.n);
+	if (p->cpc) {
+		cpc_sfx_write (p, f);
+		fprintf (f, "\t._wyz_songs\n\t\tdefw wyz_song_title, wyz_song_empty\n");
+		fprintf (f, "\t.wyz_song_title\n");
+		if (p->song.n) asm_bytes (f, p->song.b, p->song.n);
+		fprintf (f, "\t.wyz_song_empty\n");
+		asm_bytes (f, p->song_empty.b, p->song_empty.n);
+		fwrite (p->song_ins.b, 1, p->song_ins.n, f);
+	} else {
+		sfx_write (p, f, 1);
+		if (p->song.n) {
+			fprintf (f, "\t._title_song\n");
+			asm_bytes (f, p->song.b, p->song.n);
+		}
 	}
 	fprintf (f, "#endasm\n");
 	fclose (f);
@@ -818,6 +864,6 @@ void conv_run (Project *p) {
 	fclose (f);
 
 	info ("totete: %d tiles, %d frames (%d stored), %d rooms (%d bytes), map %d bytes, script %d bytes, %d sound effects%s",
-	        ntused, nftab, nfdata, nout, rooms.n, maps.n,
+	        ntused, p->cpc ? cpc_nframes () : nftab, p->cpc ? cpc_nframes () : nfdata, nout, rooms.n, maps.n,
 	        p->sc_data.n + p->sc_index.n + p->sc_texts.n, p->nsfx, p->song.n ? ", a title song" : "");
 }

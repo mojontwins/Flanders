@@ -27,10 +27,12 @@
  *   SPAddColSpr    IX sprite, DE column
  */
 
+#ifndef TARGET_CPC
 #asm
 		LIB SPPrintAtInv, SPUpdateNow
 		LIB SPMoveSprAbs, SPCreateSpr, SPAddColSpr, SPNullSprPtr
 #endasm
+#endif
 
 /* ====================================================================== */
 /* Tiles and texts                                                         */
@@ -46,12 +48,16 @@ void put_raw (void) {
 			ld  hl, _t_attr
 			ld  b, (hl)
 		.pr_put
+	#ifdef TARGET_CPC
+			jp  cpc_pr_put              ; (cpc/cpc.h)
+	#else
 			ld  e, a
 			ld  d, b
 			ld  a, (_t_col)
 			ld  c, a
 			ld  a, (_t_row)
 			jp  SPPrintAtInv
+	#endif
 	#endasm
 }
 
@@ -511,6 +517,7 @@ void room_draw (void) {
 	#endasm
 }
 
+#ifndef TARGET_CPC
 /* ====================================================================== */
 /* Sprites: 0 the player, 1.. the baddies. All 16x16 masked figures in a   */
 /* sprite 3 characters tall and 3 wide (the third column of each is        */
@@ -739,3 +746,4 @@ void spr_colour (void) {
 			djnz scol_loop
 	#endasm
 }
+#endif

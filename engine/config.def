@@ -16,12 +16,13 @@
 
 [Game]
 GAME_NAME       string  default="\"TOTETE\"" max=10 label="Name on the tape" help="Up to 10 letters" label_es="Nombre en la cinta" help_es="Hasta 10 letras"
-BORDER_COLOUR   colour  default=0 label="Border colour" label_es="Color del borde"
-TEXT_ATTR       attr    default=0x47 label="Script TEXT colour" help="TEXT uses it when it gives none" label_es="Color de TEXT en el script" help_es="Lo usa TEXT cuando no da ninguno"
+BORDER_COLOUR   colour  default=0 only=zx label="Border colour" label_es="Color del borde"
+CPC_BORDER      number  default=0 min=0 max=15 only=cpc label="Border pen" help="The border's colour: a pen of the palette (0-15)" label_es="Pen del borde" help_es="El color del borde: un pen de la paleta (0-15)"
+TEXT_ATTR       attr    default=0x47 only=zx label="Script TEXT colour" help="TEXT uses it when it gives none" label_es="Color de TEXT en el script" help_es="Lo usa TEXT cuando no da ninguno"
 
 [Player]
 PLAYER_MODE     choice  default=1 values="1:Phantomas (high and long jumps)|2:Free (up, or diagonal with left / right)" label="Player mode" label_es="Modo del jugador" values_es="1:Phantomas (salto alto y salto largo)|2:Libre (arriba, o en diagonal con izquierda / derecha)"
-PLAYER_INK      ink     default=7 label="Player ink" label_es="Tinta del jugador"
+PLAYER_INK      ink     default=7 only=zx label="Player ink" label_es="Tinta del jugador"
 TURN_FIRST      bool    default=1 if="PLAYER_MODE==1" label="Turn before walking" help="A key the other way only turns round first" label_es="Girar antes de andar" help_es="Una tecla hacia el otro lado primero solo gira"
 JUMP_HEIGHT     number  default=34 min=8 max=80 if="PLAYER_MODE==2" label="Jump height (pixels)" label_es="Altura del salto (píxeles)"
 JUMP_LENGTH     number  default=48 min=0 max=128 if="PLAYER_MODE==2" label="Jump length (pixels)" label_es="Longitud del salto (píxeles)"
@@ -48,11 +49,11 @@ KEY_RIGHT       key     default='p' label="Right" label_es="Derecha"
 KEY_JUMP        key     default='q' label="Jump" label_es="Salto"
 KEY_JUMP2       key     default='a' none=1 label="Long jump / down" help="Mode 1: the long jump. Rooms marked fly: down" label_es="Salto largo / abajo" help_es="Modo 1: el salto largo. Pantallas marcadas fly: abajo"
 KEY_FIRE        key     default=' ' label="Action (the script's PRESS FIRE)" label_es="Acción (PRESS FIRE del script)"
-SINCLAIR        bool    default=1 label="Sinclair joystick (6 7 9 8 0)" label_es="Joystick Sinclair (6 7 9 8 0)"
-KEMPSTON        bool    default=0 label="Kempston joystick" label_es="Joystick Kempston"
+SINCLAIR        bool    default=1 only=zx label="Sinclair joystick (6 7 9 8 0)" label_es="Joystick Sinclair (6 7 9 8 0)"
+KEMPSTON        bool    default=0 only=zx label="Kempston joystick" label_es="Joystick Kempston"
 
 [Memory]
 COMPRESS_ROOMS  bool    default=0 label="Compress the rooms (ZX0)" help="Saves memory in games with many rooms (about 20 or more); the build says how much" label_es="Comprimir las pantallas (ZX0)" help_es="Ahorra memoria en juegos con muchas pantallas (unas 20 o más); la compilación dice cuánto"
 
 [Sound]
-SFX_MIN_SLICE   number  default=0 min=0 max=3000 label="Minimum sound a frame" help="In units of about 21 T-states; 0: only the frame time left over" label_es="Sonido mínimo por frame" help_es="En unidades de unos 21 T-states; 0: solo el tiempo que sobra del frame"
+SFX_MIN_SLICE   number  default=0 only=zx min=0 max=3000 label="Minimum sound a frame" help="In units of about 21 T-states; 0: only the frame time left over" label_es="Sonido mínimo por frame" help_es="En unidades de unos 21 T-states; 0: solo el tiempo que sobra del frame"

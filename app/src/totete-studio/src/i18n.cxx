@@ -11,6 +11,18 @@
 static std::map<std::string, std::string> table;
 static std::string current = "en";
 
+/* flanders: the same program under another name (a present) */
+void brand (std::string &s) {
+#ifdef BRAND_FLANDERS
+	for (size_t i = 0; (i = s.find ("TOTETE", i)) != std::string::npos; ) {
+		if (i + 6 < s.size () && s [i + 6] == '_') { i += 6; continue; }   // TOTETE_Z88DK and such
+		s.replace (i, 6, "Flanders");
+	}
+#else
+	(void) s;
+#endif
+}
+
 static void parse (const std::string &text, std::map<std::string, std::string> &t) {
 	std::istringstream in (text);
 	std::string line;
@@ -26,6 +38,7 @@ static void parse (const std::string &text, std::map<std::string, std::string> &
 		v = b == std::string::npos ? "" : v.substr (b);
 		/* \n in a text is a new line */
 		for (size_t i = 0; (i = v.find ("\\n", i)) != std::string::npos; ) v.replace (i, 2, "\n");
+		brand (v);
 		t [k] = v;
 	}
 }

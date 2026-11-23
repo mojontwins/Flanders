@@ -1,0 +1,28 @@
+# TOTETE starter: the room drawings (roomed format). Each room:
+#   room NAME, header BG HDR1, objects, end
+# objects: char X Y TILE ATTR | rect X Y TILE ATTR X2 Y2 |
+#          pattern X Y TILE ATTR X2 Y2 W H | zigzag X Y TILE ATTR X2 Y2
+# (characters: X 0-31, Y 0-21). BRIGHT in ATTR (64) makes it solid,
+# FLASH (128) deadly, both a platform you can jump through from below.
+encoding compact
+solid_bit 6
+bg_params 0 1
+bg_params 1 1
+bg_params 2 1
+bg_params 3 1
+bg_params 4 1
+bg_params 5 1
+bg_params 6 1
+bg_params 7 1
+bg_params 8 1
+bg_params 9 1
+
+room start
+header 0 0
+rect 0 16 64 80 31 21
+rect 0 3 64 80 0 15
+rect 31 3 64 80 31 15
+rect 6 12 64 80 10 12
+rect 20 9 64 80 25 9
+pattern 13 14 69 30 14 15 2 2
+end

@@ -19,7 +19,25 @@ void zx_colour (int i, unsigned char &r, unsigned char &g, unsigned char &b) {
 bool RoomSet::load_tiles (const std::string &png) {
 	tiles_path = png;
 	tiles.assign (256 * 8, 0);
+	crgb.clear ();
+	cpc = false;
 	Fl_PNG_Image img (png.c_str ());
+	if (!img.fail () && img.w () == 128 && img.h () >= 64 && img.data () && img.data () [0]) {
+		/* a CPC tileset: 4x8 tiles, 32 a row, their own colours */
+		const unsigned char *d = (const unsigned char *) img.data () [0];
+		int depth = img.d (), ld = img.ld () ? img.ld () : img.w () * depth;
+		cpc = true;
+		crgb.assign (256 * 64 * 3, 0);
+		for (int t = 0; t < 256; t ++)
+			for (int y = 0; y < 8; y ++)
+				for (int x = 0; x < 8; x ++) {
+					const unsigned char *p = d + ((t / 32) * 8 + y) * ld + ((t % 32) * 4 + x / 2) * depth;
+					unsigned char *o = &crgb [((t * 8 + y) * 8 + x) * 3];
+					if (depth >= 3) { o [0] = p [0]; o [1] = p [1]; o [2] = p [2]; }
+					else o [0] = o [1] = o [2] = p [0];
+				}
+		return true;
+	}
 	if (img.fail () || img.w () < 256 || img.h () < 64 || !img.data () || !img.data () [0]) return false;
 	const unsigned char *d = (const unsigned char *) img.data () [0];
 	int depth = img.d (), ld = img.ld () ? img.ld () : img.w () * depth;
@@ -158,6 +176,11 @@ void RoomSet::render (int room, unsigned char *rgb, unsigned char *attrs) const 
 		for (int c = 0; c < 32; c ++) {
 			int a = s.attr [r][c], t = s.tile [r][c];
 			if (attrs) attrs [r * 32 + c] = (unsigned char) a;
+			if (cpc) {
+				for (int y = 0; y < 8; y ++)
+					memcpy (rgb + ((r * 8 + y) * 256 + c * 8) * 3, &crgb [((t * 8 + y) * 8) * 3], 24);
+				continue;
+			}
 			int br = (a & 64) ? 8 : 0;
 			unsigned char ir, ig, ib, pr, pg, pb;
 			zx_colour ((a & 7) | br, ir, ig, ib);
@@ -171,6 +194,14 @@ void RoomSet::render (int room, unsigned char *rgb, unsigned char *attrs) const 
 				}
 			}
 		}
+}
+
+void RoomSet::tile_px (int t, int x, int y, int a, unsigned char *o) const {
+	t &= 255; x &= 7; y &= 7;
+	if (cpc) { memcpy (o, &crgb [((t * 8 + y) * 8 + x) * 3], 3); return; }
+	int br = (a & 64) ? 8 : 0;
+	bool ink = tile_row (t, y) & (128 >> x);
+	zx_colour (ink ? ((a & 7) | br) : (((a >> 3) & 7) | br), o [0], o [1], o [2]);
 }
 
 /* ====================================================================== */
@@ -220,7 +251,29 @@ void RoomDesign::set_objects (const std::vector<RoomObj> &o) {
 /* ====================================================================== */
 
 bool SpriteSheet::load (const std::string &png) {
-	rows.clear (); paper_rows.clear (); frames = 0;
+	rows.clear (); paper_rows.clear (); crgba.clear (); frames = 0; cpc = false;
+	{
+		Fl_PNG_Image img (png.c_str ());
+		if (!img.fail () && img.w () == 128 && img.h () >= 16 && img.data () && img.data () [0]) {
+			/* CPC: 8x16 frames, 16 a row; transparent pixels see-through */
+			const unsigned char *d = (const unsigned char *) img.data () [0];
+			int depth = img.d (), ld = img.ld () ? img.ld () : img.w () * depth;
+			cpc = true;
+			frames = (img.h () / 16) * 16;
+			crgba.assign ((size_t) frames * 16 * 16 * 4, 0);
+			for (int f = 0; f < frames; f ++)
+				for (int y = 0; y < 16; y ++)
+					for (int x = 0; x < 16; x ++) {
+						const unsigned char *p = d + ((f / 16) * 16 + y) * ld + ((f % 16) * 8 + x / 2) * depth;
+						unsigned char *o = &crgba [((f * 16 + y) * 16 + x) * 4];
+						bool op = depth == 4 ? p [3] >= 128 : depth == 2 ? p [1] >= 128 : true;
+						if (depth >= 3) { o [0] = p [0]; o [1] = p [1]; o [2] = p [2]; }
+						else o [0] = o [1] = o [2] = p [0];
+						o [3] = op ? 255 : 0;
+					}
+			return true;
+		}
+	}
 	Sheet sh;
 	if (!sh.load (png, true) || sh.w < 256) return false;
 	frames = sh.frames ();

@@ -29,6 +29,7 @@ extern "C" {
 #define RATE 44100
 
 static double period_hz (int p, int kind) { return CPU / (2.0 * (21.0 * p + (kind == 1 ? 255 : 215))); }
+static double cpc_hz (int p) { return 62500.0 / std::max (1, p); }
 
 static std::vector<std::string> words (const std::string &l) {
 	std::vector<std::string> w;
@@ -59,18 +60,31 @@ public:
 		if (!total) return;
 		double fw = std::min (12.0, (w () - 8) / (double) total);
 		int X = x () + 4;
-		/* high pitch up: period 1 at the top, 245 at the bottom */
-		auto py = [&] (int p) { return y () + 4 + (int) ((h () - 8) * (p - 1) / 244.0); };
+		/* high pitch up: period 1 at the top, 245 at the bottom (CPC: a
+		   log scale, 30 to 4095; noise 1-31 up the same way) */
+		bool cpc = ed->cpc;
+		auto py = [&] (int p) {
+			if (cpc) {
+				double v = (std::log (std::clamp (p, 30, 4095)) - std::log (30.0)) / (std::log (4095.0) - std::log (30.0));
+				return y () + 4 + (int) ((h () - 8) * v);
+			}
+			return y () + 4 + (int) ((h () - 8) * (p - 1) / 244.0);
+		};
 		for (auto &s : f.steps) {
-			int p = s.period;
+			int p = s.period, v = s.vol;
 			for (int k = 0; k < s.frames; k ++) {
 				int x0 = X + (int) (k * fw);
-				if (s.kind == 2) { fl_color (T.out_dim); fl_xyline (x0, y () + h () - 6, x0 + (int) fw); }
+				if (s.kind == 2 || (cpc && v <= 0)) { fl_color (T.out_dim); fl_xyline (x0, y () + h () - 6, x0 + (int) fw); }
 				else {
 					fl_color (s.kind == 1 ? T.syn_string : T.syn_keyword);
-					fl_rectf (x0, py (p), std::max (1, (int) fw - 1), 3);
+					int yy = cpc && s.kind == 1 ? y () + 4 + (int) ((h () - 8) * (p - 1) / 30.0) : py (p);
+					fl_rectf (x0, yy, std::max (1, (int) fw - 1), cpc ? 1 + v / 3 : 3);
 				}
-				if (k + 1 < s.frames) { p += s.slide; p = std::clamp (p, 1, 245); }
+				if (k + 1 < s.frames) {
+					p += s.slide;
+					p = cpc ? std::clamp (p, 1, s.kind == 1 ? 31 : 4095) : std::clamp (p, 1, 245);
+					v = std::clamp (v + s.vslide, 0, 15);
+				}
 			}
 			X += (int) (s.frames * fw);
 			fl_color (T.canvas_grid);
@@ -93,6 +107,7 @@ SfxEditor::SfxEditor (int x, int y, int w, int h, const std::string &dir) : Edit
 	path = join (dir, "sound/sfx.txt");
 	req_path = join (dir, "engine/sound/required.txt");
 	if (!file_exists (req_path)) req_path = join (totete_dir (), "engine/sound/required.txt");
+	cpc = project_is_cpc (dir);
 	int lw = 220;
 	list = new Fl_Hold_Browser (x + 6, y + 6, lw, h - 76);
 	list->textfont (FL_COURIER);
@@ -168,8 +183,19 @@ void SfxEditor::parse () {
 			SfxStepE s;
 			s.kind = w [0] == "tone" ? 0 : w [0] == "noise" ? 1 : 2;
 			s.frames = w.size () > 1 ? std::clamp (atoi (w [1].c_str ()), 1, 255) : 1;
-			if (s.kind != 2 && w.size () > 2) s.period = std::max (1, sfx_pitch (w [2].c_str ()));
-			if (s.kind != 2 && w.size () > 3) s.slide = std::clamp (atoi (w [3].c_str ()), -128, 127);
+			if (cpc) {
+				if (s.kind == 1 && w.size () > 2) s.period = std::clamp (atoi (w [2].c_str ()), 1, 31);
+				else if (s.kind == 0 && w.size () > 2) s.period = std::max (1, cpc_pitch (w [2].c_str ()));
+				for (size_t j = 3; j < w.size (); j ++) {
+					const std::string &t = w [j];
+					if (t.size () > 1 && (t [0] == 'v' || t [0] == 'V') && (t [1] == 's' || t [1] == 'S')) s.vslide = std::clamp (atoi (t.c_str () + 2), -15, 15);
+					else if (!t.empty () && (t [0] == 'v' || t [0] == 'V')) s.vol = std::clamp (atoi (t.c_str () + 1), 0, 15);
+					else s.slide = std::clamp (atoi (t.c_str ()), -128, 127);
+				}
+			} else {
+				if (s.kind != 2 && w.size () > 2) s.period = std::max (1, sfx_pitch (w [2].c_str ()));
+				if (s.kind != 2 && w.size () > 3) s.slide = std::clamp (atoi (w [3].c_str ()), -128, 127);
+			}
 			c->steps.push_back (s);
 			continue;
 		}
@@ -199,8 +225,10 @@ bool SfxEditor::save () {
 		for (auto &s : f.steps) {
 			if (s.kind == 2) t += "\trest " + std::to_string (s.frames) + "\n";
 			else {
-				t += std::string ("\t") + (s.kind == 1 ? "noise " : "tone ") + std::to_string (s.frames) + " p" + std::to_string (s.period);
+				t += std::string ("\t") + (s.kind == 1 ? "noise " : "tone ") + std::to_string (s.frames) + (cpc && s.kind == 1 ? " " : " p") + std::to_string (s.period);
 				if (s.slide) t += " " + std::to_string (s.slide);
+				if (cpc && s.vol != 15) t += " v" + std::to_string (s.vol);
+				if (cpc && s.vslide) t += " vs" + std::to_string (s.vslide);
 				t += "\n";
 			}
 		}
@@ -257,8 +285,10 @@ void SfxEditor::build_rows () {
 	steps->begin ();
 	int X = steps->x () + 4, Y = steps->y () + 4;
 	static const struct { int x, w; const char *key; } cols [] = {
-		{ 0, 90, "sfx.col_kind" }, { 96, 64, "sfx.col_frames" }, { 166, 70, "sfx.col_period" }, { 240, 80, "sfx.col_pitch" }, { 324, 64, "sfx.col_slide" } };
+		{ 0, 90, "sfx.col_kind" }, { 96, 64, "sfx.col_frames" }, { 166, 70, "sfx.col_period" }, { 240, 80, "sfx.col_pitch" }, { 324, 64, "sfx.col_slide" },
+		{ 392, 56, "sfx.col_vol" }, { 452, 60, "sfx.col_vslide" } };
 	for (auto &c : cols) {
+		if (!cpc && c.x >= 392) continue;
 		Fl_Box *b = new Fl_Box (X + c.x, Y, c.w, 18, tr (c.key));
 		b->align (FL_ALIGN_LEFT | FL_ALIGN_INSIDE);
 		b->labelsize (12);
@@ -271,14 +301,22 @@ void SfxEditor::build_rows () {
 		k->add (tr ("sfx.tone")); k->add (tr ("sfx.noise")); k->add (tr ("sfx.rest"));
 		k->value (s.kind);
 		Fl_Spinner *fr = new Fl_Spinner (X + 96, Y, 64, 24); fr->range (1, 255); fr->value (s.frames);
-		Fl_Spinner *pe = new Fl_Spinner (X + 166, Y, 70, 24); pe->range (1, 245); pe->value (s.period);
+		Fl_Spinner *pe = new Fl_Spinner (X + 166, Y, 70, 24);
+		pe->range (1, cpc ? (s.kind == 1 ? 31 : 4095) : 245); pe->value (s.period);
 		Fl_Box *hz = new Fl_Box (X + 240, Y, 80, 24);
 		hz->align (FL_ALIGN_LEFT | FL_ALIGN_INSIDE); hz->labelsize (12);
 		Fl_Spinner *sl = new Fl_Spinner (X + 324, Y, 64, 24); sl->range (-128, 127); sl->value (s.slide);
-		Fl_Button *d = new Fl_Button (X + 396, Y, 26, 24, "@1+");
-		Fl_Button *u = new Fl_Button (X + 424, Y, 26, 24, "@8->");
-		Fl_Button *dn = new Fl_Button (X + 452, Y, 26, 24, "@2->");
+		int bx = cpc ? 520 : 396;
+		Fl_Spinner *vo = 0, *vs = 0;
+		if (cpc) {
+			vo = new Fl_Spinner (X + 392, Y, 56, 24); vo->range (0, 15); vo->value (s.vol);
+			vs = new Fl_Spinner (X + 452, Y, 60, 24); vs->range (-15, 15); vs->value (s.vslide);
+		}
+		Fl_Button *d = new Fl_Button (X + bx, Y, 26, 24, "@1+");
+		Fl_Button *u = new Fl_Button (X + bx + 28, Y, 26, 24, "@8->");
+		Fl_Button *dn = new Fl_Button (X + bx + 56, Y, 26, 24, "@2->");
 		r = { k, fr, pe, hz, sl, d, u, dn };
+		if (cpc) { r.push_back (vo); r.push_back (vs); vo->user_data ((void *) (intptr_t) i); vs->user_data ((void *) (intptr_t) i); }
 		for (int j = 0; j < 8; j ++) {
 			if (j == 3) continue;
 			r [j]->user_data ((void *) (intptr_t) i);
@@ -288,14 +326,15 @@ void SfxEditor::build_rows () {
 			e->step_changed ((int) (intptr_t) w->user_data ());
 		};
 		for (Fl_Widget *w : { (Fl_Widget *) k, (Fl_Widget *) fr, (Fl_Widget *) pe, (Fl_Widget *) sl }) w->callback (ch);
+		if (cpc) { vo->callback (ch); vs->callback (ch); if (s.kind == 2) { vo->deactivate (); vs->deactivate (); } }
 		d->callback ([] (Fl_Widget *w, void *) { owner (w)->step_op ((int) (intptr_t) w->user_data (), 0); });
 		u->callback ([] (Fl_Widget *w, void *) { owner (w)->step_op ((int) (intptr_t) w->user_data (), 1); });
 		dn->callback ([] (Fl_Widget *w, void *) { owner (w)->step_op ((int) (intptr_t) w->user_data (), 2); });
 		/* user_data is the row: the callbacks find the editor through the parents */
 		if (s.kind == 2) { pe->deactivate (); sl->deactivate (); }
 		char b [32];
-		snprintf (b, sizeof b, "%.0f Hz", period_hz (s.period, s.kind));
-		hz->copy_label (s.kind == 2 ? "" : b);
+		snprintf (b, sizeof b, "%.0f Hz", cpc ? cpc_hz (s.period) : period_hz (s.period, s.kind));
+		hz->copy_label (s.kind == 2 || (cpc && s.kind == 1) ? "" : b);
 		rows.push_back (r);
 		Y += 28;
 	}
@@ -311,9 +350,16 @@ void SfxEditor::step_changed (int i) {
 	s.frames = (int) ((Fl_Spinner *) r [1])->value ();
 	s.period = (int) ((Fl_Spinner *) r [2])->value ();
 	s.slide = (int) ((Fl_Spinner *) r [4])->value ();
+	if (cpc && r.size () > 9) {
+		s.vol = (int) ((Fl_Spinner *) r [8])->value ();
+		s.vslide = (int) ((Fl_Spinner *) r [9])->value ();
+		((Fl_Spinner *) r [2])->range (1, s.kind == 1 ? 31 : 4095);
+		if (s.kind == 1 && s.period > 31) { s.period = 8; ((Fl_Spinner *) r [2])->value (8); }
+		if (s.kind == 2) { r [8]->deactivate (); r [9]->deactivate (); } else { r [8]->activate (); r [9]->activate (); }
+	}
 	char b [32];
-	snprintf (b, sizeof b, "%.0f Hz", period_hz (s.period, s.kind));
-	r [3]->copy_label (s.kind == 2 ? "" : b);
+	snprintf (b, sizeof b, "%.0f Hz", cpc ? cpc_hz (s.period) : period_hz (s.period, s.kind));
+	r [3]->copy_label (s.kind == 2 || (cpc && s.kind == 1) ? "" : b);
 	if (s.kind == 2) { r [2]->deactivate (); r [4]->deactivate (); } else { r [2]->activate (); r [4]->activate (); }
 	changed ();
 }
@@ -343,7 +389,7 @@ void SfxEditor::add_effect (bool copy) {
 	if (!n || !*n) return;
 	SfxE f;
 	if (copy && cur >= 0) f = fx [cur];
-	else f.steps.push_back (SfxStepE ());
+	else { SfxStepE st; if (cpc) st.period = 200; f.steps.push_back (st); }
 	f.name = n;
 	for (char &c : f.name) c = isalnum ((unsigned char) c) ? (char) toupper ((unsigned char) c) : '_';
 	for (auto &x : fx) if (x.name == f.name) { fl_alert ("%s", trf ("sfx.taken", f.name).c_str ()); return; }
@@ -407,8 +453,23 @@ void SfxEditor::play () {
 		SfxStep &o = s.step [s.nsteps ++];
 		o.frames = st.frames; o.period = st.kind == 2 ? 1 : st.period; o.slide = st.slide;
 		o.flags = st.kind == 1 ? 1 : st.kind == 2 ? 2 : 0;
+		o.vol = st.vol; o.vslide = st.vslide;
 	}
 	if (!s.nsteps) return;
+	if (cpc) {                              /* the CPC's sound chip */
+		unsigned char *pc;
+		int n = sfx_render_ay (&s, RATE, &pc);
+		std::vector<int16_t> pcm (n);
+		for (int i = 0; i < n; i ++) pcm [i] = (int16_t) ((pc [i] - 128) * 256);
+		free (pc);
+		char msg [200];
+		if (audio_start (pcm.data (), pcm.size (), RATE, msg, sizeof msg)) {
+			static std::string m;
+			m = msg;
+			l_info->label (m.c_str ());
+		}
+		return;
+	}
 	unsigned char *lv;
 	/* the game's minimum slice, from config.h */
 	int slice = 0;
@@ -441,9 +502,10 @@ void SfxEditor::relabel () {
 	s_prio->label (tr ("sfx.prio"));
 	s_idle->label (tr ("sfx.idle"));
 	s_idle->tooltip (tr ("sfx.idle_tip"));
+	if (cpc) s_idle->hide ();
 	l_head->label (tr ("sfx.steps"));
 	static std::string info;
-	info = trf ("sfx.info", audio_backend ());
+	info = trf (cpc ? "sfx.info_cpc" : "sfx.info", audio_backend ());
 	l_info->label (info.c_str ());
 	if (cur >= 0) build_rows ();
 	redraw ();

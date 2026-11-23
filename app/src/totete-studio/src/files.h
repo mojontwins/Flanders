@@ -19,3 +19,4 @@ void open_with_system (const std::string &path);        // the OS's program for 
 void set_env (const char *name, const std::string &value);
 std::string get_env (const char *name);
 std::string totete_dir ();                              // engine/ and examples/ live here
+bool project_is_cpc (const std::string &dir);           // config.h says TARGET_CPC

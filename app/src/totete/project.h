@@ -72,6 +72,7 @@ typedef struct {
 
 typedef struct {
 	int frames, period, slide, flags;   /* flags: 1 noise, 2 rest */
+	int vol, vslide;                    /* CPC: volume 0-15, added each frame */
 } SfxStep;
 
 typedef struct {
@@ -95,6 +96,9 @@ typedef struct {
 	char dir [1024], gfx [1024], build [1024], engine [1024];
 	Config cfg;
 	int max_enemies, player_mode;
+	int cpc;                            /* config.h TARGET_CPC: an Amstrad CPC game */
+	unsigned char pal [16];             /* CPC: the pens' firmware colours */
+	unsigned char pat [256][16];        /* CPC: the tiles, 2 bytes x 8 lines */
 
 	unsigned char cells [256][8];
 	int tile_used [256];
@@ -125,7 +129,11 @@ typedef struct {
 	Sfx sfx [MAX_SFX];
 	int nsfx;
 	char sfx_file [1100];
-	Buf song;                           /* Beeptune song bytes (none: n 0) */
+	Buf song;                           /* Beeptune song bytes (none: n 0);
+	                                       CPC: the title .mus, ZX0 packed */
+	Buf song_empty, song_ins;           /* CPC: the silent song (packed), the
+	                                       instruments (z80asm) */
+	int mus_max;                        /* CPC: the biggest .mus, unpacked */
 
 	/* engine/config.def (configdef.c) */
 	CfgOpt opt [MAX_OPTS];
@@ -154,6 +162,29 @@ int sfx_pitch (const char *s);
 void sfx_write (Project *p, FILE *f, int asm_part);
 int sfx_render (const Sfx *s, int idle, int slice, int faps, int rate, unsigned char **out);
 int wav_write8 (const char *path, const unsigned char *levels, int n, int rate);
+int sfx_render_ay (const Sfx *s, int rate, unsigned char **out);
+int wav_write_pcm8 (const char *path, const unsigned char *pcm, int n, int rate);
+
+/* cpc.c */
+extern const unsigned char cpc_rgb [27][3];
+extern const unsigned char cpc_default_pal [16];
+void cpc_palette_read (Project *p);
+void cpc_tiles_read (Project *p);
+void cpc_sprites_conv (Project *p, int (*fig_index) (Project *, const char *));
+int cpc_pitch (const char *s);
+int cpc_sfx_frames (const Sfx *s, unsigned char *o, int max);
+void cpc_sfx_write (Project *p, FILE *f);
+void cpc_songs (Project *p);
+int cpc_key (int c);
+void cpc_sna_write (const char *path, const unsigned char *bin, int n, int addr, int pc);
+void cpc_cdt_write (const char *path, const char *name, const unsigned char *bin, int n, int addr, int run);
+int cpc_hw_ink (int fw);
+int cpc_has_dead (void);
+int cpc_nframes (void);
+void cpc_frames_write (FILE *f);
+
+/* wyz.c */
+void wyz_convert (const char *path, Buf *mus, Buf *ins);
 
 /* configdef.c */
 void cfgdef_read (Project *p);

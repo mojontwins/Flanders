@@ -30,6 +30,7 @@ struct Item {
 
 struct ProjectTree {
 	std::string dir, name;
+	bool cpc = false;                   // an Amstrad CPC game
 	std::vector<std::unique_ptr<Item>> items;
 	/* the tree, as paths for Fl_Tree: "Map/Rooms/03 cave" -> item */
 	std::vector<std::pair<std::string, Item *>> entries;

@@ -15,3 +15,5 @@ std::string trf (const char *key, const std::string &a, const std::string &b = "
 void i18n_load (const std::string &code);
 const std::string &i18n_code ();
 std::vector<std::pair<std::string, std::string>> i18n_languages ();  // code, its name
+
+void brand (std::string &s);          // TOTETE -> Flanders in the flanders build

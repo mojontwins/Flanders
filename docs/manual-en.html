@@ -6,7 +6,7 @@
 <h1>TOTETE Studio</h1>
 
 <p><b>T</b>ime, <b>O</b>bjects, <b>T</b>riggers, <b>E</b>nemies, <b>T</b>raps, <b>E</b>xit:
-flip-screen platform games for the ZX Spectrum 48K. A game is a folder of plain
+flip-screen platform games for the ZX Spectrum 48K and the Amstrad CPC. A game is a folder of plain
 files; TOTETE Studio edits them and builds the tape.</p>
 
 <ul>
@@ -22,6 +22,8 @@ files; TOTETE Studio edits them and builds the tape.</p>
 <li><a href="#music">Title music</a></li>
 <li><a href="#pixels">Tiles and sprites (the pixel editor)</a></li>
 <li><a href="#code">Your own code</a></li>
+<li><a href="#api">Programmer's guide</a></li>
+<li><a href="#cpc">Amstrad CPC games</a></li>
 <li><a href="#settings">Settings</a></li>
 <li><a href="#keys">Keys</a></li>
 <li><a href="#cli">The command line</a></li>
@@ -38,6 +40,8 @@ files; TOTETE Studio edits them and builds the tape.</p>
 there is: the place to start.</li>
 <li><b>demo</b>: three rooms, a backdrop, most behaviours, a script with a
 flag, title music. A tour of what the engine does.</li>
+<li><b>starter-cpc</b>: the starter for the Amstrad CPC (choose the CPC as the
+machine; see <a href="#cpc">Amstrad CPC games</a>).</li>
 </ul>
 <p>The new game gets its own copy of the engine (<tt>engine/</tt>), so you can
 change the engine for that game alone. Then press <b>Build and run</b> (F5): the
@@ -192,40 +196,203 @@ to show its parameters.</p>
 <a name="script"></a>
 <h2>The script</h2>
 
-<p><tt>gfx/script.txt</tt> says what happens. The editor colours it, completes
-words (Ctrl+Space), goes to definitions (F12); Ctrl+F finds, Ctrl+H replaces,
-and the right button menu finds a word across the project.</p>
+<p><tt>gfx/script.txt</tt> says what happens in the game: doors that open, things
+to take, messages, traps, how it is won. It is compiled into a small bytecode
+that the engine runs at fixed moments; only the conditions and actions the
+script uses go into the game. The editor colours it, completes words
+(Ctrl+Space) and goes to definitions (F12); Ctrl+F finds, Ctrl+H replaces, and
+the right button menu finds a word across the project. A mistake stops the
+build with its line: click it in the output.</p>
 
-<p><b>Sections</b>, each ended by <tt>END</tt>: <tt>ENTERING GAME</tt>,
-<tt>ENTERING ANY</tt>, <tt>ENTERING SCREEN room</tt>, <tt>PRESS FIRE AT ANY</tt>,
-<tt>PRESS FIRE AT room</tt>, <tt>PLAYER HIT</tt>, <tt>ON EVERY FRAME</tt>,
-<tt>SUB name</tt>. A room is its number or its name. Inside, clauses:</p>
+<h3>The shape of a script</h3>
 <pre>
-IF condition        (one per line, all must hold)
-THEN
-    action          (one per line)
+# a comment (also // a comment)
+ALIAS %KEY = 0              # flag 0 is called %KEY
+
+ENTERING SCREEN cellar      # a section: when it runs
+    IF %KEY = 0             # a clause: its conditions...
+    THEN
+        DRAW char 12 9 33 6 # ...and its actions
+    END
+    IF %KEY = 1             # another clause: each one is checked in turn
+    THEN
+        DRAW rect 20 14 0 7 20 16
+    END
 END
 </pre>
-<p><b>Values</b>: numbers 0-254; <tt>$4</tt> flag 4; <tt>$$4</tt> the flag flag 4
-says; <tt>%NAME</tt> a flag named by <tt>ALIAS %NAME = n</tt> (<tt>&amp;%NAME</tt>
-its number); the engine's <tt>NPANT</tt> (room), <tt>PX PY</tt> (player),
-<tt>LIFE</tt>, <tt>EN_T EN_X EN_Y</tt> (the baddie that hit), <tt>HDR1</tt>.</p>
+<p>A section holds clauses; every clause whose conditions all hold does its
+actions, in order, top to bottom (not only the first one). One condition per
+<tt>IF</tt> line, one action per line, <tt>THEN</tt> and <tt>END</tt> on their own lines.
+Upper or lower case doesn't matter; commas and parentheses are optional
+separators. Each section can appear once.</p>
 
-<p><b>Conditions</b>: <tt>A = B</tt>, <tt>&lt;</tt>, <tt>&gt;</tt>, <tt>&lt;=</tt>,
-<tt>&gt;=</tt>, <tt>&lt;&gt;</tt>, <tt>TRUE</tt>, <tt>PLAYER IN_X (A, B)</tt>,
-<tt>PLAYER IN_Y (A, B)</tt>, <tt>PLAYER AT (X, Y)</tt> (the player covers that
-cell), <tt>PLAYER FALLING</tt>, <tt>PLAYER NOT_FALLING</tt>,
-<tt>PLAYER STILL</tt>.</p>
+<h3>Sections: when they run</h3>
+<table border="1" cellpadding="4">
+<tr><td><b>Section</b></td><td><b>Runs</b></td></tr>
+<tr><td><tt>ENTERING GAME</tt></td><td>once, when a game starts, before the first room (the flags are all 0 then). A <tt>WARP TO</tt> here chooses where the game starts.</td></tr>
+<tr><td><tt>ENTERING ANY</tt></td><td>each time a room is entered, after it is drawn, for every room</td></tr>
+<tr><td><tt>ENTERING SCREEN room</tt></td><td>the same, for that room only (after ENTERING ANY)</td></tr>
+<tr><td><tt>PRESS FIRE AT ANY</tt></td><td>when FIRE is pressed (once per press), in any room</td></tr>
+<tr><td><tt>PRESS FIRE AT room</tt></td><td>the same, in that room (after PRESS FIRE AT ANY)</td></tr>
+<tr><td><tt>PLAYER HIT</tt></td><td>when a baddie touches the player, before the damage (<tt>OVERRIDE HIT</tt> cancels it). Deadly cells don't run it.</td></tr>
+<tr><td><tt>ON EVERY FRAME</tt></td><td>every frame (25 a second), after the baddies move, before the player does. Keep it short: it costs time every frame.</td></tr>
+<tr><td><tt>SUB name</tt></td><td>only when a <tt>CALL name</tt> runs it: clauses shared by several sections</td></tr>
+</table>
+<p>A room is its name in map.txt or its number (the order in map.txt, from 0).
+After losing a life the room is drawn again and the ENTERING sections run
+again: draw what changed from the flags (if the key was taken, draw the empty
+spot), and the room looks right after dying too.</p>
 
-<p><b>Actions</b>: <tt>P = V</tt>, <tt>P += V</tt>, <tt>P -= V</tt>;
-<tt>DRAW char|rect|pattern|zigzag ...</tt> (a rooms.txt object: open doors,
-take things); <tt>TEXT X, Y[, ATTR], "TEXT"</tt> (<tt>|</tt> a new line);
-<tt>WARP TO room, X, Y</tt>; <tt>SOUND NAME</tt>; <tt>SHOW</tt>;
-<tt>PAUSE n</tt>; <tt>WIN GAME</tt>; <tt>GAME OVER</tt>; <tt>BREAK</tt>;
-<tt>OVERRIDE HIT</tt> (in PLAYER HIT: no damage this time); <tt>CALL name</tt>.</p>
+<h3>Values</h3>
+<table border="1" cellpadding="4">
+<tr><td><tt>0</tt> ... <tt>254</tt></td><td>a number</td></tr>
+<tr><td><tt>$4</tt></td><td>flag 4. There are 32 flags, 0-31, each a number 0-255, all 0 when a game starts</td></tr>
+<tr><td><tt>$$4</tt></td><td>the flag whose number is in flag 4</td></tr>
+<tr><td><tt>%KEY</tt></td><td>the flag named by <tt>ALIAS %KEY = n</tt> (write the ALIAS before using it)</td></tr>
+<tr><td><tt>&amp;%KEY</tt></td><td>the alias's number itself (n), for <tt>$$</tt> tricks</td></tr>
+<tr><td><tt>NPANT</tt></td><td>the room the player is in (its number)</td></tr>
+<tr><td><tt>PX</tt>, <tt>PY</tt></td><td>the player's top-left corner in pixels (PX 0-240, PY 0-160); the player is 16x16, a character is 8</td></tr>
+<tr><td><tt>LIFE</tt></td><td>lives (or energy, by the configuration). Writing it updates the HUD</td></tr>
+<tr><td><tt>EN_T</tt>, <tt>EN_X</tt>, <tt>EN_Y</tt></td><td>the baddie that touched the player last: its behaviour's number (list.txt: linear 1, chaser 2, random 3, drop 4, ghost 5, bouncer 6, hopper 7, platform 8, faller 9, toggle 10) and where it was</td></tr>
+<tr><td><tt>HDR1</tt></td><td>the room's HDR1 number (set in the room editor): a way to mark kinds of rooms</td></tr>
+</table>
 
-<p>Remember: a drawn tile with BRIGHT is solid. A star the player must walk
-onto is drawn without it (the starter draws <tt>char 28 15 10 6</tt>).</p>
+<h3>Conditions</h3>
+<table border="1" cellpadding="4">
+<tr><td><tt>A = B</tt>, <tt>A &lt;&gt; B</tt> (or <tt>!=</tt>)</td><td>equal, different</td></tr>
+<tr><td><tt>A &lt; B</tt>, <tt>A &gt; B</tt>, <tt>A &lt;= B</tt>, <tt>A &gt;= B</tt></td><td>comparisons (numbers 0-255, no negatives)</td></tr>
+<tr><td><tt>TRUE</tt></td><td>always (a clause needs at least one IF)</td></tr>
+<tr><td><tt>PLAYER IN_X (A, B)</tt></td><td>A &lt;= PX &lt;= B (pixels)</td></tr>
+<tr><td><tt>PLAYER IN_Y (A, B)</tt></td><td>A &lt;= PY &lt;= B (pixels)</td></tr>
+<tr><td><tt>PLAYER AT (X, Y)</tt></td><td>the player's 16x16 box covers character cell (X, Y): X 0-31, Y 0-21</td></tr>
+<tr><td><tt>PLAYER FALLING</tt>, <tt>PLAYER NOT_FALLING</tt></td><td>in the air (falling) or not</td></tr>
+<tr><td><tt>PLAYER STILL</tt></td><td>no movement key pressed</td></tr>
+</table>
+
+<h3>Actions</h3>
+<table border="1" cellpadding="4">
+<tr><td><tt>P = V</tt>, <tt>P += V</tt>, <tt>P -= V</tt></td><td>set, add, subtract (P: a flag, or an engine value: <tt>LIFE += 1</tt> gives a life). Numbers wrap at 256</td></tr>
+<tr><td><tt>DRAW char X Y TILE ATTR</tt></td><td>one tile at cell (X, Y). The colour says what the cell becomes: BRIGHT (+64) solid, FLASH (+128) deadly, both a platform, neither: background</td></tr>
+<tr><td><tt>DRAW rect X Y TILE ATTR X2 Y2</tt></td><td>a rectangle of one tile</td></tr>
+<tr><td><tt>DRAW pattern X Y TILE ATTR X2 Y2 W H</tt></td><td>a rectangle of a W x H pattern</td></tr>
+<tr><td><tt>DRAW zigzag X Y TILE ATTR X2 Y2</tt></td><td>TILE and TILE+1 in a checkerboard</td></tr>
+<tr><td><tt>TEXT X, Y, "TEXT"</tt><br><tt>TEXT X, Y, ATTR, "TEXT"</tt></td><td>a text at column X (0-31), row Y (0-23: 22-23 are the HUD rows), in ATTR (else TEXT_ATTR of the configuration). Capitals, digits and signs (characters 32-95); <tt>|</tt> goes on in the next row</td></tr>
+<tr><td><tt>SOUND NAME</tt></td><td>a sound effect (its name in sound/sfx.txt, or its number)</td></tr>
+<tr><td><tt>WARP TO room, X, Y</tt></td><td>to that room, the player at (X, Y) pixels, at the end of the frame</td></tr>
+<tr><td><tt>SHOW</tt></td><td>puts on the screen now what was drawn (before a PAUSE)</td></tr>
+<tr><td><tt>PAUSE n</tt></td><td>waits n 50ths of a second (the sound goes on)</td></tr>
+<tr><td><tt>WIN GAME</tt>, <tt>GAME OVER</tt></td><td>the game ends at the end of the frame: ending_won () or ending_over ()</td></tr>
+<tr><td><tt>BREAK</tt></td><td>stops the section here (from inside a SUB too)</td></tr>
+<tr><td><tt>OVERRIDE HIT</tt></td><td>in PLAYER HIT: this touch does no harm</td></tr>
+<tr><td><tt>CALL name</tt></td><td>runs SUB name, then goes on</td></tr>
+</table>
+
+<h3>Recipes</h3>
+<p><b>A door and its key.</b> The key is in room <tt>hall</tt>, the door (solid
+bricks, BRIGHT) in room <tt>tower</tt>:</p>
+<pre>
+ALIAS %KEY = 0
+
+ENTERING SCREEN hall
+    IF %KEY = 0
+    THEN
+        DRAW char 20 14 33 6        # the key, not BRIGHT: it can be walked on
+    END
+END
+
+PRESS FIRE AT hall
+    IF PLAYER AT (20, 14)
+    IF %KEY = 0
+    THEN
+        %KEY = 1
+        DRAW char 20 14 0 7         # gone
+        SOUND STAR
+        TEXT 1, 23, "A KEY!"
+    END
+END
+
+ENTERING SCREEN tower
+    IF %KEY = 1
+    THEN
+        DRAW rect 30 12 0 7 30 15   # the door, cleared: no longer solid
+    END
+END
+</pre>
+
+<p><b>Collect five things, then win.</b> Each thing has its own flag so it stays
+taken; flag 9 counts:</p>
+<pre>
+ALIAS %GOT = 9
+
+PRESS FIRE AT ANY
+    IF PLAYER AT (16, 10)
+    IF NPANT = 3
+    IF $3 = 0
+    THEN
+        $3 = 1
+        %GOT += 1
+        DRAW char 16 10 0 7
+        SOUND STAR
+    END
+    IF %GOT = 5
+    THEN
+        WIN GAME
+    END
+END
+</pre>
+
+<p><b>A trap: falling into the pit room's bottom row teleports.</b></p>
+<pre>
+ON EVERY FRAME
+    IF NPANT = 6
+    IF PY &gt;= 150
+    THEN
+        WARP TO start, 16, 112
+    END
+END
+</pre>
+
+<p><b>Harmless baddies after a pill.</b> PLAYER HIT runs before the damage:</p>
+<pre>
+PLAYER HIT
+    IF %PILL = 1
+    THEN
+        OVERRIDE HIT
+        SOUND TICK
+    END
+END
+</pre>
+
+<p><b>A shared piece.</b> <tt>SUB</tt> plus <tt>CALL</tt>, and <tt>BREAK</tt> to stop early:</p>
+<pre>
+SUB message
+    IF %SEEN = 1
+    THEN
+        BREAK
+    END
+    IF TRUE
+    THEN
+        %SEEN = 1
+        TEXT 1, 23, "THE CASTLE AWAITS"
+        SHOW
+        PAUSE 50
+    END
+END
+
+ENTERING SCREEN gate
+    IF TRUE
+    THEN
+        CALL message
+    END
+END
+</pre>
+
+<p>Tips: a tile drawn with BRIGHT is solid, so things the player must walk onto
+are drawn without it. Texts stay until something draws over them: clear one
+with a TEXT of spaces. Flags only hold 0-255. More than 32 flags: <tt>#define MAX_FLAGS 64</tt>
+in config.h (a power of two; ALIAS still names 0-31, use <tt>$40</tt> for the
+rest). The script's limits:
+a clause up to 255 bytes, 128 aliases, 64 SUBs.</p>
 
 <hr>
 <a name="sfx"></a>
@@ -305,22 +472,308 @@ choose another tile or frame. Saving updates the open rooms and the map.</p>
 <a name="code"></a>
 <h2>Your own code</h2>
 
+<p>Four files of the game are yours, plain C included into the engine:</p>
 <ul>
 <li><tt>title.h</tt>: <tt>title ()</tt>, the title screen, until a key is pressed
 (it plays the song with <tt>bt_loop (title_song)</tt> if there is one).</li>
 <li><tt>ending.h</tt>: <tt>ending_won ()</tt> after WIN GAME,
 <tt>ending_over ()</tt> when the lives or the energy run out.</li>
 <li><tt>hud.h</tt>: rows 22-23. <tt>hud_draw ()</tt> when a game starts,
-<tt>hud_life ()</tt> when life changes.</li>
+<tt>hud_life ()</tt> each time life changes.</li>
 <li><tt>user.h</tt>: <tt>user_frame ()</tt> runs every frame.</li>
 </ul>
-<p>Printing: set <tt>t_row</tt>, <tt>t_col</tt>, <tt>t_attr</tt>, then
-<tt>sp_s = "TEXT"; print_str ();</tt> (or <tt>type_text ()</tt>, letter by letter);
-numbers: <tt>t_num = n; print_num2 ();</tt>. <tt>cls_all ()</tt>,
-<tt>cls_area ()</tt>, <tt>wait_key ()</tt>, <tt>wf_n = 50; wait_frames ();</tt>.
-Variables: <tt>px py</tt> (player), <tt>room</tt>, <tt>life</tt>.
-The code is z88dk's sccz80 C; the engine is in the game's <tt>engine/</tt>
-folder, yours to change.</p>
+<p>For more, the whole engine is in the game's <tt>engine/</tt> folder (each game
+has its own copy): the <a href="#api">programmer's guide</a> below describes
+it.</p>
+
+<hr>
+<a name="api"></a>
+<h2>Programmer's guide</h2>
+
+<p>This is for changing the engine or adding features from your own code. The
+engine is <tt>engine/engine.c</tt> and the files it includes; it is built
+with z88dk's <b>sccz80</b> C compiler and <b>splib2</b> (tile mode, masked
+coloured sprites).</p>
+
+<h3>How a game is built</h3>
+<ol>
+<li>The converter reads the game folder and writes <tt>build/assets.h</tt>
+(tiles, sprites, rooms, map, script bytecode, sound tables, and
+<tt>#define</tt>s saying what is used), <tt>build/build_cfg.h</tt> (memory),
+<tt>build/behaviours.h</tt> and <tt>build/config_def.h</tt> (defaults of
+<tt>engine/config.def</tt>).</li>
+<li><tt>zcc</tt> compiles <tt>engine/engine.c</tt> as one unit, with the game folder
+and <tt>build/</tt> in the include path: <tt>config.h</tt>, then
+<tt>printer.h player.h enemies.h script.h</tt>, then <tt>hud.h user.h title.h
+ending.h</tt>, and <tt>sfx_player.h</tt> last (its timing loop must sit high, out of
+contended memory).</li>
+<li>The tape is <tt>build/game.tap</tt>: a BASIC loader, the screen
+(<tt>gfx/loading.scr</tt>) if there is one, the code at 24200.</li>
+</ol>
+<p>Only what the game uses is compiled. The switches, in <tt>build/assets.h</tt>:
+<tt>USE_C_xx</tt> / <tt>USE_A_xx</tt> (script conditions and actions, codes in
+<tt>app/src/totete/scc.c</tt>), <tt>USE_SCRIPT</tt>, <tt>HAS_S_GAME HAS_S_ANY
+HAS_S_SCREEN HAS_S_FIRE HAS_S_FIRE_N HAS_S_HIT HAS_S_FRAME</tt> (sections),
+<tt>USE_EN_NAME</tt> (behaviours), <tt>HAS_TITLE_SONG</tt>, <tt>HAS_DEAD_FRAME</tt>,
+<tt>SFX_NAME</tt> (each effect's number), <tt>ROOMS_PACKED</tt>.</p>
+
+<h3>Style and pitfalls</h3>
+<ul>
+<li><b>Globals, not locals or parameters.</b> sccz80 makes slow code for locals
+and parameters, so the engine passes everything in globals: <tt>t_row t_col
+t_attr t_tile</tt> to draw, <tt>s_n s_f s_x s_y</tt> for sprites, and so on.
+<tt>gi gj gk gw gp</tt> are scratch variables shared by everyone: don't expect
+them to survive a call into the engine.</li>
+<li><b>Hot code in assembly</b>, inside <tt>#asm ... #endasm</tt>. A C name
+<tt>x</tt> is <tt>_x</tt> there; local labels start with a dot
+(<tt>.my_loop</tt>) and must be unique in the whole program. No apostrophes in
+assembly comments (z80asm reads them as quotes).</li>
+<li><b>No early <tt>ret</tt> in a function that takes a <tt>char</tt> by
+<tt>__FASTCALL__</tt></b>: this sccz80 pushes the parameter on entry and pops it
+before the final <tt>ret</tt>, so a <tt>ret</tt> in the middle unbalances the stack
+and the Spectrum resets. Jump to a label at the end instead.</li>
+<li>The frame rate is 25 per second (two interrupts a frame). Never
+<tt>halt</tt>: use <tt>sfx_halt ()</tt> (or <tt>wait_frame ()</tt>), which keeps the
+sound effect playing while it waits.</li>
+<li>Memory: the build says how many bytes are left under the sprites' memory
+(<tt>AD_FREE</tt>); the stack grows down from there.</li>
+</ul>
+
+<h3>A frame</h3>
+<pre>
+play ():   life, room, player from config.h; script_init (); hud_draw ();
+           ENTERING GAME
+  room_enter ():  draw the room, set up its baddies, ENTERING ANY / SCREEN
+  every frame:
+    wait_frame ()          until the frame's time is over (sound plays)
+    read_keys ()           k_left k_right k_hi k_lo k_fire k_fire_new
+    enemies_move ()
+    ON EVERY FRAME
+    user_frame ()          your code
+    player_move ()         walking, jumping, falling; exit_dir, dead
+    player_touch (), enemies_hit ()  -> PLAYER HIT / damage ()
+    PRESS FIRE AT          if k_fire_new
+    enemies_draw (), player_draw (), sp_UpdateNow ()
+    then: won / over end the game; sc_warp warps; dead -> die ();
+          exit_dir -> the next room
+</pre>
+<p>So, to end the game from C: <tt>won = 1;</tt> or <tt>over = 1;</tt>. To kill the
+player: <tt>dead = 1;</tt> (or <tt>damage ();</tt>, which follows DAMAGE_MODE). To
+change room: <tt>sc_warp_n = room; sc_warp_x = x; sc_warp_y = y; sc_warp = 1;</tt>.</p>
+
+<h3>The game's state</h3>
+<table border="1" cellpadding="4">
+<tr><td><tt>room</tt></td><td>the map room (NPANT); <tt>room_n</tt> its drawing in rooms.txt; <tt>room_p</tt> its map entry; <tt>room_hdr1</tt>; <tt>room_fly</tt></td></tr>
+<tr><td><tt>ex_l ex_r ex_u ex_d</tt></td><td>the exits of this room (room numbers, 255 none): change them to open a way</td></tr>
+<tr><td><tt>px py</tt></td><td>the player's top-left corner, pixels (0-240, 0-160)</td></tr>
+<tr><td><tt>pstate</tt></td><td><tt>P_GROUND</tt>, <tt>P_RISE</tt> (jumping up), <tt>P_FALL</tt></td></tr>
+<tr><td><tt>pfacing</tt></td><td>0 right, <tt>PF_LEFT</tt> (6) left: the frame is pfacing + 0-5</td></tr>
+<tr><td><tt>life</tt></td><td>lives or energy; call <tt>hud_life ()</tt> after changing it</td></tr>
+<tr><td><tt>flicker</tt></td><td>frames of flickering left (no damage meanwhile)</td></tr>
+<tr><td><tt>frame_ct</tt></td><td>counts frames (wraps at 256)</td></tr>
+<tr><td><tt>dead won over</tt></td><td>set them to make it happen at the end of the frame</td></tr>
+<tr><td><tt>en_t en_x en_y</tt></td><td>the baddie that touched the player last</td></tr>
+<tr><td><tt>flags []</tt></td><td>the script's flags (<tt>MAX_FLAGS</tt>, 32): C and the script can talk through them</td></tr>
+<tr><td><tt>k_left k_right k_hi k_lo k_fire</tt></td><td>the controls this frame (keys, Sinclair, Kempston); <tt>k_fire_new</tt> only on the frame FIRE goes down</td></tr>
+<tr><td><tt>cmap [32 * row + col]</tt></td><td>the room's collision map (rows 0-21): 0 free, <tt>C_SOLID</tt>, <tt>C_DEADLY</tt>, <tt>C_PLATFORM</tt></td></tr>
+</table>
+
+<h3>Drawing (printer.h)</h3>
+<table border="1" cellpadding="4">
+<tr><td><b>Call</b></td><td><b>Reads</b></td><td><b>Does</b></td></tr>
+<tr><td><tt>put_raw ()</tt></td><td><tt>t_row t_col t_attr t_tile</tt></td><td>a tile on the screen, the collision map untouched</td></tr>
+<tr><td><tt>put_tile ()</tt></td><td>same</td><td>a room tile: the collision cell follows the colour (BRIGHT solid, FLASH deadly, both platform)</td></tr>
+<tr><td><tt>print_str ()</tt></td><td><tt>sp_s t_row t_col t_attr</tt></td><td>a string; <tt>|</tt> goes on at the same column one row down</td></tr>
+<tr><td><tt>print_num ()</tt>, <tt>print_num2 ()</tt></td><td><tt>t_num t_row t_col t_attr</tt></td><td>3 digits (0-255), 2 digits (0-99)</td></tr>
+<tr><td><tt>type_text ()</tt></td><td><tt>sp_s t_row t_col t_attr</tt></td><td>a string letter by letter (SFX_TICK each, if there is one)</td></tr>
+<tr><td><tt>cls_area ()</tt>, <tt>cls_all ()</tt></td><td><tt>t_attr</tt></td><td>clear rows 0-21 (and the collision map) / the whole screen</td></tr>
+<tr><td><tt>room_draw ()</tt></td><td><tt>room_n</tt></td><td>the room's drawing (backdrop, objects)</td></tr>
+<tr><td><tt>sp_UpdateNow ()</tt></td><td></td><td>puts the changes on the screen now (the frame does it anyway)</td></tr>
+</table>
+<p>Tiles: a text character is tile <tt>code - 32</tt> (so tile 16 is "0", 33 is "A");
+tiles 0-63 are the font. Colours: INK + 8 * PAPER + 64 BRIGHT + 128 FLASH. In
+assembly, <tt>pr_raw</tt> draws tile A at (t_row, t_col) in t_attr.</p>
+
+<h3>Sprites (printer.h)</h3>
+<p>Sprite 0 is the player; sprites 1 to MAX_ENEMIES are the room's baddies
+(<tt>NSPR</tt> = 1 + MAX_ENEMIES, all made at start). Frames are those of
+sprites.png, in <tt>sprite_ftab</tt> (mirrored ones added by the converter).</p>
+<ul>
+<li><tt>spr_put ()</tt>: sprite <tt>s_n</tt> shows frame <tt>s_f</tt> at pixel (<tt>s_x</tt>, <tt>s_y</tt>).</li>
+<li><tt>spr_hide ()</tt>: sprite <tt>s_n</tt> off the screen; <tt>spr_hide_all ()</tt>.</li>
+<li><tt>spr_colour ()</tt>: sprite <tt>s_n</tt> in <tt>s_c</tt> = $80 + INK (+64 BRIGHT): its ink over each cell's paper.</li>
+</ul>
+<p>A sprite of your own (a bullet, a pet): raise MAX_ENEMIES by one, don't put that
+many baddies in any room, and in <tt>enemies_draw</tt> (enemies.h) change
+<tt>cp MAX_ENEMIES + 1</tt> to <tt>cp MAX_ENEMIES</tt>: the last sprite is then
+never touched by the baddies, and yours to <tt>spr_put</tt> from
+<tt>user_frame ()</tt>.</p>
+
+<h3>Timing, keys, random</h3>
+<ul>
+<li><tt>wait_frame ()</tt>: until the frame's two interrupts; <tt>wf_n = n; wait_frames ();</tt> n 50ths of a second; <tt>sfx_halt ()</tt> one interrupt. All keep the sound effect playing.</li>
+<li><tt>wait_key ()</tt>: waits for the keys to be released, then a key; <tt>any_key ()</tt> 1 if one is down.</li>
+<li><tt>read_keys ()</tt> fills <tt>k_*</tt>; <tt>sp_LookupKey ('x')</tt> and <tt>sp_KeyPressed (code)</tt> (splib2) read any other key; <tt>inport (port)</tt> reads a port.</li>
+<li><tt>rnd ()</tt>: a random byte (16-bit xorshift; <tt>rnd_seed</tt>). In assembly <tt>call rnd_a</tt> (A, uses HL).</li>
+</ul>
+
+<h3>Sound</h3>
+<ul>
+<li><tt>sfx_play (SFX_NAME)</tt>: starts an effect unless a more important one is playing. <tt>sfx_play_wait (SFX_NAME)</tt> waits for it to end; <tt>sfx_stop ()</tt>.</li>
+<li>From assembly: <tt>ld a, SFX_NAME</tt> + <tt>call sfx_a</tt> (keeps BC DE HL IX IY).</li>
+<li>The interrupt routine (<tt>_isr</tt> in engine.c) counts frames and jumps to <tt>sfx_tick</tt>, which moves the effect on; the effect sounds while the game waits in <tt>sfx_idle_wait</tt>. <tt>SFX_MIN_SLICE</tt> gives it a minimum time each frame.</li>
+<li>Title music (beeptune.h, when there is a song): <tt>bt_loop (title_song)</tt> plays until a key; <tt>bt_play (song)</tt> once; <tt>bt_init (song)</tt> + <tt>bt_step ()</tt> each frame for music while playing (it takes <tt>bt_steplen</tt> of each frame and turns interrupts off meanwhile: frames counted by the ISR get lost).</li>
+</ul>
+
+<h3>The script from C</h3>
+<ul>
+<li><tt>flags [n]</tt> are the script's flags: set one in C, test it in the script, or the other way round.</li>
+<li><tt>sc_sec = id; script_run ();</tt> runs a section: 0 ENTERING GAME, 1 ENTERING ANY, 2 PRESS FIRE AT ANY, 3 PLAYER HIT, 4 ON EVERY FRAME, 5 + 2n ENTERING SCREEN n, 6 + 2n PRESS FIRE AT n. <tt>script_entering ()</tt> runs both ENTERING ones for <tt>room</tt>.</li>
+<li>A new condition or action: add its keyword and code to <tt>app/src/totete/scc.c</tt> (the compiler: rebuild the tools there, and the Studio, which links them) and its case to <tt>sc_cond</tt> / <tt>sc_act</tt> in script.h, inside <tt>#ifdef USE_C_xx</tt> / <tt>USE_A_xx</tt>.</li>
+</ul>
+
+<h3>Baddies and new behaviours (enemies.h)</h3>
+<p>Each baddie of the room is a 16-byte record in <tt>en []</tt>:</p>
+<table border="1" cellpadding="4">
+<tr><td><tt>EN_T</tt></td><td>behaviour id (list.txt), 0 none</td><td><tt>EN_X EN_Y</tt></td><td>position (pixels)</td></tr>
+<tr><td><tt>EN_X1 EN_Y1 EN_X2 EN_Y2 EN_SP</tt></td><td>the numbers of the map line</td><td><tt>EN_F</tt></td><td>first frame (tiles: the tile)</td></tr>
+<tr><td><tt>EN_MODE</tt></td><td>INK + 64 BRIGHT, + 16 if it has mirrored frames (tiles: the attribute)</td><td><tt>EN_MX EN_MY EN_CT</tt></td><td>the behaviour's own (speeds, a counter)</td></tr>
+<tr><td><tt>EN_AN</tt></td><td>walking frame 0 / 1</td><td><tt>EN_FACE</tt></td><td>0 right, 2 left</td></tr>
+<tr><td><tt>EN_ON</tt></td><td>1 there, 0 hidden and harmless</td><td></td><td></td></tr>
+</table>
+<p>A behaviour is <tt>engine/behaviours/NAME.h</tt> with two assembly routines,
+called with IX pointing at the record: <tt>ei_NAME</tt> (once, when the room is
+entered) and <tt>em_NAME</tt> (every frame). Helpers: <tt>en_sgn</tt> (A = SPEED,
+-SPEED or 0 as A &gt;, &lt; or = B), <tt>en_walk_x</tt> / <tt>en_walk_y</tt> (move
+by EN_MX / EN_MY between X1-X2 / Y1-Y2, turning at the ends; Z set when it
+turned), <tt>en_column</tt> (a random column between X1 and X2), <tt>rnd_a</tt>.
+Then a line in <tt>list.txt</tt>: <tt>NAME ID sprite|tiles [harmless] [carries]
+[shape path|span|box|fall|cells] [X1 "label" ...]</tt>; the editors draw its
+handles from the shape. A start:</p>
+<pre>
+/* TOTETE behaviour: sinker: down from Y1 to Y2, then back up at once */
+#ifndef BEH_SINKER_H
+#define BEH_SINKER_H
+#asm
+	.ei_sinker
+		ld  a, (ix+EN_SP)
+		ld  (ix+EN_MY), a
+		ret
+	.em_sinker
+		ld  a, (ix+EN_Y)
+		add a, (ix+EN_MY)
+		cp  (ix+EN_Y2)
+		jr  c, ems_ok
+		ld  a, (ix+EN_Y1)         ; at the bottom: back to the top
+	.ems_ok
+		ld  (ix+EN_Y), a
+		ret
+#endasm
+#endif
+</pre>
+<p>with <tt>sinker 11 sprite shape fall</tt> in list.txt and
+<tt>sinker 64 0 64 120 2 devil 3</tt> in map.txt.</p>
+
+<h3>Rooms and the map</h3>
+<ul>
+<li>Room drawings are objects (char, rect, pattern, zigzag) in a compact form
+(see <tt>obj_encode</tt> in <tt>app/src/totete/conv.c</tt>); <tt>room_object ()</tt>
+draws the one at <tt>lp</tt>, as DRAW does. With COMPRESS_ROOMS they are
+unpacked into <tt>room_buf</tt> first.</li>
+<li><tt>map_off [room]</tt> points at a room's map entry: its drawing, exits L R U D,
+flags (bit 0 fly), then the baddies (a count and 8 bytes each).</li>
+<li>To change one cell of the room, solid or not: <tt>t_row = r; t_col = c;
+t_tile = t; t_attr = a; put_tile ();</tt>. It lasts until the room is drawn
+again (entering it, or after losing a life): keep the state in a flag and redo
+it in ENTERING SCREEN or in your code.</li>
+</ul>
+
+<h3>Example: a coin counter on the HUD</h3>
+<p>The script counts in flag 5 (<tt>%COINS += 1</tt> when a coin is taken); C
+shows it whenever it changes:</p>
+<pre>
+/* user.h */
+unsigned char coins_shown = 255;
+void user_frame (void) {
+	if (flags [5] != coins_shown) {
+		coins_shown = flags [5];
+		t_row = 23; t_col = 1; t_attr = 0x46;
+		t_num = coins_shown; print_num2 ();
+	}
+}
+</pre>
+<p>(<tt>coins_shown = 255;</tt> in <tt>hud_draw ()</tt> too, so a new game shows 00.)</p>
+
+<hr>
+<a name="cpc"></a>
+<h2>Amstrad CPC games</h2>
+<p><b>File &gt; New project</b> asks for the machine: ZX Spectrum 48K or Amstrad
+CPC. A CPC game starts from <tt>examples/starter-cpc</tt> (its <tt>config.h</tt>
+has <tt>#define TARGET_CPC 1</tt>) and stays a CPC game: there's no converting
+between the two. The engine is the same one, with the same rooms, map, script,
+baddies and behaviours; only what's below it changes (drawing with cpcdirty in
+mode 0, sound with the WYZ player).</p>
+
+<h3>What is different</h3>
+<table border="1" cellpadding="4">
+<tr><td><b>Screen</b></td><td>Mode 0: 128x192 double-wide pixels, 16 colours of the 27. The
+same 32x24 cells of 4x8 pixels; the game area is rows 0-21, rows 22-23 are for the HUD.
+Rooms, positions and the script use the same numbers as on the Spectrum (x is halved
+when drawn).</td></tr>
+<tr><td><b>Colours</b></td><td>The attributes in rooms and the script don't colour anything:
+the tiles carry their own colours. The <b>bright</b> bit still means solid and <b>flash</b>
+deadly (both: a platform), so the room editor only shows <i>Solid</i> and <i>Deadly</i>.
+TEXT's colour, PLAYER_INK and baddies' inks are ignored.</td></tr>
+<tr><td><b>Tiles</b></td><td><tt>gfx/tiles.png</tt>: 128x64, 4x8-pixel tiles (256), drawn in
+the palette's colours. Tiles 0-63 are the font; tile 0 must be all pen 0 (the empty cell).</td></tr>
+<tr><td><b>Sprites</b></td><td><tt>gfx/sprites.png</tt>: 128 wide, 8x16-pixel frames, with a
+transparent background: see-through pixels are pen 0, the rest must be the palette's pens
+1-15 (there's no mask: pen 0 is always see-through, so use another pen, black included, for
+dark parts that must hide the room). <tt>sprites.txt</tt> is the same as on the Spectrum.</td></tr>
+<tr><td><b>Palette</b></td><td><tt>gfx/palette.txt</tt>: 16 firmware colours (0-26), pens 0-15.
+Pen 0 is the room's background and the sprites' see-through colour; it needn't be black.</td></tr>
+<tr><td><b>Sound</b></td><td>The WYZ player on the sound chip: <tt>sound/sfx.txt</tt> has its
+own syntax (below); the title song is a WYZ Tracker song, <tt>sound/title.wyz</tt>.</td></tr>
+<tr><td><b>Keys</b></td><td>The same KEY_ options (letters, digits, space) and the joystick
+(both always). No Sinclair/Kempston options.</td></tr>
+<tr><td><b>Limits</b></td><td>MAX_ENEMIES up to 7 (8 sprites with the player).
+GAME_NAME is the tape's file name.</td></tr>
+<tr><td><b>Output</b></td><td><tt>build/game.sna</tt> (a snapshot: Run opens it in the
+emulator your system uses for .sna) and <tt>build/game.cdt</tt> (a tape: <tt>RUN"</tt>).</td></tr>
+</table>
+
+<h3>The pixel editor on the CPC</h3>
+<p>The same editor, with pixels twice as wide and 16 pens instead of ink and
+paper: left click paints pen A, right click pen B (both marked in the pens
+box; X swaps them). <b>A↔B</b> swaps the two pens in the whole picture.
+Patterns of W x H tiles work as on the Spectrum. In sprites, pen 0 shows over
+stripes in the preview.</p>
+<p><b>Palette...</b> changes the 16 colours: pick a firmware colour for each
+pen. Both PNGs are recoloured (so each pixel keeps its pen) and
+<tt>palette.txt</tt> is written. Two pens of the same colour can't be told apart
+in a PNG, so the editor warns first.</p>
+
+<h3>Sound effects on the CPC</h3>
+<pre>
+sfx NAME [priority]
+    tone  FRAMES PITCH [SLIDE] [vVOLUME] [vsVOLSLIDE]
+    noise FRAMES NOISE [SLIDE] [vVOLUME] [vsVOLSLIDE]
+    rest  FRAMES
+</pre>
+<p>PITCH in Hz (<tt>440</tt>) or as the chip's period (<tt>p142</tt>: 1 high to
+4095 low; Hz = 62500 / period). NOISE: 1-31. SLIDE is added to the period (or
+noise) every frame. VOLUME 0-15 (15 when left out), VOLSLIDE is added to it every
+frame (<tt>vs-1</tt> fades out). The editor has columns for both, and Play sounds
+the effect as the player does. The effects play on channel C, over the silent
+song the game plays after the title.</p>
+
+<h3>Title music</h3>
+<p>The <b>Music</b> entry shows the title song: compose it in WYZ Tracker 2.0,
+save the .wyz and press <b>Import .wyz...</b>. Each build converts it, packs it
+with ZX0 and unpacks it at the title screen into a buffer that ends at 0x9000;
+the biggest song sets where the buffer starts, and the game's code must end
+below it (the build says how much room is left). <b>Remove music</b>: a silent
+title screen.</p>
 
 <hr>
 <a name="settings"></a>
@@ -353,6 +806,8 @@ where the program is).</p>
 <li><tt>totete conv GAME</tt>: only the conversion (<tt>build/*.h</tt>).</li>
 <li><tt>totete tap GAME</tt>: only the tape, from <tt>build/game.bin</tt>.</li>
 <li><tt>totete sfxwav GAME</tt>: each effect as <tt>build/sfx_NAME.wav</tt>.</li>
+<li><tt>totete wyz SONG.wyz</tt>: converts a WYZ Tracker song (<tt>SONG.mus</tt>, <tt>SONG.mus.asm</tt>), to check it.</li>
+<li>For a CPC game, <tt>build</tt> makes <tt>build/game.sna</tt> and <tt>build/game.cdt</tt>.</li>
 </ul>
 <p>The engine is the game's <tt>engine/</tt> if it has one, else <tt>-e DIR</tt>,
 <tt>$TOTETE_ENGINE</tt> or the package's. z88dk: <tt>$TOTETE_Z88DK</tt>, else the

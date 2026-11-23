@@ -1,0 +1,20 @@
+# TOTETE starter script: take the star (FIRE on it) and the game is won.
+# Blocks: ENTERING GAME / ENTERING SCREEN room / PRESS FIRE AT room /
+# ON EVERY FRAME / PLAYER HIT ..., each with IF lines, THEN and actions.
+
+ENTERING SCREEN start
+	IF TRUE
+	THEN
+		DRAW char 28 15 10 6
+		TEXT 1, 23, "GET THE STAR"
+	END
+END
+
+PRESS FIRE AT start
+	IF PLAYER AT (28, 15)
+	THEN
+		DRAW char 28 15 0 7
+		SOUND STAR
+		WIN GAME
+	END
+END

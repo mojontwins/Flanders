@@ -15,6 +15,8 @@
 #include "sfxeditor.h"
 #include "musiceditor.h"
 #include "pixeleditor.h"
+#include "cpcpixeleditor.h"
+#include "wyzeditor.h"
 #include "helpwin.h"
 #include "symbols.h"
 #include "highlight.h"
@@ -374,7 +376,8 @@ Editor *MainWindow::open_item (Item *it) {
 		e = new RoomEditor (x, y, w, h, proj.dir, it->arg);
 		e->title = it->label;
 	} else if (it->kind == IK_IMAGE) {
-		e = new PixelEditor (x, y, w, h, it->path);
+		if (project_is_cpc (proj.dir)) e = new CpcPixelEditor (x, y, w, h, it->path, proj.dir);
+		else e = new PixelEditor (x, y, w, h, it->path);
 		e->title = it->label;
 	} else if (it->kind == IK_SFX) {
 		SfxEditor *f = new SfxEditor (x, y, w, h, proj.dir);
@@ -382,7 +385,8 @@ Editor *MainWindow::open_item (Item *it) {
 		e = f;
 		e->title = tr ("tree.sfx");
 	} else if (it->kind == IK_MUSIC) {
-		e = new MusicEditor (x, y, w, h, it->path);
+		if (project_is_cpc (proj.dir)) e = new WyzEditor (x, y, w, h, it->path);
+		else e = new MusicEditor (x, y, w, h, it->path);
 		e->title = it->label;
 	} else return 0;
 	e->id = id;
@@ -565,7 +569,7 @@ void MainWindow::errors_changed () {
 
 void MainWindow::run () {
 	if (!has_project ()) { fl_message ("%s", tr ("msg.open_first")); return; }
-	std::string tap = join (proj.dir, "build/game.tap");
+	std::string tap = join (proj.dir, project_is_cpc (proj.dir) ? "build/game.sna" : "build/game.tap");
 	if (!file_exists (tap)) { build (true); return; }
 	output->add (4, trf ("out.running", tap));
 	open_with_system (tap);
@@ -594,13 +598,16 @@ void MainWindow::manual () {
 	else if (dynamic_cast<SfxEditor *> (e)) sec = "sfx";
 	else if (dynamic_cast<MusicEditor *> (e)) sec = "music";
 	else if (dynamic_cast<PixelEditor *> (e)) sec = "pixels";
+	else if (dynamic_cast<CpcPixelEditor *> (e) || dynamic_cast<WyzEditor *> (e)) sec = "cpc";
 	else if (e) {
 		std::string f = base_name (e->file ());
 		if (f == "script.txt") sec = "script";
+		else if (f == "palette.txt") sec = "cpc";
 		else if (f == "sprites.txt" || f == "list.txt") sec = "baddies";
 		else if (f == "map.txt") sec = "map";
 		else if (f == "sfx.txt") sec = "sfx";
 		else if (f == "config.h") sec = "config";
+		else if (e->file ().find ("/engine/") != std::string::npos || e->file ().find ("\\engine\\") != std::string::npos) sec = "api";
 		else if (f.size () > 2 && f.compare (f.size () - 2, 2, ".h") == 0) sec = "code";
 		else if (f == "rooms.txt") sec = "rooms";
 	}

@@ -14,7 +14,7 @@ set (TOOLS ${CMAKE_CURRENT_SOURCE_DIR}/../totete)
 add_library (totete STATIC
 	${TOOLS}/lib.c ${TOOLS}/util.c ${TOOLS}/conv.c ${TOOLS}/scc.c ${TOOLS}/mktap.c
 	${TOOLS}/sfx.c ${TOOLS}/configdef.c ${TOOLS}/vendor/beeptune/song.c
-	${TOOLS}/roomzx0.c ${TOOLS}/vendor/zx0/optimize.c ${TOOLS}/vendor/zx0/compress.c ${TOOLS}/vendor/zx0/memory.c)
+	${TOOLS}/roomzx0.c ${TOOLS}/wyz.c ${TOOLS}/cpc.c ${TOOLS}/vendor/zx0/optimize.c ${TOOLS}/vendor/zx0/compress.c ${TOOLS}/vendor/zx0/memory.c)
 target_include_directories (totete PUBLIC ${TOOLS})
 if (NOT MSVC)
 	target_compile_options (totete PRIVATE -O2 -w)
@@ -35,7 +35,7 @@ add_executable (totete-studio WIN32 ${STUDIO_RC}
 	src/mainwin.cxx src/projtree.cxx src/editors.cxx src/builder.cxx src/newproject.cxx src/testdrive.cxx
 	src/highlight.cxx src/symbols.cxx src/codeeditor.cxx src/configform.cxx
 	src/rooms.cxx src/mapfile.cxx src/mapeditor.cxx src/roomeditor.cxx
-	src/sfxeditor.cxx src/musiceditor.cxx src/pixels.cxx src/pixeleditor.cxx src/helpwin.cxx src/vendor/audio.c
+	src/sfxeditor.cxx src/musiceditor.cxx src/pixels.cxx src/pixeleditor.cxx src/cpcpixeleditor.cxx src/wyzeditor.cxx src/helpwin.cxx src/vendor/audio.c
 	${LANG_H})
 target_include_directories (totete-studio PRIVATE ${CMAKE_CURRENT_BINARY_DIR} src)
 target_link_libraries (totete-studio PRIVATE totete fltk::images fltk::fltk)
@@ -46,3 +46,23 @@ else ()
 	target_link_libraries (totete-studio PRIVATE fontconfig freetype Xrender X11 pthread)
 	set (CMAKE_CXX_STANDARD_LIBRARIES "${CMAKE_CXX_STANDARD_LIBRARIES} -lfreetype -lfontconfig")
 endif ()
+
+# flanders: the same program, named Flanders Studio (BRAND_FLANDERS)
+add_executable (flanders WIN32 ${STUDIO_RC}
+	src/main.cxx src/i18n.cxx src/theme.cxx src/settings.cxx src/files.cxx
+	src/mainwin.cxx src/projtree.cxx src/editors.cxx src/builder.cxx src/newproject.cxx src/testdrive.cxx
+	src/highlight.cxx src/symbols.cxx src/codeeditor.cxx src/configform.cxx
+	src/rooms.cxx src/mapfile.cxx src/mapeditor.cxx src/roomeditor.cxx
+	src/sfxeditor.cxx src/musiceditor.cxx src/pixels.cxx src/pixeleditor.cxx src/cpcpixeleditor.cxx src/wyzeditor.cxx src/helpwin.cxx src/vendor/audio.c
+	${LANG_H})
+target_include_directories (flanders PRIVATE ${CMAKE_CURRENT_BINARY_DIR} src)
+target_link_libraries (flanders PRIVATE totete fltk::images fltk::fltk)
+if (WIN32)
+	target_link_libraries (flanders PRIVATE winmm -static)
+else ()
+	# FLTK with a static libXft: its own dependencies (shared, on every desktop)
+	target_link_libraries (flanders PRIVATE fontconfig freetype Xrender X11 pthread)
+	set (CMAKE_CXX_STANDARD_LIBRARIES "${CMAKE_CXX_STANDARD_LIBRARIES} -lfreetype -lfontconfig")
+endif ()
+target_compile_definitions (flanders PRIVATE BRAND_FLANDERS)
+

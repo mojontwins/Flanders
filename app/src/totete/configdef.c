@@ -88,6 +88,7 @@ void cfgdef_read (Project *p) {
 			else if (!strcmp (w, "help")) snprintf (o->help, sizeof o->help, "%s", v);
 			else if (!strcmp (w, "if")) snprintf (o->cond, sizeof o->cond, "%s", v);
 			else if (!strcmp (w, "none")) o->none = atoi (v);
+			else if (!strcmp (w, "only")) ;                 /* zx or cpc: for editors */
 			else if (!strncmp (w, "label_", 6) || !strncmp (w, "help_", 5) || !strncmp (w, "values_", 7)) ;   /* other languages: for editors */
 			else die (path, i + 1, "%s: unknown key %s", o->name, w);
 		}

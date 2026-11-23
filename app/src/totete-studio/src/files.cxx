@@ -118,3 +118,13 @@ std::string totete_dir () {
 	}
 	return "";
 }
+
+bool project_is_cpc (const std::string &dir) {
+	for (const std::string &l : read_lines (join (dir, "config.h"))) {
+		std::istringstream in (l);
+		std::string a, b, c;
+		in >> a >> b >> c;
+		if (a == "#define" && b == "TARGET_CPC") return atoi (c.c_str ()) != 0;
+	}
+	return false;
+}

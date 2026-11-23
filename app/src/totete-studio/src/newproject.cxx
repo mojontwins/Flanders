@@ -19,12 +19,13 @@
 
 namespace fs = std::filesystem;
 
-/* GAME_NAME in config.h: the name, upper case, 10 letters */
+/* GAME_NAME in config.h: the name, upper case, 10 letters (CPC: 16) */
 static void set_game_name (const std::string &dir, const std::string &name) {
 	std::string path = join (dir, "config.h"), text, out;
 	if (!read_file (path, text)) return;
 	std::string n;
-	for (char c : name) if (n.size () < 10 && c != '"' && c != '\\') n += (char) toupper ((unsigned char) c);
+	size_t max = project_is_cpc (dir) ? 16 : 10;
+	for (char c : name) if (n.size () < max && c != '"' && c != '\\') n += (char) toupper ((unsigned char) c);
 	size_t i = text.find ("#define GAME_NAME");
 	if (i == std::string::npos) return;
 	size_t a = text.find ('"', i), b = a == std::string::npos ? a : text.find ('"', a + 1);
@@ -46,14 +47,17 @@ std::string new_project_dialog () {
 	std::string tot = totete_dir ();
 	if (tot.empty ()) { fl_alert ("%s", tr ("msg.no_totete")); return ""; }
 	/* the starting games: examples/ */
-	std::vector<std::string> starters;
+	/* the starting games of each machine (examples/, by config.h) */
+	static std::vector<std::string> starters [2];
+	starters [0].clear (); starters [1].clear ();
 	std::error_code e;
 	for (auto &d : fs::directory_iterator (join (tot, "examples"), e))
-		if (d.is_directory () && file_exists ((d.path () / "config.h").string ())) starters.push_back (d.path ().filename ().string ());
-	std::sort (starters.begin (), starters.end ());
-	if (starters.empty ()) { fl_alert ("%s", tr ("msg.no_starters")); return ""; }
+		if (d.is_directory () && file_exists ((d.path () / "config.h").string ()))
+			starters [project_is_cpc (d.path ().string ()) ? 1 : 0].push_back (d.path ().filename ().string ());
+	for (auto &v : starters) std::sort (v.begin (), v.end ());
+	if (starters [0].empty () && starters [1].empty ()) { fl_alert ("%s", tr ("msg.no_starters")); return ""; }
 
-	Fl_Double_Window win (520, 200, tr ("new.title"));
+	Fl_Double_Window win (520, 236, tr ("new.title"));
 	win.set_modal ();
 	Fl_Input name (150, 16, 250, 26, tr ("new.name"));
 	name.value ("mygame");
@@ -74,14 +78,34 @@ std::string new_project_dialog () {
 		fc.title (tr ("settings.choose_folder"));
 		if (fc.show () == 0) ((Fl_Input *) d)->value (fc.filename ());
 	}, &where);
-	Fl_Choice start (150, 88, 250, 26, tr ("new.start"));
-	for (auto &s : starters) start.add (s.c_str ());
-	start.value (0);
-	for (size_t i = 0; i < starters.size (); i ++) if (starters [i] == "starter") start.value ((int) i);   /* the smallest: the default */
-	Fl_Box help (150, 118, 350, 30, tr ("new.help"));
+	Fl_Choice machine (150, 88, 250, 26, tr ("new.machine"));
+	machine.add (tr ("new.zx"));
+	machine.add (tr ("new.cpc"));
+	machine.value (0);
+	Fl_Choice start (150, 124, 250, 26, tr ("new.start"));
+	/* the machine's starting games; "starter" (the smallest) first choice */
+	auto fill = [] (Fl_Choice *st, int m) {
+		st->clear ();
+		for (auto &s : starters [m]) st->add (s.c_str ());
+		st->value (0);
+		for (size_t i = 0; i < starters [m].size (); i ++)
+			if (starters [m][i] == "starter" || starters [m][i] == "starter-cpc") st->value ((int) i);
+	};
+	fill (&start, 0);
+	machine.callback ([] (Fl_Widget *w, void *d) {
+		auto st = (Fl_Choice *) d;
+		int m = ((Fl_Choice *) w)->value ();
+		st->clear ();
+		for (auto &s : starters [m]) st->add (s.c_str ());
+		st->value (0);
+		for (size_t i = 0; i < starters [m].size (); i ++)
+			if (starters [m][i] == "starter" || starters [m][i] == "starter-cpc") st->value ((int) i);
+	}, &start);
+	(void) fill;
+	Fl_Box help (150, 154, 350, 30, tr ("new.help"));
 	help.labelsize (12); help.align (FL_ALIGN_LEFT | FL_ALIGN_INSIDE | FL_ALIGN_WRAP);
-	Fl_Return_Button ok (520 - 200, 200 - 40, 90, 28, tr ("button.ok"));
-	Fl_Button cancel (520 - 100, 200 - 40, 90, 28, tr ("button.cancel"));
+	Fl_Return_Button ok (520 - 200, 236 - 40, 90, 28, tr ("button.ok"));
+	Fl_Button cancel (520 - 100, 236 - 40, 90, 28, tr ("button.cancel"));
 	int result = 0;
 	ok.callback ([] (Fl_Widget *w, void *r) { *(int *) r = 1; w->window ()->hide (); }, &result);
 	cancel.callback ([] (Fl_Widget *w, void *r) { *(int *) r = 0; w->window ()->hide (); }, &result);
@@ -98,7 +122,8 @@ std::string new_project_dialog () {
 		else if (fs::exists (dir) && !fs::is_empty (dir, e)) fl_alert ("%s", trf ("msg.exists", dir).c_str ());
 		else {
 			std::string err;
-			if (!create_project (dir, starters [start.value ()], err)) {
+			if (start.value () < 0 || start.value () >= (int) starters [machine.value ()].size ()) { fl_alert ("%s", tr ("msg.no_starters")); return ""; }
+			if (!create_project (dir, starters [machine.value ()][start.value ()], err)) {
 				fl_alert ("%s", trf ("msg.copy_failed", err).c_str ());
 				return "";
 			}

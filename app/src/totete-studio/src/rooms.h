@@ -31,8 +31,10 @@ struct RoomDesign {
 
 class RoomSet {
 	std::vector<unsigned char> tiles;   // 256 tiles x 8 bytes (white = ink)
+	std::vector<unsigned char> crgb;    // CPC: 256 tiles x 8 x 8 RGB (pixels doubled)
 	std::vector<std::string> head;      // lines before the first room
 public:
+	bool cpc = false;                   // tiles.png 128 wide: a CPC game
 	std::vector<RoomDesign> rooms;
 	std::string path, tiles_path;
 	bool load (const std::string &rooms_txt, const std::string &tiles_png);
@@ -45,13 +47,25 @@ public:
 	/* a new empty room, with the header of `like` (its backdrop) */
 	int add (const std::string &name, int like);
 	unsigned char tile_row (int t, int y) const { return tiles.empty () ? 0 : tiles [(t & 255) * 8 + (y & 7)]; }
+	/* pixel (x, y) of tile t (8 x 8; a CPC tile's pixels are doubled) in
+	   colour attr (ZX; the CPC's are the tile's own) */
+	void tile_px (int t, int x, int y, int attr, unsigned char *rgb) const;
 };
 
 /* gfx/sprites.png: 16x16 frames, 16 a row (pixels.h: ink, paper, mask) */
 class SpriteSheet {
 	std::vector<unsigned short> rows, paper_rows;   // per frame, 16 rows of 16 bits
+	std::vector<unsigned char> crgba;   // CPC: frames x 16 x 16 RGBA (8 x 16, doubled)
 public:
 	int frames = 0;
+	bool cpc = false;                   // sprites.png 128 wide: 8x16 frames
+	/* CPC: the colour of a pixel (16 x 16, doubled); false: see-through */
+	bool cpc_px (int frame, int x, int y, unsigned char *rgb) const {
+		if (!cpc || frame < 0 || frame >= frames || x < 0 || x > 15 || y < 0 || y > 15) return false;
+		const unsigned char *p = &crgba [((frame * 16 + y) * 16 + x) * 4];
+		rgb [0] = p [0]; rgb [1] = p [1]; rgb [2] = p [2];
+		return p [3] != 0;
+	}
 	bool load (const std::string &png);
 	bool pixel (int frame, int x, int y) const;
 	bool paper (int frame, int x, int y) const {

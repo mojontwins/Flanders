@@ -25,6 +25,7 @@ static std::string esc (std::string s) {        /* "/" is Fl_Tree's separator */
 
 void ProjectTree::scan (const std::string &d) {
 	dir = d;
+	cpc = project_is_cpc (d);
 	name = fs::path (d).filename ().string ();
 	items.clear ();
 	entries.clear ();
@@ -58,6 +59,7 @@ void ProjectTree::scan (const std::string &d) {
 	add (fGfx, IK_IMAGE, "tiles.png", join (d, "gfx/tiles.png"));
 	add (fGfx, IK_IMAGE, "sprites.png", join (d, "gfx/sprites.png"));
 	add (fGfx, IK_TEXT, tr ("tree.figures"), join (d, "gfx/sprites.txt"));
+	if (cpc) add (fGfx, IK_TEXT, "palette.txt", join (d, "gfx/palette.txt"));
 	add ("", IK_TEXT, tr ("tree.script"), join (d, "gfx/script.txt"));
 	std::string sfx = join (d, "sound/sfx.txt");
 	add ("", IK_SFX, fSfx, sfx);
@@ -65,7 +67,7 @@ void ProjectTree::scan (const std::string &d) {
 		auto w = words (l);
 		if (w.size () >= 2 && w [0] == "sfx") add (fSfx, IK_SFX, w [1], sfx, w [1]);
 	}
-	add ("", IK_MUSIC, tr ("tree.music"), join (d, "sound/title.txt"));
+	add ("", IK_MUSIC, tr ("tree.music"), join (d, cpc ? "sound/title.wyz" : "sound/title.txt"));
 	for (const char *f : { "title.h", "ending.h", "hud.h", "user.h" })
 		if (file_exists (join (d, f))) add (fSrc, IK_TEXT, f, join (d, f));
 	/* the game's own engine */

@@ -6,7 +6,7 @@
  *   waitbuild        until the build ends
  *   lang:CODE  theme:dark|light
  *   wait:SECONDS     shot:FILE.png (the screen, with ImageMagick)
- *   newproj:DIR      a new game in DIR from examples/demo
+ *   newproj:DIR[,S]  a new game in DIR from examples/S (demo)
  *   (and the editors' own: see below)
  *   type:TEXT complete gotodef:WORD goto:LINE find:RX findproj:RX save
  *   quit
@@ -24,6 +24,7 @@
 #include "sfxeditor.h"
 #include "musiceditor.h"
 #include "pixeleditor.h"
+#include "cpcpixeleditor.h"
 #include <FL/Fl.H>
 #include <sstream>
 #include <vector>
@@ -51,7 +52,11 @@ static void step (void *) {
 		}
 		else if (c == "newproj") {
 			std::string err;
-			if (create_project (a, "demo", err)) { W->close_project (); W->open_project (a); }
+			/* newproj:DIR or newproj:DIR,STARTER */
+			std::string d = a, st = "demo";
+			size_t cm = a.find (',');
+			if (cm != std::string::npos) { d = a.substr (0, cm); st = a.substr (cm + 1); }
+			if (create_project (d, st, err)) { W->close_project (); W->open_project (d); }
 			else printf ("newproj: %s\n", err.c_str ());
 		}
 		else if (c == "settings") Fl::add_timeout (0.01, [] (void *) { W->settings (); });
@@ -98,6 +103,10 @@ static void step (void *) {
 		else if (c == "pxaddrow") { PixelEditor *x = dynamic_cast<PixelEditor *> (W->current ()); if (x) x->add_row (); }
 		else if (c == "pxmask") { PixelEditor *x = dynamic_cast<PixelEditor *> (W->current ()); if (x) x->toggle_mask (); }
 		else if (c == "help") W->manual ();
+		else if (c == "cpxsel") { CpcPixelEditor *x = dynamic_cast<CpcPixelEditor *> (W->current ()); if (x) x->select (atoi (a.c_str ())); }
+		else if (c == "cpxsize") { CpcPixelEditor *x = dynamic_cast<CpcPixelEditor *> (W->current ()); int a1, b1; if (x && sscanf (a.c_str (), "%d,%d", &a1, &b1) == 2) x->set_size (a1, b1); }
+		else if (c == "cpxpaint") { CpcPixelEditor *x = dynamic_cast<CpcPixelEditor *> (W->current ()); int a1, b1, c1; if (x && sscanf (a.c_str (), "%d,%d,%d", &a1, &b1, &c1) == 3) x->test_paint (a1, b1, c1); }
+		else if (c == "cpxpal") { CpcPixelEditor *x = dynamic_cast<CpcPixelEditor *> (W->current ()); int a1, b1; if (x && sscanf (a.c_str (), "%d,%d", &a1, &b1) == 2) x->test_palette (a1, b1); }
 		else if (c == "quit") { exit (0); }
 	}
 }
