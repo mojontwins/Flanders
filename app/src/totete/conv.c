@@ -142,6 +142,141 @@ static void tiles_read (Project *p) {
 }
 
 /* ====================================================================== */
+/* gfx/tiles.txt (optional): what some tiles do, wherever they are drawn   */
+/*   conveyor_left TILE...     standing on it carries you left             */
+/*   conveyor_right TILE...    ... right                                   */
+/*   crumble TILE [FRAME...]   gives way under your feet: shows the frames */
+/*                             (up to 8), then nothing                     */
+/*   anim TILE FRAME...        shows TILE, then each frame, over and over  */
+/*                             (up to 8 frames)                            */
+/*   keep TILE... | FIRST-LAST  in the game even if no room draws them     */
+/*                             (tiles the C code draws: a title, a HUD)    */
+/* A tile can be a conveyor and animated at once; crumbling, not both.     */
+/* ====================================================================== */
+
+void tprops_read (Project *p) {
+	char path [1100];
+	Lines ls;
+	int i, j;
+	memset (p->tprop, 0, sizeof p->tprop);
+	memset (p->tp_crumble, 0, sizeof p->tp_crumble);
+	memset (p->tp_anim, 0, sizeof p->tp_anim);
+	memset (p->tile_keep, 0, sizeof p->tile_keep);
+	path_join (path, p->gfx, "tiles.txt");
+	if (!lines_read (&ls, path)) return;
+	for (i = 0; i < ls.n; i ++) {
+		char copy [1024], *w [16];
+		int n, k, t;
+		snprintf (copy, sizeof copy, "%s", ls.l [i]);
+		n = split (copy, w, 16);
+		if (!n) continue;
+		if (!strcmp (w [0], "keep")) {         /* tiles C code draws: in use */
+			for (j = 1; j < n; j ++) {
+				int a, b;
+				char *d = strchr (w [j], '-');
+				if (d) { *d = 0; a = num (w [j], 255); b = num (d + 1, 255); }
+				else a = b = num (w [j], 255);
+				if (a < 0 || b < a) die (path, i + 1, "keep TILE or FIRST-LAST (0-255)");
+				for (t = a; t <= b; t ++) p->tile_keep [t] = 1;
+			}
+			continue;
+		}
+		if (!strcmp (w [0], "conveyor_left")) k = TP_CONV_LEFT;
+		else if (!strcmp (w [0], "conveyor_right")) k = TP_CONV_RIGHT;
+		else if (!strcmp (w [0], "crumble")) k = TP_CRUMBLE;
+		else if (!strcmp (w [0], "anim")) k = TP_ANIM;
+		else die (path, i + 1, "%s: conveyor_left, conveyor_right, crumble or anim", w [0]);
+		if (n < 2) die (path, i + 1, "%s TILE...", w [0]);
+		for (j = 1; j < n; j ++)
+			if (num (w [j], 255) < 1 || num (w [j], 255) == 255)
+				die (path, i + 1, "%s: tiles 1-254", w [j]);
+		if (k == TP_CONV_LEFT || k == TP_CONV_RIGHT) {
+			for (j = 1; j < n; j ++) {
+				t = num (w [j], 255);
+				if (p->tprop [t] & (TP_CONV_LEFT | TP_CONV_RIGHT | TP_CRUMBLE))
+					die (path, i + 1, "tile %d: already a conveyor or crumbling", t);
+				p->tprop [t] |= k;
+			}
+			continue;
+		}
+		t = num (w [1], 255);
+		if (n - 2 > 8) die (path, i + 1, "%s: up to 8 frames", w [0]);
+		if (k == TP_ANIM && n < 3) die (path, i + 1, "anim TILE FRAME...: at least one frame");
+		if (p->tprop [t] & k) die (path, i + 1, "tile %d: twice", t);
+		if (k == TP_CRUMBLE && (p->tprop [t] & (TP_CONV_LEFT | TP_CONV_RIGHT | TP_ANIM)))
+			die (path, i + 1, "tile %d: crumbling and a conveyor or animated", t);
+		if (k == TP_ANIM && (p->tprop [t] & TP_CRUMBLE))
+			die (path, i + 1, "tile %d: crumbling and animated", t);
+		p->tprop [t] |= k;
+		p->tp_line [t] = i + 1;
+		{
+			unsigned char *o = k == TP_CRUMBLE ? p->tp_crumble [t] : p->tp_anim [t];
+			o [0] = n - 2;
+			for (j = 2; j < n; j ++) o [j - 1] = num (w [j], 255);
+		}
+	}
+}
+
+static void asm_bytes (FILE *f, const unsigned char *b, int n);
+
+/* the tiles.txt part of assets.h (after the tiles in use are known: only
+   theirs go out, and their frames are then in use too):
+     tp_bits     a bit a tile: it has a property
+     tp_list     TILE BITS ... 0 (the cmap bits; crumbling: + its index * 64)
+     tp_frames   TILE N FRAME... ... 0 (animated tiles)
+     tp_crumble  N FRAME... for each crumbling tile, by index (up to 4) */
+static void tprops_write (Project *p, FILE *f) {
+	int t, j, any = 0, conv = 0, ncr = 0, anim = 0, idx [256];
+	unsigned char bits [32];
+	Buf b = {0};
+	memset (bits, 0, sizeof bits);
+	for (t = 1; t < 255; t ++) {
+		if (!p->tprop [t] || !p->tile_used [t]) continue;
+		any = 1;
+		bits [t >> 3] |= 128 >> (t & 7);
+		if (p->tprop [t] & (TP_CONV_LEFT | TP_CONV_RIGHT)) conv = 1;
+		if (p->tprop [t] & TP_CRUMBLE) {
+			if (ncr == 4) die ("gfx/tiles.txt", p->tp_line [t], "up to 4 crumbling tiles in use");
+			idx [t] = ncr ++;
+		}
+		if (p->tprop [t] & TP_ANIM) anim = 1;
+	}
+	if (!any) return;
+	fprintf (f, "#define HAS_TPROPS\n");
+	if (conv) fprintf (f, "#define USE_CONVEYORS\n");
+	if (ncr) fprintf (f, "#define USE_CRUMBLE\n");
+	if (anim) fprintf (f, "#define USE_ANIM\n");
+	fprintf (f, "#asm\n\t._tp_bits\n");
+	asm_bytes (f, bits, 32);
+	fprintf (f, "\t._tp_list\n");
+	for (t = 1; t < 255; t ++)
+		if (p->tprop [t] && p->tile_used [t]) {
+			buf_add (&b, t);
+			buf_add (&b, p->tprop [t] | ((p->tprop [t] & TP_CRUMBLE) ? idx [t] << 6 : 0));
+		}
+	buf_add (&b, 0);
+	asm_bytes (f, b.b, b.n);
+	b.n = 0;
+	fprintf (f, "\t._tp_frames\n");
+	for (t = 1; t < 255; t ++)
+		if (p->tile_used [t] && (p->tprop [t] & TP_ANIM)) {
+			buf_add (&b, t);
+			for (j = 0; j <= p->tp_anim [t][0]; j ++) buf_add (&b, p->tp_anim [t][j]);
+		}
+	buf_add (&b, 0);
+	asm_bytes (f, b.b, b.n);
+	b.n = 0;
+	fprintf (f, "\t._tp_crumble\n");
+	for (t = 1; t < 255; t ++)
+		if (p->tile_used [t] && (p->tprop [t] & TP_CRUMBLE))
+			for (j = 0; j <= p->tp_crumble [t][0]; j ++) buf_add (&b, p->tp_crumble [t][j]);
+	buf_add (&b, 0);
+	asm_bytes (f, b.b, b.n);
+	fprintf (f, "#endasm\n");
+	free (b.b);
+}
+
+/* ====================================================================== */
 /* Room objects (shared with the script's DRAW)                            */
 /*   char X Y CODE ATTR | rect X Y CODE ATTR X2 Y2 |                       */
 /*   pattern X Y CODE ATTR X2 Y2 W H | zigzag X Y CODE ATTR X2 Y2          */
@@ -610,6 +745,7 @@ void conv_run (Project *p) {
 
 	if (p->cpc) { cpc_palette_read (p); cpc_tiles_read (p); }
 	else tiles_read (p);
+	tprops_read (p);
 	rooms_read (p);
 	figures_read (p);
 	map_read (p);
@@ -671,6 +807,12 @@ void conv_run (Project *p) {
 			buf_add (&maps, mode);
 		}
 	}
+	for (t = 0; t < 256; t ++) if (p->tile_keep [t]) p->tile_used [t] = 1;
+	for (t = 1; t < 255; t ++)              /* tiles.txt frames of tiles in use */
+		if (p->tile_used [t] && (p->tprop [t] & (TP_CRUMBLE | TP_ANIM))) {
+			unsigned char *o = (p->tprop [t] & TP_CRUMBLE) ? p->tp_crumble [t] : p->tp_anim [t];
+			for (j = 1; j <= o [0]; j ++) p->tile_used [o [j]] = 1;
+		}
 	for (t = 0; t < 256; t ++) if (p->tile_used [t]) ntused ++;
 	if (p->player_mode == 2) jump_free (p, &jt);
 
@@ -744,6 +886,7 @@ void conv_run (Project *p) {
 		}
 	}
 	fprintf (f, "\nextern unsigned char tiles [];\nextern unsigned char tiles_idx [];\n");
+	fprintf (f, "extern unsigned char tp_bits [];\nextern unsigned char tp_list [];\nextern unsigned char tp_frames [];\nextern unsigned char tp_crumble [];\n");
 	fprintf (f, "extern unsigned char sprite_frames [];\nextern unsigned int sprite_ftab [];\n");
 	fprintf (f, "extern unsigned char rooms_data [];\nextern unsigned int rooms_off [];\n");
 	fprintf (f, "extern unsigned int map_off [];\n");
@@ -763,6 +906,9 @@ void conv_run (Project *p) {
 		fprintf (f, "\t._tiles_idx\n");
 		asm_bytes (f, ti.b, ti.n);
 	}
+	fprintf (f, "#endasm\n");
+	tprops_write (p, f);
+	fprintf (f, "#asm\n");
 	if (p->cpc) {
 		unsigned char hw [16];
 		cpc_frames_write (f);

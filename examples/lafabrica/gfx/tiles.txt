@@ -1,0 +1,24 @@
+# LA FABRICA - what some tiles do (TOTETE gfx/tiles.txt)
+#   conveyor_left / conveyor_right TILE...   standing on it carries you
+#   crumble TILE FRAME...                    gives way under your feet
+#   anim TILE FRAME...                       moves, over and over
+
+# the conveyors: the belt (moving), its ends
+conveyor_left  205 210 211
+conveyor_right 209 212 213
+anim 205 208 207 206
+anim 209 206 207 208
+
+# lava
+anim 214 215 216
+
+# gears turning, the control panels blinking
+anim 226 230
+anim 227 231
+anim 228 232
+anim 229 233
+anim 237 238
+
+# floors that give way
+crumble 234 235 236
+keep 152-167

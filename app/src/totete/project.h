@@ -103,6 +103,13 @@ typedef struct {
 	unsigned char cells [256][8];
 	int tile_used [256];
 
+	/* gfx/tiles.txt: what some tiles do (conv.c tprops_read) */
+	unsigned char tprop [256];          /* TP_* bits */
+	unsigned char tp_crumble [256][9];  /* crumble TILE: n, the frames */
+	unsigned char tp_anim [256][9];     /* anim TILE: n, the frames */
+	int tp_line [256];
+	unsigned char tile_keep [256];      /* keep: in use whatever the rooms draw */
+
 	Room rooms [MAX_ROOMS];
 	int nrooms;
 	int nbackdrops;
@@ -140,7 +147,14 @@ typedef struct {
 	int nopts;
 } Project;
 
+/* gfx/tiles.txt: the bits a tile's cells get in the engine's collision map */
+#define TP_CONV_LEFT    4
+#define TP_CONV_RIGHT   8
+#define TP_CRUMBLE      16
+#define TP_ANIM         32
+
 /* conv.c */
+void tprops_read (Project *p);
 void project_open (Project *p, const char *dir, const char *engine);
 int obj_encode (Project *p, char **w, int nw, Buf *out, unsigned char *tiles,
                 const char *file, int line);

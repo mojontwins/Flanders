@@ -13,6 +13,8 @@
 #include <FL/Fl_Box.H>
 #include <FL/Fl_Spinner.H>
 #include <FL/Fl_Scroll.H>
+#include <FL/Fl_Choice.H>
+#include <FL/Fl_Input.H>
 #include <sstream>
 #include <algorithm>
 #include <cstring>
@@ -71,6 +73,15 @@ public:
 				fl_rect (x () + (t & 31) * 8 * z, y () + (t >> 5) * 8 * z, 8 * z, 8 * z);
 			}
 		fl_line_style (0);
+		/* tiles that do something (gfx/tiles.txt): a corner mark */
+		if (!ed->sprites)
+			for (int t = 1; t < 255; t ++) {
+				if (!ed->tprops.any (t)) continue;
+				int k = ed->tprops.kind [t];
+				fl_color (k == TileProps::CRUMBLE ? fl_rgb_color (255, 200, 0) : k ? fl_rgb_color (0, 220, 255) : fl_rgb_color (0, 230, 80));
+				int X = x () + (t & 31) * 8 * z + 8 * z - 1, Y = y () + (t >> 5) * 8 * z + 1;
+				fl_polygon (X - 5, Y, X, Y, X, Y + 5);
+			}
 	}
 	int handle (int e) override {
 		if (e == FL_PUSH) {
@@ -299,6 +310,7 @@ PixelEditor::PixelEditor (int x, int y, int w, int h, const std::string &png) : 
 	sprites = base_name (png).find ("sprite") != std::string::npos;
 	if (sprites) { col [0] = PX_INK; col [1] = PX_CLEAR; }
 	figures_path = join (png.substr (0, png.size () - base_name (png).size ()), "sprites.txt");
+	tprops_path = join (png.substr (0, png.size () - base_name (png).size ()), "tiles.txt");
 	build (x, y, w, h);
 	end ();
 	reload ();
@@ -385,6 +397,19 @@ void PixelEditor::build (int x, int y, int w, int h) {
 	py += 60;
 	preview = new PatternPreview (px, py, PW, 112, this);
 	py += 116;
+	/* tiles: what the tile does (gfx/tiles.txt) */
+	l_does = new Fl_Box (px, py, PW, 18);
+	l_does->align (FL_ALIGN_LEFT | FL_ALIGN_INSIDE); l_does->labelfont (FL_HELVETICA_BOLD); l_does->labelsize (12);
+	py += 18;
+	ch_does = new Fl_Choice (px, py, PW, 24);
+	ch_does->textsize (12);
+	ch_does->callback ([] (Fl_Widget *, void *d) { ((PixelEditor *) d)->set_tprops (); }, this);
+	py += 28;
+	in_frames = new Fl_Input (px + 70, py, PW - 70, 24);
+	in_frames->align (FL_ALIGN_LEFT); in_frames->labelsize (12); in_frames->textsize (12);
+	in_frames->when (FL_WHEN_CHANGED);
+	in_frames->callback ([] (Fl_Widget *, void *d) { ((PixelEditor *) d)->set_tprops (); }, this);
+	py += 30;
 	l_note = new Fl_Box (px, py, PW, std::max (40, y + h - py - 6));
 	l_note->align (FL_ALIGN_TOP_LEFT | FL_ALIGN_INSIDE | FL_ALIGN_WRAP | FL_ALIGN_CLIP); l_note->labelsize (11);
 	panel->resizable (l_note);
@@ -429,6 +454,7 @@ void PixelEditor::reload () {
 		sheet.rgb.assign ((size_t) sheet.w * sheet.h * 3, 0);
 	}
 	load_figures ();
+	if (!sprites) { tprops.load (tprops_path); tprops_dirty = false; }
 	undo_s.clear (); redo_s.clear ();
 	modified = false;
 	if (sprites && sel >= sheet.frames ()) sel = 0;
@@ -438,6 +464,12 @@ void PixelEditor::reload () {
 }
 
 bool PixelEditor::save () {
+	if (tprops_dirty) {
+		if (!tprops.save (tprops_path)) { fl_alert ("%s", trf ("msg.cant_write", tprops_path).c_str ()); return false; }
+		tprops_dirty = false;
+		if (g_file_changed) g_file_changed (tprops_path);
+		if (!modified && on_change) on_change (this);
+	}
 	if (!modified) return true;
 	if (!sheet.save (path)) { fl_alert ("%s", trf ("msg.cant_write", path).c_str ()); return false; }
 	modified = false;
@@ -548,6 +580,34 @@ void PixelEditor::touch () {
 	canvas->redraw ();
 	preview->redraw ();
 	update_labels ();
+	show_tprops ();
+}
+
+/* the selected tile's line of gfx/tiles.txt into the panel */
+void PixelEditor::show_tprops () {
+	if (sprites) return;
+	int t = sel;
+	bool can = t > 0 && t < 255;
+	ch_does->value (can ? tprops.kind [t] : 0);
+	const std::vector<int> &f = tprops.kind [t] == TileProps::CRUMBLE ? tprops.crumble [t] : tprops.anim [t];
+	std::string s = can ? TileProps::list_text (f) : "";
+	if (s != in_frames->value ()) in_frames->value (s.c_str ());
+	if (can) { ch_does->activate (); in_frames->activate (); }
+	else { ch_does->deactivate (); in_frames->deactivate (); }
+}
+
+/* ... and back */
+void PixelEditor::set_tprops () {
+	int t = sel;
+	if (sprites || t <= 0 || t >= 255) return;
+	int k = ch_does->value ();
+	std::vector<int> f = TileProps::parse_list (in_frames->value ());
+	tprops.kind [t] = k;
+	if (k == TileProps::CRUMBLE) { tprops.crumble [t] = f; tprops.anim [t].clear (); }
+	else { tprops.anim [t] = f; tprops.crumble [t].clear (); }
+	tprops_dirty = true;
+	sheet_view->redraw ();
+	if (on_change) on_change (this);
 }
 
 void PixelEditor::select (int i) {
@@ -557,7 +617,9 @@ void PixelEditor::select (int i) {
 	canvas->redraw ();
 	preview->redraw ();
 	update_labels ();
+	show_tprops ();
 }
+
 
 void PixelEditor::set_size (int w, int h) {
 	pw = std::clamp (w, 1, 8); ph = std::clamp (h, 1, 8);
@@ -730,8 +792,24 @@ void PixelEditor::relabel () {
 	l_pattern->label (tr ("pixel.pattern"));
 	b_addrow->label (tr ("pixel.add_row"));
 	s_w->value (pw); s_h->value (ph);
-	if (sprites) { l_pattern->hide (); s_w->hide (); s_h->hide (); c_btn [2]->show (); b_addrow->show (); b_mask->show (); }
-	else { l_pattern->show (); s_w->show (); s_h->show (); c_btn [2]->hide (); b_addrow->hide (); b_mask->hide (); }
+	l_does->label (tr ("pixel.does"));
+	in_frames->label (tr ("pixel.frames"));
+	in_frames->tooltip (tr ("pixel.frames_tip"));
+	{
+		int v = ch_does->value ();
+		ch_does->clear ();
+		for (const char *k : { "pixel.does_none", "pixel.does_left", "pixel.does_right", "pixel.does_crumble" }) {
+			std::string s = tr (k);
+			std::string esc;
+			for (char ch : s) { if (ch == '/' || ch == '&' || ch == '_' || ch == '\\') esc += '\\'; esc += ch; }
+			ch_does->add (esc.c_str ());
+		}
+		ch_does->value (v < 0 ? 0 : v);
+	}
+	if (sprites) { l_pattern->hide (); s_w->hide (); s_h->hide (); c_btn [2]->show (); b_addrow->show (); b_mask->show ();
+		l_does->hide (); ch_does->hide (); in_frames->hide (); }
+	else { l_pattern->show (); s_w->show (); s_h->show (); c_btn [2]->hide (); b_addrow->hide (); b_mask->hide ();
+		l_does->show (); ch_does->show (); in_frames->show (); show_tprops (); }
 	set_tool (tool);
 	update_labels ();
 }

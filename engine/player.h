@@ -11,7 +11,9 @@
  *   player_touch    px py, cmap                   touch (deadly cells)
  *
  * The collision map (cmap, 32x22 bytes, see put_tile in printer.h):
- *   0 free, C_SOLID 1, C_DEADLY 2, C_PLATFORM 3 (solid from above only).
+ *   bits 0-1: 0 free, C_SOLID 1, C_DEADLY 2, C_PLATFORM 3 (solid from
+ *   above only); bits 2-7: what the tile does (tprops.h: conveyors,
+ *   crumbling, animated)
  *
  * Frames (gfx/sprites.png, facing right; the converter mirrors them to
  * PF_LEFT on): 0 standing, 1 2 walking, 3 jumping, 4 falling, 5 dead.
@@ -114,6 +116,7 @@ void cm_lib (void) {
 		.ccs_loop
 			push af
 			call cm_cell
+			and 3
 			cp  1
 			jr  z, ccs_hit
 			pop af
@@ -127,8 +130,8 @@ void cm_lib (void) {
 			ret
 
 		; Row A, the columns the player covers (px >> 3 .. (px + 15) >> 3):
-		; A = the OR of their cells, and E = 1 if one is C_SOLID (not a
-		; platform). Uses B C D HL.
+		; A = the OR of their cells (tprops.h bits too), and E = 1 if one
+		; is C_SOLID (not a platform). Uses B C D HL.
 		.cm_row_or
 			ld  (_cm_row), a
 			ld  a, (_px)
@@ -149,10 +152,13 @@ void cm_lib (void) {
 		.cro_loop
 			ld  a, (_cm_row)
 			call cm_cell
+			ld  d, a
+			and 3
 			cp  1
 			jr  nz, cro_notsolid
 			ld  (_cm_col), a
 		.cro_notsolid
+			ld  a, d
 			ld  hl, _cm_n
 			or  (hl)
 			ld  (hl), a
@@ -315,6 +321,47 @@ void step_lib (void) {
 		.of_no
 			xor a
 			ret
+
+	#ifdef USE_CONVEYORS
+		; standing on a conveyor (gfx/tiles.txt): CONVEYOR_SPEED pixels its
+		; way (none if the feet are on both kinds at once)
+		.pm_conveyor
+			ld  a, (_p_plat)
+			cp  255
+			ret nz
+			ld  a, (_py)
+			ld  b, a
+			and 7
+			ret nz
+			ld  a, b
+			rrca
+			rrca
+			rrca
+			and 31
+			add a, 2
+			call cm_row_or
+			and 12
+			ret z
+			cp  12
+			ret z
+			ld  b, CONVEYOR_SPEED
+			cp  4
+			jr  nz, pmc_right
+		.pmc_left
+			push bc
+			call step_left
+			pop bc
+			ret c
+			djnz pmc_left
+			ret
+		.pmc_right
+			push bc
+			call step_right
+			pop bc
+			ret c
+			djnz pmc_right
+			ret
+	#endif
 	#endasm
 }
 
@@ -335,6 +382,12 @@ void player_move (void) {
 
 		; ---------------------------------------------------- on the ground
 		.pm_ground
+	#ifdef USE_CRUMBLE
+			call pm_crumble             ; (tprops.h)
+	#endif
+	#ifdef USE_CONVEYORS
+			call pm_conveyor
+	#endif
 			ld  a, (_k_left)
 			or  a
 			jr  z, pm_noleft
@@ -758,6 +811,7 @@ void player_touch (void) {
 			call cm_cell
 			pop de
 			pop bc
+			and 3
 			cp  C_DEADLY
 			jr  z, pt_dead
 			inc c

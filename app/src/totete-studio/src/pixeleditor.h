@@ -7,6 +7,9 @@
  *   editor's Pattern tool lays them (tile + row * W + column): draw the
  *   picture, then a pattern of that tile and size draws it in a room.
  *   Ink and paper.
+ *   What the tile does (gfx/tiles.txt, for the first tile selected):
+ *   nothing, conveyor left / right, crumbles; its frames (an animation,
+ *   or how it crumbles). Tiles that do something have a mark in the sheet.
  * Sprites: click a frame; ink, paper and see-through, edited in place.
  *   A frame with paper of its own has its own mask (red in the file);
  *   one without has the automatic mask (paper around the ink), shown and
@@ -20,6 +23,7 @@
 #pragma once
 #include "editors.h"
 #include "pixels.h"
+#include "tileprops.h"
 #include <vector>
 #include <memory>
 
@@ -31,14 +35,23 @@ class Fl_Button;
 class Fl_Box;
 class Fl_Scroll;
 class Fl_Group;
+class Fl_Choice;
+class Fl_Input;
 
 class PixelEditor : public Editor {
 	friend class SheetView;
 	friend class PixelCanvas;
 	friend class PatternPreview;
-	std::string path, figures_path;
+	std::string path, figures_path, tprops_path;
 	Sheet sheet;
 	bool modified = false;
+	TileProps tprops;                   // gfx/tiles.txt (tiles only)
+	bool tprops_dirty = false;
+	Fl_Box *l_does;
+	Fl_Choice *ch_does;
+	Fl_Input *in_frames;
+	void show_tprops ();
+	void set_tprops ();
 	std::string warning;                // shown once in the note
 	struct Fig { int first; std::string name; bool face; };
 	std::vector<Fig> figs;
@@ -65,7 +78,7 @@ public:
 	int col [2] = { PX_INK, PX_PAPER }; // left / right button
 
 	PixelEditor (int x, int y, int w, int h, const std::string &png);
-	bool dirty () const override { return modified; }
+	bool dirty () const override { return modified || tprops_dirty; }
 	bool save () override;
 	void reload () override;
 	void relabel () override;

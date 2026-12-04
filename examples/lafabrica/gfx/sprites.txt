@@ -1,0 +1,21 @@
+# LA FABRICA: the baddies' figures in gfx/sprites.png (16x16 frames, 16 a
+# row: frame = row * 16 + column). Frames 0-5 are Phantomas, facing right:
+# 0 standing, 1 2 walking, 3 jumping, 4 falling, 5 dead (blank: none).
+# Each line: FIRST_FRAME NAME [face]: two frames from FIRST_FRAME; "face"
+# if they face right and should be mirrored when it goes left.
+6  devil     face
+8  bubble    face
+10 drop
+12 platform
+14 bird      face
+16 robot     face
+18 cog
+20 gas
+22 spark
+24 crow      face
+26 drone     face
+28 worker    face
+30 bat
+32 blob      face
+34 saw
+36 pigeon    face

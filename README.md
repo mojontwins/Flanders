@@ -15,6 +15,9 @@ engine/                      the engine, ready to copy (New project does it)
   sfx_player.h, beeptune.h, config.def, sound/
 examples/starter/            one room: the smallest game, New project's default
 examples/demo/               a three-room game using every part
+examples/lafabrica/          a 49-room game: conveyors, floors that crumble,
+                             animated tiles, chimneys puffing gas (and the
+                             Python tools that designed and checked it)
 docs/                        the manual (English, Spanish; F1 in the Studio)
 env/bin/windows, env/bin/linux   command line tools: totete, zx0...
 env/z88dk/                   the minimal z88dk (both systems)

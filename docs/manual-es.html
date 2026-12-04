@@ -21,6 +21,7 @@ carpeta de ficheros de texto e imágenes; TOTETE Studio los edita y construye la
 <li><a href="#sfx">Efectos de sonido</a></li>
 <li><a href="#music">Música del título</a></li>
 <li><a href="#pixels">Tiles y sprites (el editor de píxeles)</a></li>
+<li><a href="#tprops">Lo que hacen los tiles (gfx/tiles.txt)</a></li>
 <li><a href="#code">Tu propio código</a></li>
 <li><a href="#api">Guía del programador</a></li>
 <li><a href="#cpc">Juegos de Amstrad CPC</a></li>
@@ -66,6 +67,7 @@ compilar guarda antes.</p>
 <tr><td>Mapa</td><td><tt>gfx/map.txt</tt></td><td>las pantallas y sus salidas; debajo, cada pantalla y los fondos</td></tr>
 <tr><td>Pantallas</td><td><tt>gfx/rooms.txt</tt> + <tt>gfx/map.txt</tt></td><td>el dibujo de cada pantalla y sus enemigos</td></tr>
 <tr><td>tiles.png</td><td><tt>gfx/tiles.png</tt></td><td>256 tiles de 8x8 (0-63 son la fuente)</td></tr>
+<tr><td>(en tiles.png)</td><td><tt>gfx/tiles.txt</tt></td><td>lo que hacen algunos tiles: cintas, suelos que se desmoronan, animaciones (opcional; ver <a href="#tprops">Lo que hacen los tiles</a>)</td></tr>
 <tr><td>sprites.png</td><td><tt>gfx/sprites.png</tt></td><td>fotogramas de 16x16: el jugador y los enemigos</td></tr>
 <tr><td>Figuras</td><td><tt>gfx/sprites.txt</tt></td><td>qué fotogramas usa cada figura de enemigo</td></tr>
 <tr><td>Script</td><td><tt>gfx/script.txt</tt></td><td>lo que pasa: banderas, textos, puertas, ganar</td></tr>
@@ -183,6 +185,7 @@ puede tener una pantalla.</p>
 <tr><td>platform</td><td>como linear, inofensiva: lleva al jugador</td></tr>
 <tr><td>faller</td><td>cae en una columna al azar de Y1 a Y2 y luego anda</td></tr>
 <tr><td>toggle</td><td>las celdas (X1,Y1)-(X2,Y2) cambian entre un tile mortal y nada</td></tr>
+<tr><td>vent</td><td>una bocanada (gas, vapor, humo) sube desde (X1,Y1) hasta Y2, desaparece, espera X2 frames y vuelve a salir: chimeneas y tuberías para medir los saltos</td></tr>
 </table>
 
 <p>Una línea del mapa: <tt>COMPORTAMIENTO X1 Y1 X2 Y2 SPEED FIGURA TINTA</tt>
@@ -259,7 +262,7 @@ después de morir.</p>
 <tr><td><tt>NPANT</tt></td><td>la pantalla en la que está el jugador (su número)</td></tr>
 <tr><td><tt>PX</tt>, <tt>PY</tt></td><td>la esquina superior izquierda del jugador en píxeles (PX 0-240, PY 0-160); el jugador mide 16x16, un carácter 8</td></tr>
 <tr><td><tt>LIFE</tt></td><td>vidas (o energía, según la configuración). Escribirla actualiza el marcador</td></tr>
-<tr><td><tt>EN_T</tt>, <tt>EN_X</tt>, <tt>EN_Y</tt></td><td>el último enemigo que tocó al jugador: el número de su comportamiento (list.txt: linear 1, chaser 2, random 3, drop 4, ghost 5, bouncer 6, hopper 7, platform 8, faller 9, toggle 10) y dónde estaba</td></tr>
+<tr><td><tt>EN_T</tt>, <tt>EN_X</tt>, <tt>EN_Y</tt></td><td>el último enemigo que tocó al jugador: el número de su comportamiento (list.txt: linear 1, chaser 2, random 3, drop 4, ghost 5, bouncer 6, hopper 7, platform 8, faller 9, toggle 10, vent 11) y dónde estaba</td></tr>
 <tr><td><tt>HDR1</tt></td><td>el número HDR1 de la pantalla (en el editor de pantallas): sirve para marcar tipos de pantalla</td></tr>
 </table>
 
@@ -458,6 +461,14 @@ editor de pantallas: la primera fila del dibujo son los tiles
 <tt>T, T+1 ... T+W-1</tt>, la siguiente <tt>T+W ...</tt>. Dibuja aquí un arbusto
 de 2 x 2 y usa en una pantalla un patrón 2 x 2 del tile T. La vista previa
 muestra el patrón repetido.</p>
+<p><b>Qué hace el tile</b> (bajo la vista previa): nada (su color en cada pantalla
+dice si es sólido, mortal...), una <b>cinta</b> que te lleva a la izquierda o a
+la derecha, o un suelo que <b>se desmorona</b> al pisarlo. <b>Frames</b>:
+números de tile. Para uno que se desmorona, los frames que muestra mientras cede;
+para cualquier otro, una <b>animación</b>: el tile y después estos, una y otra vez
+(la banda de una cinta, lava, un engranaje que gira). Los tiles que hacen algo
+llevan una marca en la hoja: azul las cintas, amarillo los que se desmoronan,
+verde los animados. Se guarda en <tt>gfx/tiles.txt</tt>, junto con los tiles.</p>
 
 <h3>sprites.png</h3>
 <p>Fotogramas de 16x16, 16 por fila. Los fotogramas 0-5 son el jugador mirando a
@@ -481,6 +492,36 @@ intercambia. Voltear (H, V), girar (T), las flechas desplazan dando la vuelta,
 Invertir (I), Borrar (Supr), Copiar y Pegar (Ctrl+C, Ctrl+V; también entre
 tiles y fotogramas), Deshacer / Rehacer. Mayús+flechas eligen otro tile o
 fotograma. Al guardar se actualizan las pantallas abiertas y el mapa.</p>
+
+<hr>
+<a name="tprops"></a>
+<h2>Lo que hacen los tiles (gfx/tiles.txt)</h2>
+<p>El color de un tile dice si una celda es sólida, mortal o plataforma; algunos
+tiles además <b>hacen</b> algo, dondequiera que se dibujen (una pantalla, un
+fondo, el DRAW del script, un toggle). <tt>gfx/tiles.txt</tt> los lista; el
+editor de píxeles lo edita por ti. Sin el fichero, ningún tile hace nada.</p>
+<table border="1" cellpadding="4">
+<tr><td><b>Línea</b></td><td><b>Hace</b></td></tr>
+<tr><td><tt>conveyor_left TILE...</tt></td><td>estar encima lleva al jugador a la izquierda, <tt>CONVEYOR_SPEED</tt> píxeles por frame (andar en contra es más lento, saltar no cambia)</td></tr>
+<tr><td><tt>conveyor_right TILE...</tt></td><td>lo mismo, a la derecha. Encima de las dos clases a la vez: no empuja</td></tr>
+<tr><td><tt>crumble TILE FRAME...</tt></td><td>cuando el jugador lo pisa, muestra cada frame (<tt>CRUMBLE_FRAMES</tt> frames cada uno) y desaparece: la celda queda libre, vacía con su paper. Dale un color sólido o de plataforma y pon lava o un hueco debajo. Vuelve al entrar otra vez en la pantalla (o al perder una vida). Hasta 4 tiles de este tipo por juego</td></tr>
+<tr><td><tt>anim TILE FRAME...</tt></td><td>el tile y después cada frame (hasta 8), <tt>ANIM_SPEED</tt> frames cada uno, una y otra vez. Una celda que se redibuja se para. Como mucho se mueven <tt>ANIM_MAX</tt> celdas por pantalla (6 bytes cada una)</td></tr>
+<tr><td><tt>keep TILE... | PRIMERO-ÚLTIMO</tt></td><td>estos tiles van al juego aunque ninguna pantalla los dibuje: los que dibuja tu código C (un título con gráficos de bloque, el marcador)</td></tr>
+</table>
+<p>Una cinta puede además estar animada (dos líneas); uno que se desmorona, no.
+Los frames de los tiles en uso entran solos en el juego. El efecto
+<tt>CRUMBLE</tt>, si sound/sfx.txt lo tiene, suena cuando un suelo empieza a
+ceder. La sección <b>Tiles</b> de la configuración tiene las velocidades. En el
+editor de pantallas, K muestra también las cintas (flechas) y los suelos que se
+desmoronan (puntos).</p>
+<pre>
+# una cinta que lleva a la izquierda, moviéndose; lava que burbujea; un suelo que cede
+conveyor_left  205 210 211
+anim 205 208 207 206
+anim 214 215 216
+crumble 234 235 236
+keep 152-167
+</pre>
 
 <hr>
 <a name="code"></a>
@@ -591,14 +632,14 @@ sc_warp_y = y; sc_warp = 1;</tt>.</p>
 <tr><td><tt>en_t en_x en_y</tt></td><td>el último enemigo que tocó al jugador</td></tr>
 <tr><td><tt>flags []</tt></td><td>las banderas del script (<tt>MAX_FLAGS</tt>, 32): C y el script pueden hablarse a través de ellas</td></tr>
 <tr><td><tt>k_left k_right k_hi k_lo k_fire</tt></td><td>los controles en este frame (teclas, Sinclair, Kempston); <tt>k_fire_new</tt> solo en el frame en que se pulsa FUEGO</td></tr>
-<tr><td><tt>cmap [32 * fila + col]</tt></td><td>el mapa de colisiones de la pantalla (filas 0-21): 0 libre, <tt>C_SOLID</tt>, <tt>C_DEADLY</tt>, <tt>C_PLATFORM</tt></td></tr>
+<tr><td><tt>cmap [32 * fila + col]</tt></td><td>el mapa de colisiones de la pantalla (filas 0-21): los bits 0-1 son 0 libre, <tt>C_SOLID</tt>, <tt>C_DEADLY</tt>, <tt>C_PLATFORM</tt> (compara <tt>cmap [i] &amp; 3</tt>); los bits de arriba son los de tiles.txt: 4 cinta a la izquierda, 8 a la derecha, 16 se desmorona (6-7: cuál), 32 animado (tprops.h)</td></tr>
 </table>
 
 <h3>Dibujar (printer.h)</h3>
 <table border="1" cellpadding="4">
 <tr><td><b>Llamada</b></td><td><b>Lee</b></td><td><b>Hace</b></td></tr>
 <tr><td><tt>put_raw ()</tt></td><td><tt>t_row t_col t_attr t_tile</tt></td><td>un tile en pantalla, sin tocar el mapa de colisiones</td></tr>
-<tr><td><tt>put_tile ()</tt></td><td>lo mismo</td><td>un tile de pantalla: la celda de colisión sigue al color (BRIGHT sólida, FLASH mortal, las dos plataforma)</td></tr>
+<tr><td><tt>put_tile ()</tt></td><td>lo mismo</td><td>un tile de pantalla: la celda de colisión sigue al color (BRIGHT sólida, FLASH mortal, las dos plataforma) y a lo que hace el tile (tiles.txt)</td></tr>
 <tr><td><tt>print_str ()</tt></td><td><tt>sp_s t_row t_col t_attr</tt></td><td>una cadena; <tt>|</tt> sigue en la misma columna una fila más abajo</td></tr>
 <tr><td><tt>print_num ()</tt>, <tt>print_num2 ()</tt></td><td><tt>t_num t_row t_col t_attr</tt></td><td>3 cifras (0-255), 2 cifras (0-99)</td></tr>
 <tr><td><tt>type_text ()</tt></td><td><tt>sp_s t_row t_col t_attr</tt></td><td>una cadena letra a letra (con SFX_TICK en cada una, si existe)</td></tr>

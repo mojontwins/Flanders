@@ -64,7 +64,8 @@ void put_raw (void) {
 /* a room tile: tile t_tile at (t_row, t_col) in colour t_attr. The colour
    also says what the cell is (gfx/rooms.txt): BRIGHT = solid, FLASH =
    deadly, both = a platform (solid from above only). FLASH isn't shown.
-   Tile 255 draws nothing (an invisible wall). */
+   Tile 255 draws nothing (an invisible wall). gfx/tiles.txt may give the
+   tile more (conveyors, crumbling, animated: tprops.h). */
 void put_tile (void) {
 	#asm
 			ld  a, (_t_row)             ; HL = cmap + row * 32 + col
@@ -86,6 +87,10 @@ void put_tile (void) {
 			rlca                        ; bit 7 (FLASH) -> bit 1,
 			rlca                        ; bit 6 (BRIGHT) -> bit 0
 			and 3
+	#ifdef HAS_TPROPS
+			ld  c, a                    ; and the tile own bits (tprops.h)
+			call tp_cell
+	#endif
 			ld  (hl), a                 ; C_SOLID 1, C_DEADLY 2, C_PLATFORM 3
 			res 7, b                    ; FLASH not shown
 			ld  a, (_t_tile)
@@ -175,6 +180,9 @@ void print_num2 (void) {
    whole collision map free */
 void cls_area (void) {
 	#asm
+	#ifdef HAS_TPROPS
+			call tp_clear
+	#endif
 			ld  hl, _cmap
 			ld  de, _cmap + 1
 			ld  bc, 767

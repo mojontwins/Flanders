@@ -256,6 +256,7 @@ void wait_key (void) {
 
 void hud_life (void);
 #include "printer.h"
+#include "tprops.h"
 #include "player.h"
 #include "enemies.h"
 #include "script.h"
@@ -450,6 +451,7 @@ unsigned char play (void) {
 			#endif
 			user_frame ();
 			player_move ();
+			tiles_tick ();
 			if (!exit_dir && !dead) {
 				touch = hit = 0;
 				player_touch ();

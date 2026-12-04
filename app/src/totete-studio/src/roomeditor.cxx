@@ -2,6 +2,7 @@
  * TOTETE Studio - roomeditor.cxx
  */
 #include "roomeditor.h"
+#include "tileprops.h"
 #include "i18n.h"
 #include "theme.h"
 #include "files.h"
@@ -209,8 +210,11 @@ public:
 		}
 		if (ed->solid) {
 			/* the cells as the engine will take them: last object wins */
-			int a [22][32];
+			int a [22][32], tl [22][32];
 			for (auto &r : a) for (int &c : r) c = 0;
+			for (auto &r : tl) for (int &c : r) c = 0;
+			TileProps tp;
+			tp.load (join (join (ed->dir, "gfx"), "tiles.txt"));
 			int b = ed->rooms.rooms [ed->di].bg ? ed->rooms.backdrop_index (ed->rooms.rooms [ed->di].bg) : -1;
 			std::vector<RoomObj> all;
 			if (b >= 0) { auto bo = ed->rooms.rooms [b].objects (); all.insert (all.end (), bo.begin (), bo.end ()); }
@@ -218,8 +222,30 @@ public:
 			for (auto &o : all) {
 				if (o.kind.empty ()) continue;
 				for (int r = o.y; r <= (o.kind == "char" ? o.y : o.y2) && r < 22; r ++)
-					for (int c = o.x; c <= (o.kind == "char" ? o.x : o.x2) && c < 32; c ++) a [r][c] = (o.attr >> 6) & 3;
+					for (int c = o.x; c <= (o.kind == "char" ? o.x : o.x2) && c < 32; c ++) {
+						a [r][c] = (o.attr >> 6) & 3;
+						int t = o.code;
+						if (o.kind == "zigzag") t = o.code + ((c - o.x + r - o.y) & 1);
+						else if (o.kind == "pattern" && t != 255) t = o.code + ((r - o.y) % std::max (1, o.h)) * o.w + (c - o.x) % std::max (1, o.w);
+						tl [r][c] = t & 255;
+					}
 			}
+			/* what the tiles do (gfx/tiles.txt): arrows on conveyors, dots on
+			   floors that crumble */
+			for (int r = 0; r < 22; r ++)
+				for (int c = 0; c < 32; c ++) {
+					int k = tp.kind [tl [r][c]];
+					if (!k) continue;
+					int X = ox + c * 8 * z, Y = oy + r * 8 * z, m = 8 * z;
+					if (k == TileProps::CRUMBLE) {
+						fl_color (fl_rgb_color (255, 200, 0));
+						for (int i = 1; i < 4; i ++) fl_rectf (X + i * m / 4 - 1, Y + m / 2 - 1, 3, 3);
+					} else {
+						fl_color (fl_rgb_color (0, 230, 255));
+						int d = k == TileProps::CONV_LEFT ? -1 : 1, cx = X + m / 2, cy = Y + m / 2;
+						fl_polygon (cx + d * m / 3, cy, cx - d * m / 4, cy - m / 4, cx - d * m / 4, cy + m / 4);
+					}
+				}
 			for (int r = 0; r < 22; r ++)
 				for (int c = 0; c < 32; c ++) {
 					if (!a [r][c]) continue;

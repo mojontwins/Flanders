@@ -24,6 +24,7 @@
 #   faller    drops at a random column of X1..X2 from Y1 to Y2, then walks
 #   toggle    cells (X1,Y1)-(X2,Y2) (characters) switch every SPEED x 8
 #             frames between TILE in ATTR (deadly) and nothing
+#   vent      a puff rises from (X1,Y1) up to Y2, goes, waits X2 frames
 linear    1  sprite                     shape path
 chaser    2  sprite                     shape span
 random    3  sprite                     shape span
@@ -34,3 +35,4 @@ hopper    7  sprite                     shape span  Y2 "hop height"
 platform  8  sprite harmless carries    shape path
 faller    9  sprite                     shape box
 toggle    10 tiles                      shape cells  SPEED "time each way (x 8 frames)"
+vent      11 sprite                     shape fall  X2 "wait (frames)"  Y2 "top"

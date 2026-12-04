@@ -21,6 +21,7 @@ files; TOTETE Studio edits them and builds the tape.</p>
 <li><a href="#sfx">Sound effects</a></li>
 <li><a href="#music">Title music</a></li>
 <li><a href="#pixels">Tiles and sprites (the pixel editor)</a></li>
+<li><a href="#tprops">What tiles do (gfx/tiles.txt)</a></li>
 <li><a href="#code">Your own code</a></li>
 <li><a href="#api">Programmer's guide</a></li>
 <li><a href="#cpc">Amstrad CPC games</a></li>
@@ -66,6 +67,7 @@ all of them; building saves first.</p>
 <tr><td>Map</td><td><tt>gfx/map.txt</tt></td><td>the rooms and their exits; under it each room and the backdrops</td></tr>
 <tr><td>Rooms</td><td><tt>gfx/rooms.txt</tt> + <tt>gfx/map.txt</tt></td><td>each room's drawing and its baddies</td></tr>
 <tr><td>tiles.png</td><td><tt>gfx/tiles.png</tt></td><td>256 tiles of 8x8 (0-63 are the font)</td></tr>
+<tr><td>(in tiles.png)</td><td><tt>gfx/tiles.txt</tt></td><td>what some tiles do: conveyors, floors that crumble, animations (optional; see <a href="#tprops">What tiles do</a>)</td></tr>
 <tr><td>sprites.png</td><td><tt>gfx/sprites.png</tt></td><td>16x16 frames: the player and the baddies</td></tr>
 <tr><td>Figures</td><td><tt>gfx/sprites.txt</tt></td><td>which frames each baddie figure uses</td></tr>
 <tr><td>Script</td><td><tt>gfx/script.txt</tt></td><td>what happens: flags, texts, doors, winning</td></tr>
@@ -178,6 +180,7 @@ MAX_ENEMIES (configuration) is how many a room may have.</p>
 <tr><td>platform</td><td>like linear, harmless: carries the player</td></tr>
 <tr><td>faller</td><td>drops at a random column from Y1 to Y2, then walks</td></tr>
 <tr><td>toggle</td><td>cells (X1,Y1)-(X2,Y2) switch between a deadly tile and nothing</td></tr>
+<tr><td>vent</td><td>a puff (gas, steam, smoke) rises from (X1,Y1) up to Y2, goes, waits X2 frames, comes out again: chimneys and pipes to time your jumps by</td></tr>
 </table>
 
 <p>A map line: <tt>BEHAVIOUR X1 Y1 X2 Y2 SPEED FIGURE INK</tt> (pixels; INK + 64
@@ -253,7 +256,7 @@ spot), and the room looks right after dying too.</p>
 <tr><td><tt>NPANT</tt></td><td>the room the player is in (its number)</td></tr>
 <tr><td><tt>PX</tt>, <tt>PY</tt></td><td>the player's top-left corner in pixels (PX 0-240, PY 0-160); the player is 16x16, a character is 8</td></tr>
 <tr><td><tt>LIFE</tt></td><td>lives (or energy, by the configuration). Writing it updates the HUD</td></tr>
-<tr><td><tt>EN_T</tt>, <tt>EN_X</tt>, <tt>EN_Y</tt></td><td>the baddie that touched the player last: its behaviour's number (list.txt: linear 1, chaser 2, random 3, drop 4, ghost 5, bouncer 6, hopper 7, platform 8, faller 9, toggle 10) and where it was</td></tr>
+<tr><td><tt>EN_T</tt>, <tt>EN_X</tt>, <tt>EN_Y</tt></td><td>the baddie that touched the player last: its behaviour's number (list.txt: linear 1, chaser 2, random 3, drop 4, ghost 5, bouncer 6, hopper 7, platform 8, faller 9, toggle 10, vent 11) and where it was</td></tr>
 <tr><td><tt>HDR1</tt></td><td>the room's HDR1 number (set in the room editor): a way to mark kinds of rooms</td></tr>
 </table>
 
@@ -447,6 +450,14 @@ picture, laid out the way the room editor's Pattern tool draws them: the first
 row of the picture is tiles <tt>T, T+1 ... T+W-1</tt>, the next row
 <tt>T+W ...</tt>. Draw a 2 x 2 bush here, then use a 2 x 2 pattern of tile
 T in a room. The preview shows the pattern repeated.</p>
+<p><b>What the tile does</b> (under the preview): nothing (its colour in each room
+says solid, deadly...), a <b>conveyor</b> carrying you left or right, or a floor
+that <b>crumbles</b> under your feet. <b>Frames</b>: tile numbers. For a
+crumbling tile, the frames it shows as it gives way; for any other, an
+<b>animation</b>: the tile, then these, over and over (a conveyor's belt, lava,
+a turning gear). Tiles that do something get a mark in the sheet: blue
+conveyors, yellow crumbling, green animated. It is kept in
+<tt>gfx/tiles.txt</tt>, saved with the tiles.</p>
 
 <h3>sprites.png</h3>
 <p>16x16 frames, 16 a row. Frames 0-5 are the player facing right: standing,
@@ -467,6 +478,35 @@ paints the first colour, the right one the second; X swaps them. Flip (H, V),
 rotate (T), arrows shift with wrapping, Invert (I), Clear (Delete), Copy and
 Paste (Ctrl+C, Ctrl+V; also between tiles and frames), Undo / Redo. Shift+arrows
 choose another tile or frame. Saving updates the open rooms and the map.</p>
+
+<hr>
+<a name="tprops"></a>
+<h2>What tiles do (gfx/tiles.txt)</h2>
+<p>A tile's colour says whether a cell is solid, deadly or a platform; some tiles
+also <b>do</b> something, wherever they are drawn (a room, a backdrop, the
+script's DRAW, a toggle). <tt>gfx/tiles.txt</tt> lists them; the pixel editor
+edits it for you. Without the file, no tile does anything.</p>
+<table border="1" cellpadding="4">
+<tr><td><b>Line</b></td><td><b>Does</b></td></tr>
+<tr><td><tt>conveyor_left TILE...</tt></td><td>standing on it carries the player left, <tt>CONVEYOR_SPEED</tt> pixels a frame (walking against it is slower, jumping off is fine)</td></tr>
+<tr><td><tt>conveyor_right TILE...</tt></td><td>the same, to the right. On both kinds at once: no push</td></tr>
+<tr><td><tt>crumble TILE FRAME...</tt></td><td>once the player stands on it, it shows each frame (<tt>CRUMBLE_FRAMES</tt> frames each) and is gone: the cell is free, empty in its paper. Give it a solid or platform colour and put lava or a pit under it. It comes back when the room is entered again (or after a life is lost). Up to 4 crumbling tiles in a game</td></tr>
+<tr><td><tt>anim TILE FRAME...</tt></td><td>the tile, then each frame (up to 8), <tt>ANIM_SPEED</tt> frames each, over and over. A cell drawn over stops. At most <tt>ANIM_MAX</tt> cells in a room move (each costs 6 bytes)</td></tr>
+<tr><td><tt>keep TILE... | FIRST-LAST</tt></td><td>these tiles go into the game even if no room draws them: tiles your C code draws (a title in block graphics, a HUD)</td></tr>
+</table>
+<p>A conveyor can also be animated (two lines); a crumbling tile can't. Frames
+of tiles in use go into the game by themselves. The sound effect
+<tt>CRUMBLE</tt>, if sound/sfx.txt has one, plays when a floor starts to give
+way. The configuration's <b>Tiles</b> section has the speeds. In the room
+editor, K shows conveyors (arrows) and crumbling floors (dots) as well.</p>
+<pre>
+# a belt carrying you left, moving; lava bubbling; a floor that gives way
+conveyor_left  205 210 211
+anim 205 208 207 206
+anim 214 215 216
+crumble 234 235 236
+keep 152-167
+</pre>
 
 <hr>
 <a name="code"></a>
@@ -575,14 +615,14 @@ change room: <tt>sc_warp_n = room; sc_warp_x = x; sc_warp_y = y; sc_warp = 1;</t
 <tr><td><tt>en_t en_x en_y</tt></td><td>the baddie that touched the player last</td></tr>
 <tr><td><tt>flags []</tt></td><td>the script's flags (<tt>MAX_FLAGS</tt>, 32): C and the script can talk through them</td></tr>
 <tr><td><tt>k_left k_right k_hi k_lo k_fire</tt></td><td>the controls this frame (keys, Sinclair, Kempston); <tt>k_fire_new</tt> only on the frame FIRE goes down</td></tr>
-<tr><td><tt>cmap [32 * row + col]</tt></td><td>the room's collision map (rows 0-21): 0 free, <tt>C_SOLID</tt>, <tt>C_DEADLY</tt>, <tt>C_PLATFORM</tt></td></tr>
+<tr><td><tt>cmap [32 * row + col]</tt></td><td>the room's collision map (rows 0-21): bits 0-1 are 0 free, <tt>C_SOLID</tt>, <tt>C_DEADLY</tt>, <tt>C_PLATFORM</tt> (compare <tt>cmap [i] &amp; 3</tt>); the bits above are tiles.txt's: 4 conveyor left, 8 right, 16 crumbling (6-7: which), 32 animated (tprops.h)</td></tr>
 </table>
 
 <h3>Drawing (printer.h)</h3>
 <table border="1" cellpadding="4">
 <tr><td><b>Call</b></td><td><b>Reads</b></td><td><b>Does</b></td></tr>
 <tr><td><tt>put_raw ()</tt></td><td><tt>t_row t_col t_attr t_tile</tt></td><td>a tile on the screen, the collision map untouched</td></tr>
-<tr><td><tt>put_tile ()</tt></td><td>same</td><td>a room tile: the collision cell follows the colour (BRIGHT solid, FLASH deadly, both platform)</td></tr>
+<tr><td><tt>put_tile ()</tt></td><td>same</td><td>a room tile: the collision cell follows the colour (BRIGHT solid, FLASH deadly, both platform) and what the tile does (tiles.txt)</td></tr>
 <tr><td><tt>print_str ()</tt></td><td><tt>sp_s t_row t_col t_attr</tt></td><td>a string; <tt>|</tt> goes on at the same column one row down</td></tr>
 <tr><td><tt>print_num ()</tt>, <tt>print_num2 ()</tt></td><td><tt>t_num t_row t_col t_attr</tt></td><td>3 digits (0-255), 2 digits (0-99)</td></tr>
 <tr><td><tt>type_text ()</tt></td><td><tt>sp_s t_row t_col t_attr</tt></td><td>a string letter by letter (SFX_TICK each, if there is one)</td></tr>

@@ -52,6 +52,12 @@ KEY_FIRE        key     default=' ' label="Action (the script's PRESS FIRE)" lab
 SINCLAIR        bool    default=1 only=zx label="Sinclair joystick (6 7 9 8 0)" label_es="Joystick Sinclair (6 7 9 8 0)"
 KEMPSTON        bool    default=0 only=zx label="Kempston joystick" label_es="Joystick Kempston"
 
+[Tiles]
+CONVEYOR_SPEED  number  default=1 min=1 max=4 label="Conveyor speed (pixels a frame)" help="Tiles marked conveyor_left / conveyor_right in gfx/tiles.txt" label_es="Velocidad de las cintas (píxeles por frame)" help_es="Tiles marcados conveyor_left / conveyor_right en gfx/tiles.txt"
+CRUMBLE_FRAMES  number  default=6 min=1 max=50 label="Crumbling: frames a step" help="Each frame of a crumble tile (gfx/tiles.txt) lasts this, and then it is gone" label_es="Al desmoronarse: frames por paso" help_es="Cada frame de un tile crumble (gfx/tiles.txt) dura esto, y luego desaparece"
+ANIM_SPEED      number  default=4 min=1 max=50 label="Animated tiles: frames a step" help="Tiles marked anim in gfx/tiles.txt" label_es="Tiles animados: frames por paso" help_es="Tiles marcados anim en gfx/tiles.txt"
+ANIM_MAX        number  default=24 min=1 max=64 label="Animated cells in a room, at most" help="Each costs 6 bytes; past it, cells stay still" label_es="Celdas animadas por pantalla, como mucho" help_es="Cada una cuesta 6 bytes; pasado el límite, se quedan quietas"
+
 [Memory]
 COMPRESS_ROOMS  bool    default=0 label="Compress the rooms (ZX0)" help="Saves memory in games with many rooms (about 20 or more); the build says how much" label_es="Comprimir las pantallas (ZX0)" help_es="Ahorra memoria en juegos con muchas pantallas (unas 20 o más); la compilación dice cuánto"
 

@@ -1,0 +1,71 @@
+# TOTETE: the sound effects, for sfx_player (engine/sfx_player.h). New
+# games get a copy as sound/sfx.txt; the engine needs the effects in
+# sound/required.txt. Each effect:
+#
+#   sfx NAME [priority]       a higher priority isn't cut by a lower one
+#       tone  FRAMES PITCH [SLIDE]
+#       noise FRAMES PITCH [SLIDE]
+#       rest  FRAMES
+#
+# FRAMES: 50ths of a second. PITCH: Hz (440) or the player's period (p40,
+# 1 high to 245 low). SLIDE: added to the period each frame (+ lower).
+# The sound plays in the time each frame leaves over: hear them with
+# "totete sfxwav GAME" (build/sfx_NAME.wav).
+
+sfx JUMP 1
+	tone 6 p109 -8
+
+sfx LAND 1
+	noise 2 p40
+
+sfx DIE 5
+	noise 4 p8
+	tone 25 p45 6
+	tone 10 p180 4
+
+sfx HIT 3
+	noise 2 p10
+	tone 6 p59 12
+
+sfx DRIP 2
+	tone 2 p30
+	tone 3 p60 10
+
+sfx TOGGLE 2
+	noise 3 p5 6
+
+sfx TICK 0
+	tone 1 p30
+
+sfx STAR 3
+	tone 3 p73
+	tone 3 p45
+	tone 4 p31
+
+sfx WIN 4
+	tone 8 p73
+	tone 8 p59
+	tone 8 p45
+	tone 8 p59
+	tone 8 p45
+	tone 25 p31
+
+sfx TREASURE 4
+	tone 3 p73
+	tone 3 p58
+	tone 3 p45
+	tone 3 p36
+	tone 8 p29
+
+sfx KEY 3
+	tone 2 p40
+	tone 2 p30
+	tone 4 p20
+
+sfx LIFE 3
+	tone 4 p60
+	tone 4 p45
+	tone 8 p30
+
+sfx CRUMBLE 1
+	noise 3 p20 4
