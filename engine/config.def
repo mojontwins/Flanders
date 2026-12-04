@@ -50,7 +50,7 @@ KEY_JUMP        key     default='q' label="Jump" label_es="Salto"
 KEY_JUMP2       key     default='a' none=1 label="Long jump / down" help="Mode 1: the long jump. Rooms marked fly: down" label_es="Salto largo / abajo" help_es="Modo 1: el salto largo. Pantallas marcadas fly: abajo"
 KEY_FIRE        key     default=' ' label="Action (the script's PRESS FIRE)" label_es="Acción (PRESS FIRE del script)"
 SINCLAIR        bool    default=1 only=zx label="Sinclair joystick (6 7 9 8 0)" label_es="Joystick Sinclair (6 7 9 8 0)"
-KEMPSTON        bool    default=0 only=zx label="Kempston joystick" label_es="Joystick Kempston"
+KEMPSTON        bool    default=0 only=zx label="Kempston joystick" help="Looked for at start: without an interface it stays off (the port would read garbage and move the player)" label_es="Joystick Kempston" help_es="Se busca al arrancar: sin interfaz se queda apagado (el puerto leería basura y movería al jugador)"
 
 [Tiles]
 CONVEYOR_SPEED  number  default=1 min=1 max=4 label="Conveyor speed (pixels a frame)" help="Tiles marked conveyor_left / conveyor_right in gfx/tiles.txt" label_es="Velocidad de las cintas (píxeles por frame)" help_es="Tiles marcados conveyor_left / conveyor_right en gfx/tiles.txt"

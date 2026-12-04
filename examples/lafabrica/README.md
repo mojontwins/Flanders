@@ -63,6 +63,8 @@ As any TOTETE game (see the manual), plus:
     compilation's sets.
   * `sim.py ROOM PX PY FACE JUMP`, `where.py ROOM`, `view.py ROOM...`: to look
     at one jump, at where the player can stand in a room, at rooms.
+  * `tour.sh ROOM...`: after a build, a screenshot of each room in the
+    headless emulator (`ZX=path/to/zxheadless design/tour.sh $(seq 0 48)`).
 
   Running `build.py` or `mkscript.py` overwrites rooms.txt, map.txt or
   script.txt: edit those in the Studio, or edit the design files, not both.

@@ -191,8 +191,26 @@ void wait_frames (void) {
    k_fire_new on the frame it is pressed) */
 unsigned char k_left, k_right, k_hi, k_lo, k_fire, k_fire_new, k_fire_old;
 unsigned int kc_left, kc_right, kc_jump, kc_jump2, kc_fire;
+unsigned char kemp_on;
+
+#if KEMPSTON
+/* is there a Kempston interface? Without one, port 31 reads the floating
+   bus: whatever the ULA is fetching (screen bytes, attributes), which can
+   look like a joystick pushed (top 3 bits clear) and moves the player on
+   its own. A Kempston at rest reads 0. So read the port for a few frames
+   (the beam goes through border and screen several times): any read with
+   one of the top 3 bits set, and there is no Kempston. */
+void kemp_find (void) {
+	kemp_on = 1;
+	for (gw = 0; gw < 1500; ++ gw)
+		if (inport (31) & 0xE0) { kemp_on = 0; return; }
+}
+#endif
 
 void keys_init (void) {
+	#if KEMPSTON
+		kemp_find ();
+	#endif
 	kc_left = sp_LookupKey (KEY_LEFT);
 	kc_right = sp_LookupKey (KEY_RIGHT);
 	kc_jump = sp_LookupKey (KEY_JUMP);
@@ -223,8 +241,8 @@ void read_keys (void) {
 		if (gi & 0x01) k_fire = 1;
 	#endif
 	#if KEMPSTON
-		gi = inport (31);
-		if (!(gi & 0xE0)) {                     /* a Kempston is there */
+		gi = kemp_on ? inport (31) : 0xFF;      /* only if one was found */
+		if (!(gi & 0xE0)) {
 			if (gi & 0x01) k_right = 1;
 			if (gi & 0x02) k_left = 1;
 			if (gi & 0x08) k_hi = 1;
