@@ -50,6 +50,8 @@
 unsigned char en [MAX_ENEMIES * EN_SIZE];
 unsigned char en_i;
 unsigned char en_count;
+unsigned char *en_hitp;                 /* the one that touched the player */
+unsigned char rain_n;                   /* rain: how many have fallen (RAIN) */
 
 /* ====================================================================== */
 /* Random numbers: 16 bit xorshift. A = a random byte (uses HL).           */
@@ -201,6 +203,8 @@ unsigned char rnd (void) {
 
 void enemies_init (void) {
 	#asm
+			xor a
+			ld  (_rain_n), a
 			ld  hl, _en                 ; clear them all
 			ld  de, _en + 1
 			ld  bc, MAX_ENEMIES * EN_SIZE - 1
@@ -267,6 +271,32 @@ void enemies_init (void) {
 			djnz ei_loop
 	#endasm
 }
+
+#ifdef USE_A_E6
+/* RESPAWN (script): the baddie at IX back where it started, set up again */
+void en_respawn_c (void) {
+	#asm
+		.en_respawn
+			ld  a, (ix+EN_X1)
+			ld  (ix+EN_X), a
+			ld  a, (ix+EN_Y1)
+			ld  (ix+EN_Y), a
+			ld  (ix+EN_ON), 1
+			ld  (ix+EN_CT), 0
+			ld  a, (ix+EN_T)
+			add a, a
+			ld  e, a
+			ld  d, 0
+			ld  hl, ei_jump
+			add hl, de
+			ld  a, (hl)
+			inc hl
+			ld  h, (hl)
+			ld  l, a
+			jp  (hl)
+	#endasm
+}
+#endif
 
 /* ====================================================================== */
 /* Moving them, one frame                                                  */
@@ -402,19 +432,42 @@ void enemies_hit (void) {
 			add hl, de
 			bit 1, (hl)
 			jr  z, eh_next
-			ld  a, (_px)                ; |X - px| < 12
-			sub (ix+EN_X)
-			jr  nc, eh_xpos
-			neg
-		.eh_xpos
-			cp  12
+			; the player hit box (config.h PLAYER_HIT_X Y W H, from px py)
+			; against the 16 x 16 of the baddie: they touch when
+			; 0 < X + 16 - (px + HIT_X) < HIT_W + 16, and the same down
+			ld  l, (ix+EN_X)
+			ld  h, 0
+			ld  de, 16 - (PLAYER_HIT_X)
+			add hl, de
+			ld  a, (_px)
+			ld  e, a
+			ld  d, 0
+			and a
+			sbc hl, de
+			jr  c, eh_next
+			jr  z, eh_next
+			ld  a, h
+			or  a
+			jr  nz, eh_next
+			ld  a, l
+			cp  PLAYER_HIT_W + 16
 			jr  nc, eh_next
-			ld  a, (_py)                ; |Y - py| < 13
-			sub (ix+EN_Y)
-			jr  nc, eh_ypos
-			neg
-		.eh_ypos
-			cp  13
+			ld  l, (ix+EN_Y)
+			ld  h, 0
+			ld  de, 16 - (PLAYER_HIT_Y)
+			add hl, de
+			ld  a, (_py)
+			ld  e, a
+			ld  d, 0
+			and a
+			sbc hl, de
+			jr  c, eh_next
+			jr  z, eh_next
+			ld  a, h
+			or  a
+			jr  nz, eh_next
+			ld  a, l
+			cp  PLAYER_HIT_H + 16
 			jr  nc, eh_next
 			ld  a, (ix+EN_T)
 			ld  (_en_t), a
@@ -422,6 +475,7 @@ void enemies_hit (void) {
 			ld  (_en_x), a
 			ld  a, (ix+EN_Y)
 			ld  (_en_y), a
+			ld  (_en_hitp), ix
 			ld  a, 1
 			ld  (_hit), a
 			ret

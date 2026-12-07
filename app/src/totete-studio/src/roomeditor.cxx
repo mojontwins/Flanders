@@ -235,8 +235,15 @@ public:
 			for (int r = 0; r < 22; r ++)
 				for (int c = 0; c < 32; c ++) {
 					int k = tp.kind [tl [r][c]];
-					if (!k) continue;
 					int X = ox + c * 8 * z, Y = oy + r * 8 * z, m = 8 * z;
+					int pp = tp.push_part (tl [r][c]);
+					if (pp >= 0) {                  /* a push block: its corner marks */
+						fl_color (fl_rgb_color (255, 90, 90));
+						int cx = X + ((pp & 1) ? m - 4 : 1), cy = Y + ((pp & 2) ? m - 4 : 1);
+						fl_rectf (cx, cy, 3, 3);
+						continue;
+					}
+					if (!k || k == TileProps::PUSH) continue;
 					if (k == TileProps::CRUMBLE) {
 						fl_color (fl_rgb_color (255, 200, 0));
 						for (int i = 1; i < 4; i ++) fl_rectf (X + i * m / 4 - 1, Y + m / 2 - 1, 3, 3);
@@ -483,6 +490,7 @@ public:
 			redraw ();
 			return 1;
 		case FL_KEYBOARD: return ed->handle (e);
+		case FL_FOCUS: case FL_UNFOCUS: return 1;   /* take_focus () on a click: keys come here */
 		}
 		return Fl_Widget::handle (e);
 	}
@@ -1117,13 +1125,23 @@ void RoomEditor::set_start_here () {
 }
 
 int RoomEditor::handle (int e) {
+	/* Ctrl+Z / Ctrl+Y also when the focus is elsewhere (the tree, a button):
+	   FLTK offers unhandled keys to everyone as a shortcut */
+	if (e == FL_SHORTCUT && visible_r ()) {
+		int k = Fl::event_key ();
+		bool ctrl = Fl::event_state () & (FL_CTRL | FL_COMMAND);
+		Fl_Widget *f = Fl::focus ();
+		bool typing = f && (dynamic_cast<Fl_Input_ *> (f) != 0);
+		if (ctrl && !typing && k == 'z') { if (Fl::event_state () & FL_SHIFT) redo (); else undo (); return 1; }
+		if (ctrl && !typing && k == 'y') { redo (); return 1; }
+	}
 	if (e == FL_KEYBOARD) {
 		int k = Fl::event_key ();
 		bool ctrl = Fl::event_state () & (FL_CTRL | FL_COMMAND);
 		Fl_Widget *f = Fl::focus ();
 		bool typing = f && (dynamic_cast<Fl_Input_ *> (f) != 0);
-		if (ctrl && k == 'z') { undo (); return 1; }
-		if (ctrl && k == 'y') { redo (); return 1; }
+		if (ctrl && !typing && k == 'z') { if (Fl::event_state () & FL_SHIFT) redo (); else undo (); return 1; }
+		if (ctrl && !typing && k == 'y') { redo (); return 1; }
 		if (!typing && !ctrl) {
 			if (k == FL_Delete || k == FL_BackSpace) { delete_selected (); return 1; }
 			if (k == FL_Left) { move_selected (-1, 0); return 1; }

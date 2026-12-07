@@ -306,6 +306,7 @@ pixel.does_none = Nada (su color dice si es sólido, mortal...)
 pixel.does_left = Cinta: te lleva a la izquierda
 pixel.does_right = Cinta: te lleva a la derecha
 pixel.does_crumble = Se desmorona al pisarlo
+pixel.does_push = Un bloque empujable (2x2: este tile es su esquina de arriba a la izquierda)
 pixel.frames = Frames
 pixel.frames_tip = Números de tile. Una animación: el tile y después estos, una y otra vez. Al desmoronarse: los frames que muestra antes de desaparecer. (gfx/tiles.txt)
 config.section.Tiles = Tiles

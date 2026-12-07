@@ -301,6 +301,7 @@ pixel.does_none = Nothing (its colour says solid, deadly...)
 pixel.does_left = Conveyor: carries you left
 pixel.does_right = Conveyor: carries you right
 pixel.does_crumble = Crumbles under your feet
+pixel.does_push = A block to push (2x2: this tile is its top left)
 pixel.frames = Frames
 pixel.frames_tip = Tile numbers. An animation: the tile, then these, over and over. Crumbling: the frames it shows before it is gone. (gfx/tiles.txt)
 config.section.Tiles = Tiles

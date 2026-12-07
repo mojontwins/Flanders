@@ -6,6 +6,7 @@
  *
  *   conveyor_left TILE...  conveyor_right TILE...
  *   crumble TILE FRAME...  anim TILE FRAME...  keep TILE | FIRST-LAST
+ *   push TILE (a 2x2 block: TILE..TILE+3; one a game)
  *
  * Saving rewrites the file in that order; the comment lines at its top
  * stay, the rest of the comments go.
@@ -15,8 +16,9 @@
 #include <vector>
 
 struct TileProps {
-	enum { NONE = 0, CONV_LEFT = 1, CONV_RIGHT = 2, CRUMBLE = 3 };
-	int kind [256] = {};                    // NONE, CONV_LEFT, CONV_RIGHT, CRUMBLE
+	enum { NONE = 0, CONV_LEFT = 1, CONV_RIGHT = 2, CRUMBLE = 3, PUSH = 4 };  // PUSH: top left of a 2x2 push block
+	int kind [256] = {};                    // NONE, CONV_LEFT, CONV_RIGHT, CRUMBLE, PUSH
+	int push_part (int t) const;            // 0-3: which tile of the push block, -1 none
 	std::vector<int> crumble [256];         // crumble: its frames
 	std::vector<int> anim [256];            // anim: its frames
 	std::vector<std::string> keep;          // "152-167", "200"...

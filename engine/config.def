@@ -26,8 +26,11 @@ PLAYER_INK      ink     default=7 only=zx label="Player ink" label_es="Tinta del
 TURN_FIRST      bool    default=1 if="PLAYER_MODE==1" label="Turn before walking" help="A key the other way only turns round first" label_es="Girar antes de andar" help_es="Una tecla hacia el otro lado primero solo gira"
 JUMP_HEIGHT     number  default=34 min=8 max=80 if="PLAYER_MODE==2" label="Jump height (pixels)" label_es="Altura del salto (píxeles)"
 JUMP_LENGTH     number  default=48 min=0 max=128 if="PLAYER_MODE==2" label="Jump length (pixels)" label_es="Longitud del salto (píxeles)"
+JUMP_RISE       number  default=0 min=0 max=16 if="PLAYER_MODE==2" label="Jump: rise at a steady speed (pixels a frame)" help="0: an arc. More: straight up at that speed to the jump height, then the fall (as the BASIC games did, a cell at a time)" label_es="Salto: subida a velocidad fija (píxeles por frame)" help_es="0: un arco. Más: sube a esa velocidad hasta la altura del salto y luego cae (como los juegos en BASIC, celda a celda)"
+JUMP_HOVER      bool    default=0 if="PLAYER_MODE==2" label="Jump: a bump does not end it" help="Head against the ceiling, the jump goes on (still steering) till its time is up, and then the fall (as in the BASIC games)" label_es="Salto: un choque no lo acaba" help_es="Con la cabeza en el techo, el salto sigue (y se puede dirigir) hasta que se acaba su tiempo, y luego cae (como en los juegos en BASIC)"
 AIR_CONTROL     bool    default=0 label="Steer in the air" label_es="Dirigir en el aire"
 AIR_SPEED       number  default=1 min=1 max=4 if="AIR_CONTROL==1" label="Steering speed (pixels a frame)" label_es="Velocidad en el aire (píxeles por frame)"
+FALL_SPEED      number  default=0 min=0 max=8 label="Falling speed (pixels a frame)" help="0: faster and faster. More: always that speed" label_es="Velocidad de caída (píxeles por frame)" help_es="0: cada vez más rápido. Más: siempre esa velocidad"
 FALL_KILLS      number  default=0 min=0 max=176 label="Deadly fall (pixels)" help="A fall this long kills; 0: falls never kill" label_es="Caída mortal (píxeles)" help_es="Una caída así de larga mata; 0: las caídas nunca matan"
 WALK_SPEED      number  default=2 min=1 max=4 label="Walking speed (pixels a frame)" label_es="Velocidad al andar (píxeles por frame)"
 FLY_SPEED       number  default=2 min=1 max=4 label="Flying speed (pixels a frame)" help="In rooms marked fly" label_es="Velocidad al volar (píxeles por frame)" help_es="En las pantallas marcadas fly"
@@ -41,6 +44,10 @@ ENERGY          number  default=99 min=1 max=255 if="DAMAGE_MODE==2" label="Ener
 ENERGY_DRAIN    number  default=2 min=1 max=50 if="DAMAGE_MODE==2" label="Energy lost a frame while hurt" label_es="Energía perdida por frame mientras duele"
 
 [Baddies]
+PLAYER_HIT_X    number  default=4 min=-16 max=15 label="Player hit box: left (pixels)" help="Where the box that baddies hurt starts, from the player's left edge (the sprite is 16 x 16; less is harder, negative is out of the sprite)" label_es="Caja de daño del jugador: izquierda (píxeles)" help_es="Dónde empieza la caja que dañan los enemigos, desde el borde izquierdo del jugador (el sprite es de 16 x 16; menos es más difícil, negativo es fuera del sprite)"
+PLAYER_HIT_Y    number  default=4 min=-16 max=15 label="Player hit box: top (pixels)" help="From the player's top edge" label_es="Caja de daño del jugador: arriba (píxeles)" help_es="Desde el borde de arriba del jugador"
+PLAYER_HIT_W    number  default=12 min=1 max=40 label="Player hit box: width" help="12 x 12 at 4, 4 forgives a little; smaller forgives more, 16 x 16 at 0, 0 is the whole sprite" label_es="Caja de daño del jugador: ancho" help_es="12 x 12 en 4, 4 perdona un poco; más pequeña perdona más, 16 x 16 en 0, 0 es el sprite entero"
+PLAYER_HIT_H    number  default=12 min=1 max=40 label="Player hit box: height" label_es="Caja de daño del jugador: alto"
 MAX_ENEMIES     number  default=3 min=1 max=8 label="Baddies in a room, at most" help="Each costs memory and time" label_es="Enemigos por pantalla, como mucho" help_es="Cada uno cuesta memoria y tiempo"
 
 [Keys]
@@ -56,6 +63,10 @@ KEMPSTON        bool    default=0 only=zx label="Kempston joystick" help="Looked
 CONVEYOR_SPEED  number  default=1 min=1 max=4 label="Conveyor speed (pixels a frame)" help="Tiles marked conveyor_left / conveyor_right in gfx/tiles.txt" label_es="Velocidad de las cintas (píxeles por frame)" help_es="Tiles marcados conveyor_left / conveyor_right en gfx/tiles.txt"
 CRUMBLE_FRAMES  number  default=6 min=1 max=50 label="Crumbling: frames a step" help="Each frame of a crumble tile (gfx/tiles.txt) lasts this, and then it is gone" label_es="Al desmoronarse: frames por paso" help_es="Cada frame de un tile crumble (gfx/tiles.txt) dura esto, y luego desaparece"
 ANIM_SPEED      number  default=4 min=1 max=50 label="Animated tiles: frames a step" help="Tiles marked anim in gfx/tiles.txt" label_es="Tiles animados: frames por paso" help_es="Tiles marcados anim en gfx/tiles.txt"
+PUSH_BLOCKS     bool    default=1 label="Push blocks" help="The block of a push line in gfx/tiles.txt can be pushed (off: it is only scenery)" label_es="Bloques empujables" help_es="El bloque de una línea push de gfx/tiles.txt se puede empujar (apagado: solo decorado)"
+PUSH_DELAY      number  default=8 min=1 max=50 label="Push blocks: frames between pushes" label_es="Bloques empujables: frames entre empujones"
+PUSH_AIR        bool    default=0 label="Push blocks in the air too" help="Jumping or falling against a block pushes it when the player is level with it" label_es="Empujar también en el aire" help_es="Saltando o cayendo contra un bloque, lo empuja cuando el jugador está a su altura"
+PUSH_FALL       bool    default=0 label="Push blocks fall" help="A block with nothing under it falls (and the one stacked on it)" label_es="Los bloques caen" help_es="Un bloque sin nada debajo cae (y el que tenga encima)"
 ANIM_MAX        number  default=24 min=1 max=64 label="Animated cells in a room, at most" help="Each costs 6 bytes; past it, cells stay still" label_es="Celdas animadas por pantalla, como mucho" help_es="Cada una cuesta 6 bytes; pasado el límite, se quedan quietas"
 
 [Memory]

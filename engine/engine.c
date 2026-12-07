@@ -322,6 +322,9 @@ void type_text (void) {
 /* the game's own files */
 #include "hud.h"
 #include "user.h"
+#ifdef USE_A_E5
+	#include "extern.h"                 /* EXTERN n: do_extern_action (n) */
+#endif
 #include "title.h"
 #include "ending.h"
 

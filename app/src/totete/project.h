@@ -108,7 +108,8 @@ typedef struct {
 	unsigned char tp_crumble [256][9];  /* crumble TILE: n, the frames */
 	unsigned char tp_anim [256][9];     /* anim TILE: n, the frames */
 	int tp_line [256];
-	unsigned char tile_keep [256];      /* keep: in use whatever the rooms draw */
+	unsigned char tile_keep [256];
+	int push_tile;                      /* push TILE: the 2x2 block TILE..TILE+3, 0 none */      /* keep: in use whatever the rooms draw */
 
 	Room rooms [MAX_ROOMS];
 	int nrooms;
@@ -152,6 +153,7 @@ typedef struct {
 #define TP_CONV_RIGHT   8
 #define TP_CRUMBLE      16
 #define TP_ANIM         32
+#define TP_PUSH         64      /* (in Project.tprop only; the cmap bits: see tprops_write) */
 
 /* conv.c */
 void tprops_read (Project *p);

@@ -115,6 +115,14 @@ que hace; los que config.h no pone toman su valor por defecto.
 <b>2 libre</b> (altura y longitud del salto a tu gusto, control en el aire
 opcional). En las pantallas marcadas <tt>fly</tt> en el mapa el jugador vuela.</p>
 
+<p>El modo 2 también puede moverse como los juegos en BASIC, celda a celda:
+<tt>JUMP_RISE</tt> (píxeles por frame) hace que el salto suba en vertical a esa
+velocidad hasta <tt>JUMP_HEIGHT</tt> en vez de un arco; con <tt>JUMP_HOVER</tt> 1
+el salto sigue cuando la cabeza choca con el techo (y se puede dirigir) hasta
+que se acaba su tiempo; <tt>FALL_SPEED</tt> hace que las caídas vayan siempre a
+esa velocidad en vez de acelerar (0). Phantomasa usa JUMP_HEIGHT 48,
+JUMP_RISE 2, JUMP_HOVER 1, FALL_SPEED 2, AIR_CONTROL 1, AIR_SPEED 2.</p>
+
 <hr>
 <a name="map"></a>
 <h2>El mapa (grafo de pantallas)</h2>
@@ -173,6 +181,14 @@ puede tener una pantalla.</p>
 <a name="baddies"></a>
 <h2>Enemigos y comportamientos</h2>
 
+<p>Un enemigo daña al jugador cuando su cuadrado de 16 x 16 se solapa con la
+<b>caja de daño</b> del jugador: <tt>PLAYER_HIT_W</tt> x <tt>PLAYER_HIT_H</tt>
+píxeles en <tt>PLAYER_HIT_X</tt>, <tt>PLAYER_HIT_Y</tt> desde su esquina de arriba
+a la izquierda (configuración, Enemigos). Por defecto, 12 x 12 en 4, 4, perdona
+unos píxeles; una caja más pequeña perdona más, 16 x 16 en 0, 0 es el sprite
+entero, y con desplazamientos negativos y un tamaño mayor es más grande que el
+sprite. Las celdas mortales (FLASH) usan su propia caja.</p>
+
 <table border="1" cellpadding="4">
 <tr><td><b>Comportamiento</b></td><td><b>Se mueve</b></td></tr>
 <tr><td>linear</td><td>de un lado a otro entre (X1,Y1) y (X2,Y2), SPEED píxeles por frame</td></tr>
@@ -186,6 +202,8 @@ puede tener una pantalla.</p>
 <tr><td>faller</td><td>cae en una columna al azar de Y1 a Y2 y luego anda</td></tr>
 <tr><td>toggle</td><td>las celdas (X1,Y1)-(X2,Y2) cambian entre un tile mortal y nada</td></tr>
 <tr><td>vent</td><td>una bocanada (gas, vapor, humo) sube desde (X1,Y1) hasta Y2, desaparece, espera X2 frames y vuelve a salir: chimeneas y tuberías para medir los saltos</td></tr>
+<tr><td>flood</td><td>tiles, sin sprite: las filas de celdas (X1,Y1)-(X2,Y2) se llenan una a una con TILE en ATTR (ponle FLASH: mortal), cada SPEED x 4 frames, desde la fila Y1 hacia Y2 (arriba o abajo): agua que sube, un techo que baja. <tt>flood X1 Y1 X2 Y2 SPEED TILE ATTR</tt> (caracteres); el sonido <tt>FLOOD</tt>, si lo hay, suena en cada fila</td></tr>
+<tr><td>rain</td><td>cae de Y1 a Y2 en una columna al azar de X1..X2, una y otra vez. El valor <tt>RAIN</tt> del guion cuenta las gotas; <tt>RESPAWN</tt> en PLAYER HIT convierte un toque en una captura</td></tr>
 </table>
 
 <p>Una línea del mapa: <tt>COMPORTAMIENTO X1 Y1 X2 Y2 SPEED FIGURA TINTA</tt>
@@ -262,8 +280,9 @@ después de morir.</p>
 <tr><td><tt>NPANT</tt></td><td>la pantalla en la que está el jugador (su número)</td></tr>
 <tr><td><tt>PX</tt>, <tt>PY</tt></td><td>la esquina superior izquierda del jugador en píxeles (PX 0-240, PY 0-160); el jugador mide 16x16, un carácter 8</td></tr>
 <tr><td><tt>LIFE</tt></td><td>vidas (o energía, según la configuración). Escribirla actualiza el marcador</td></tr>
-<tr><td><tt>EN_T</tt>, <tt>EN_X</tt>, <tt>EN_Y</tt></td><td>el último enemigo que tocó al jugador: el número de su comportamiento (list.txt: linear 1, chaser 2, random 3, drop 4, ghost 5, bouncer 6, hopper 7, platform 8, faller 9, toggle 10, vent 11) y dónde estaba</td></tr>
+<tr><td><tt>EN_T</tt>, <tt>EN_X</tt>, <tt>EN_Y</tt></td><td>el último enemigo que tocó al jugador: el número de su comportamiento (list.txt: linear 1, chaser 2, random 3, drop 4, ghost 5, bouncer 6, hopper 7, platform 8, faller 9, toggle 10, vent 11, flood 12, rain 13) y dónde estaba</td></tr>
 <tr><td><tt>HDR1</tt></td><td>el número HDR1 de la pantalla (en el editor de pantallas): sirve para marcar tipos de pantalla</td></tr>
+<tr><td><tt>RAIN</tt></td><td>cuántas gotas han soltado los enemigos rain de la pantalla desde que se entró en ella</td></tr>
 </table>
 
 <h3>Condiciones</h3>
@@ -276,6 +295,7 @@ después de morir.</p>
 <tr><td><tt>PLAYER AT (X, Y)</tt></td><td>la caja de 16x16 del jugador cubre la celda (X, Y): X 0-31, Y 0-21</td></tr>
 <tr><td><tt>PLAYER FALLING</tt>, <tt>PLAYER NOT_FALLING</tt></td><td>en el aire (cayendo) o no</td></tr>
 <tr><td><tt>PLAYER STILL</tt></td><td>sin pulsar ninguna tecla de movimiento</td></tr>
+<tr><td><tt>BLOCK AT (X, Y)</tt></td><td>la celda de arriba a la izquierda de un bloque empujable está en la celda (X, Y): un bloque llevado a su sitio (hace falta una línea <tt>push</tt> en gfx/tiles.txt)</td></tr>
 </table>
 
 <h3>Acciones</h3>
@@ -294,6 +314,9 @@ después de morir.</p>
 <tr><td><tt>BREAK</tt></td><td>detiene la sección aquí (también desde dentro de un SUB)</td></tr>
 <tr><td><tt>OVERRIDE HIT</tt></td><td>en PLAYER HIT: este toque no hace daño</td></tr>
 <tr><td><tt>CALL nombre</tt></td><td>ejecuta SUB nombre y sigue</td></tr>
+<tr><td><tt>DIE</tt></td><td>el jugador pierde una vida como si le tocara un enemigo: vuelve a donde entró en la pantalla, que se dibuja de nuevo (los bloques empujados vuelven a su sitio). Una tecla de rendirse: <tt>PRESS FIRE AT ANY</tt> + <tt>DIE</tt></td></tr>
+<tr><td><tt>RESPAWN</tt></td><td>en PLAYER HIT: el enemigo que tocó vuelve a empezar (con OVERRIDE HIT, una gota atrapada)</td></tr>
+<tr><td><tt>EXTERN n</tt></td><td>llama a tu función C <tt>do_extern_action (n)</tt> del <tt>extern.h</tt> del juego (n 0-254, o un flag). <tt>extern</tt> es una palabra reservada de C, de ahí el nombre. Ahí puede ir una escena entera (un cartel, un minijuego) y volver</td></tr>
 </table>
 
 <h3>Recetas</h3>
@@ -506,6 +529,7 @@ editor de píxeles lo edita por ti. Sin el fichero, ningún tile hace nada.</p>
 <tr><td><tt>conveyor_right TILE...</tt></td><td>lo mismo, a la derecha. Encima de las dos clases a la vez: no empuja</td></tr>
 <tr><td><tt>crumble TILE FRAME...</tt></td><td>cuando el jugador lo pisa, muestra cada frame (<tt>CRUMBLE_FRAMES</tt> frames cada uno) y desaparece: la celda queda libre, vacía con su paper. Dale un color sólido o de plataforma y pon lava o un hueco debajo. Vuelve al entrar otra vez en la pantalla (o al perder una vida). Hasta 4 tiles de este tipo por juego</td></tr>
 <tr><td><tt>anim TILE FRAME...</tt></td><td>el tile y después cada frame (hasta 8), <tt>ANIM_SPEED</tt> frames cada uno, una y otra vez. Una celda que se redibuja se para. Como mucho se mueven <tt>ANIM_MAX</tt> celdas por pantalla (6 bytes cada una)</td></tr>
+<tr><td><tt>push TILE</tt></td><td>un bloque empujable de 16 x 16: TILE, TILE+1 arriba, TILE+2, TILE+3 debajo (uno por juego). Andar (o, con <tt>PUSH_AIR</tt>, saltar o caer) contra él, a la altura de su parte de arriba, lo empuja una celda si las dos celdas de detrás están libres; como mucho cada <tt>PUSH_DELAY</tt> frames. Dibújalo en filas pares, en columnas apiladas: cada bloque se mueve por su cuenta, como en los juegos en BASIC. <tt>PUSH_FALL</tt> 1: un bloque sin nada debajo cae (y los de encima). <tt>PUSH_BLOCKS</tt> 0 lo apaga todo (el bloque es decorado). El sonido <tt>PUSH</tt>, si lo hay, suena en cada empujón</td></tr>
 <tr><td><tt>keep TILE... | PRIMERO-ÚLTIMO</tt></td><td>estos tiles van al juego aunque ninguna pantalla los dibuje: los que dibuja tu código C (un título con gráficos de bloque, el marcador)</td></tr>
 </table>
 <p>Una cinta puede además estar animada (dos líneas); uno que se desmorona, no.
@@ -536,6 +560,7 @@ una tecla (toca la canción con <tt>bt_loop (title_song)</tt> si la hay).</li>
 <li><tt>hud.h</tt>: filas 22-23. <tt>hud_draw ()</tt> al empezar una partida,
 <tt>hud_life ()</tt> cada vez que cambia la vida.</li>
 <li><tt>user.h</tt>: <tt>user_frame ()</tt> se ejecuta en cada frame.</li>
+<li><tt>extern.h</tt> (solo si el guion usa EXTERN): <tt>do_extern_action (unsigned char n)</tt>. Puede ocupar toda la pantalla; para volver a la pantalla del juego, <tt>cls_area ()</tt>, <tt>hud_draw ()</tt>, <tt>room_draw ()</tt>. Poner <tt>over = 1</tt> acaba la partida.</li>
 </ul>
 <p>Para más, el motor entero está en la carpeta <tt>engine/</tt> del juego (cada
 juego tiene su copia): la <a href="#api">guía del programador</a> de abajo lo

@@ -130,8 +130,12 @@ void cfgdef_check (Project *p) {
 			if (o->none && !strcmp (v, "0")) continue;
 			die ("config.h", 0, "%s: a key in single quotes ('o')%s", o->name, o->none ? ", or 0 for none" : "");
 		}
-		n = num (v, 65535);
-		if (n < 0) die ("config.h", 0, "%s: %s is not a number", o->name, v);
+		if (v [0] == '-' && o->min < 0) {        /* negative numbers where allowed */
+			n = num (v + 1, 65535);
+			if (n < 0) die ("config.h", 0, "%s: %s is not a number", o->name, v);
+			n = -n;
+		} else n = num (v, 65535);
+		if (n < 0 && !(v [0] == '-' && o->min < 0)) die ("config.h", 0, "%s: %s is not a number", o->name, v);
 		if (o->type == OPT_CHOICE) {
 			if (!in_choice (o, n)) die ("config.h", 0, "%s: %d is not one of its values (%s)", o->name, n, o->values);
 		} else if (o->type == OPT_INK) {

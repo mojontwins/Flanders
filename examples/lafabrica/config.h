@@ -28,6 +28,10 @@
 
 /* the baddies */
 #define MAX_ENEMIES     4
+#define PLAYER_HIT_X    4            // the player's box that baddies hurt (pixels from px, py)
+#define PLAYER_HIT_Y    4
+#define PLAYER_HIT_W    12
+#define PLAYER_HIT_H    12
 
 /* tiles (gfx/tiles.txt) */
 #define CONVEYOR_SPEED  1

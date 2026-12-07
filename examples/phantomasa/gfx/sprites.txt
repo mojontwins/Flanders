@@ -1,0 +1,6 @@
+# PHANTOMASA: the figures in gfx/sprites.png (16x16 frames, 16 a row).
+# Frames 0-5 are Phantomasa (the 1993 UDGs G-L), facing right: 0 standing,
+# 1 2 walking, 3 jumping, 4 falling, 5 dead (blank: none).
+6  platform
+8  ball
+10 vida

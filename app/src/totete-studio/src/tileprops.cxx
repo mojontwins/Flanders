@@ -58,9 +58,15 @@ bool TileProps::load (const std::string &path) {
 		else if (w [0] == "conveyor_left") { for (int t : nums) kind [t] = CONV_LEFT; }
 		else if (w [0] == "conveyor_right") { for (int t : nums) kind [t] = CONV_RIGHT; }
 		else if (w [0] == "crumble" && !nums.empty ()) { kind [nums [0]] = CRUMBLE; crumble [nums [0]].assign (nums.begin () + 1, nums.end ()); }
+		else if (w [0] == "push" && !nums.empty () && nums [0] < 252) kind [nums [0]] = PUSH;
 		else if (w [0] == "anim" && nums.size () > 1) anim [nums [0]].assign (nums.begin () + 1, nums.end ());
 	}
 	return true;
+}
+
+int TileProps::push_part (int t) const {
+	for (int i = 0; i < 4; i ++) if (t - i > 0 && kind [t - i] == PUSH) return i;
+	return -1;
 }
 
 bool TileProps::save (const std::string &path) const {
@@ -77,6 +83,8 @@ bool TileProps::save (const std::string &path) const {
 	}
 	for (int t = 1; t < 255; t ++)
 		if (kind [t] == CRUMBLE) o += "crumble " + std::to_string (t) + (crumble [t].empty () ? "" : " " + list_text (crumble [t])) + "\n";
+	for (int t = 1; t < 252; t ++)
+		if (kind [t] == PUSH) { o += "push " + std::to_string (t) + "\n"; break; }
 	for (int t = 1; t < 255; t ++)
 		if (!anim [t].empty ()) o += "anim " + std::to_string (t) + " " + list_text (anim [t]) + "\n";
 	if (!keep.empty ()) {

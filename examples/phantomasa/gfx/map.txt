@@ -1,0 +1,37 @@
+# PHANTOMASA: the map. Made by design/build.py. The stages are not
+# joined: the script warps from one to the next. Scenes (the laser,
+# janken, the fight, the texts) are blank rooms whose script runs C.
+#   room N NAME LEFT RIGHT UP DOWN, then its baddies
+
+start r1 0 144
+
+room 0 r1 - - - - at 0 0
+room 1 r2 - - - - at 300 0
+room 2 r3 - - - - at 600 0
+room 3 r4 - - - - at 900 0
+platform 80 144 224 144 2 platform 70
+room 4 r5 - - - - at 1200 0
+platform 16 144 224 144 2 platform 70
+room 5 r6 - - - - at 1500 0
+platform 160 72 216 72 2 platform 70
+room 6 r7 - - - - at 0 220
+room 7 r8 - - - - at 300 220
+room 8 r9 - - - - at 600 220
+room 9 bonus1 - - - stop1 at 900 220
+rain 0 0 248 152 2 ball 65
+room 10 stop1 - - - - uses blank at 1200 220
+room 11 laser - - - - uses blank at 1500 220
+room 12 x1 - - - - at 0 440
+room 13 x2 - - - - at 300 440
+room 14 x3 - - - - at 600 440
+room 15 x4 - - - - at 900 440
+room 16 x5 - - - - at 1200 440
+room 17 x6 - - - - at 1500 440
+room 18 janken - - - - uses blank at 0 660
+room 19 bonus2 - - - - at 300 660
+rain 0 0 224 144 2 vida 70
+room 20 stop2 - - - - uses blank at 600 660
+room 21 snot - - - - at 900 660
+flood 0 0 31 21 3 95 156
+room 22 fight - - - - uses blank at 1200 660
+room 23 end - - - - uses blank at 1500 660

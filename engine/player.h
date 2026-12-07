@@ -54,9 +54,15 @@ unsigned char jump_lo [] = {
 #endif
 
 /* falling: pixels down a frame, frame after frame; the last one repeats */
+#if FALL_SPEED                          /* (or always the same speed)    */
+unsigned char fall_tab [] = { FALL_SPEED };
+#define FALL_LAST       0
+#define FALL_AFTER_JUMP 0
+#else
 unsigned char fall_tab [] = { 1, 2, 2, 3, 3, 4, 4, 5, 6 };
 #define FALL_LAST       8
 #define FALL_AFTER_JUMP 6               /* where a jump's fall goes on   */
+#endif
 
 /* walking animation: frames over 8 steps */
 unsigned char walk_anim [] = { 0, 0, 1, 1, 0, 0, 2, 2 };
@@ -408,8 +414,15 @@ void player_move (void) {
 			push bc
 			call step_left
 			pop bc
-			jr  c, pm_walked
+			jr  c, pm_blockl
 			djnz pm_wl
+			jr  pm_walked
+		.pm_blockl
+	#ifdef USE_PUSH
+			ld  a, 255                  ; a block to push? (tprops.h)
+			ld  (_pu_d), a
+			call _push_try
+	#endif
 			jr  pm_walked
 		.pm_noleft
 			ld  a, (_k_right)
@@ -432,8 +445,15 @@ void player_move (void) {
 			push bc
 			call step_right
 			pop bc
-			jr  c, pm_walked
+			jr  c, pm_blockr
 			djnz pm_wr
+			jr  pm_walked
+		.pm_blockr
+	#ifdef USE_PUSH
+			ld  a, 1
+			ld  (_pu_d), a
+			call _push_try
+	#endif
 		.pm_walked
 			ld  hl, _pframe             ; next step of the walk
 			ld  a, (hl)
@@ -559,6 +579,9 @@ void player_move (void) {
 			ld  a, (_exit_dir)          ; out of the room): falls
 			or  a
 			jp  nz, pm_frame
+	#if JUMP_HOVER
+			jr  pm_arcx                 ; (or the jump goes on, still)
+	#endif
 	#if AIR_CONTROL == 0
 			xor a
 			ld  (_pvx), a
@@ -677,16 +700,34 @@ void player_move (void) {
 			push bc
 			call step_right
 			pop bc
+	#if defined (USE_PUSH) && PUSH_AIR
+			jr  c, pma_pr
+	#else
 			ret c
+	#endif
 			djnz pma_r
 			ret
 		.pma_l
 			push bc
 			call step_left
 			pop bc
+	#if defined (USE_PUSH) && PUSH_AIR
+			jr  c, pma_pl
+	#else
 			ret c
+	#endif
 			djnz pma_l
 			ret
+	#if defined (USE_PUSH) && PUSH_AIR
+		.pma_pl                         ; against a block in the air:
+			ld  a, 255                  ; push it if level with it
+			jr  pma_push
+		.pma_pr
+			ld  a, 1
+		.pma_push
+			ld  (_pu_d), a
+			jp  _push_try
+	#endif
 
 		; ------------------------------------- flying (rooms marked fly)
 		.pm_fly

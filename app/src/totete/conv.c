@@ -149,6 +149,9 @@ static void tiles_read (Project *p) {
 /*                             (up to 8), then nothing                     */
 /*   anim TILE FRAME...        shows TILE, then each frame, over and over  */
 /*                             (up to 8 frames)                            */
+/*   push TILE                 a 2x2 block the player pushes a cell at a   */
+/*                             time: TILE top left, +1 top right, +2       */
+/*                             bottom left, +3 bottom right (one a game)   */
 /*   keep TILE... | FIRST-LAST  in the game even if no room draws them     */
 /*                             (tiles the C code draws: a title, a HUD)    */
 /* A tile can be a conveyor and animated at once; crumbling, not both.     */
@@ -162,6 +165,7 @@ void tprops_read (Project *p) {
 	memset (p->tp_crumble, 0, sizeof p->tp_crumble);
 	memset (p->tp_anim, 0, sizeof p->tp_anim);
 	memset (p->tile_keep, 0, sizeof p->tile_keep);
+	p->push_tile = 0;
 	path_join (path, p->gfx, "tiles.txt");
 	if (!lines_read (&ls, path)) return;
 	for (i = 0; i < ls.n; i ++) {
@@ -181,6 +185,18 @@ void tprops_read (Project *p) {
 			}
 			continue;
 		}
+		if (!strcmp (w [0], "push")) {         /* a 2x2 block you push: TILE..TILE+3 */
+			if (n != 2) die (path, i + 1, "push TILE (the block's top left; TILE+1 top right, +2 bottom left, +3 bottom right)");
+			t = num (w [1], 255);
+			if (t < 1 || t > 251) die (path, i + 1, "push: tiles 1-251");
+			if (p->push_tile) die (path, i + 1, "one push block a game");
+			for (j = 0; j < 4; j ++) {
+				if (p->tprop [t + j]) die (path, i + 1, "tile %d: a push block tile does nothing else", t + j);
+				p->tprop [t + j] = TP_PUSH;
+			}
+			p->push_tile = t;
+			continue;
+		}
 		if (!strcmp (w [0], "conveyor_left")) k = TP_CONV_LEFT;
 		else if (!strcmp (w [0], "conveyor_right")) k = TP_CONV_RIGHT;
 		else if (!strcmp (w [0], "crumble")) k = TP_CRUMBLE;
@@ -193,7 +209,7 @@ void tprops_read (Project *p) {
 		if (k == TP_CONV_LEFT || k == TP_CONV_RIGHT) {
 			for (j = 1; j < n; j ++) {
 				t = num (w [j], 255);
-				if (p->tprop [t] & (TP_CONV_LEFT | TP_CONV_RIGHT | TP_CRUMBLE))
+				if (p->tprop [t] & (TP_CONV_LEFT | TP_CONV_RIGHT | TP_CRUMBLE | TP_PUSH))
 					die (path, i + 1, "tile %d: already a conveyor or crumbling", t);
 				p->tprop [t] |= k;
 			}
@@ -203,6 +219,7 @@ void tprops_read (Project *p) {
 		if (n - 2 > 8) die (path, i + 1, "%s: up to 8 frames", w [0]);
 		if (k == TP_ANIM && n < 3) die (path, i + 1, "anim TILE FRAME...: at least one frame");
 		if (p->tprop [t] & k) die (path, i + 1, "tile %d: twice", t);
+		if (p->tprop [t] & TP_PUSH) die (path, i + 1, "tile %d: a push block tile does nothing else", t);
 		if (k == TP_CRUMBLE && (p->tprop [t] & (TP_CONV_LEFT | TP_CONV_RIGHT | TP_ANIM)))
 			die (path, i + 1, "tile %d: crumbling and a conveyor or animated", t);
 		if (k == TP_ANIM && (p->tprop [t] & TP_CRUMBLE))
@@ -226,12 +243,15 @@ static void asm_bytes (FILE *f, const unsigned char *b, int n);
      tp_frames   TILE N FRAME... ... 0 (animated tiles)
      tp_crumble  N FRAME... for each crumbling tile, by index (up to 4) */
 static void tprops_write (Project *p, FILE *f) {
-	int t, j, any = 0, conv = 0, ncr = 0, anim = 0, idx [256];
+	int t, j, any = 0, conv = 0, ncr = 0, anim = 0, idx [256], push = 0;
 	unsigned char bits [32];
 	Buf b = {0};
 	memset (bits, 0, sizeof bits);
+	if (p->push_tile && !config_int (&p->cfg, "PUSH_BLOCKS", 1))      /* turned off */
+		for (j = 0; j < 4; j ++) p->tprop [p->push_tile + j] = 0;
 	for (t = 1; t < 255; t ++) {
 		if (!p->tprop [t] || !p->tile_used [t]) continue;
+		if (p->tprop [t] & TP_PUSH) push = 1;
 		any = 1;
 		bits [t >> 3] |= 128 >> (t & 7);
 		if (p->tprop [t] & (TP_CONV_LEFT | TP_CONV_RIGHT)) conv = 1;
@@ -246,13 +266,16 @@ static void tprops_write (Project *p, FILE *f) {
 	if (conv) fprintf (f, "#define USE_CONVEYORS\n");
 	if (ncr) fprintf (f, "#define USE_CRUMBLE\n");
 	if (anim) fprintf (f, "#define USE_ANIM\n");
+	if (push) fprintf (f, "#define USE_PUSH\n#define PUSH_TILE %d\n", p->push_tile);
 	fprintf (f, "#asm\n\t._tp_bits\n");
 	asm_bytes (f, bits, 32);
 	fprintf (f, "\t._tp_list\n");
 	for (t = 1; t < 255; t ++)
 		if (p->tprop [t] && p->tile_used [t]) {
 			buf_add (&b, t);
-			buf_add (&b, p->tprop [t] | ((p->tprop [t] & TP_CRUMBLE) ? idx [t] << 6 : 0));
+			if (p->tprop [t] & TP_PUSH)        /* 12 = pushable; 64 its top row, 128 its left column */
+				buf_add (&b, 12 | ((t - p->push_tile) < 2 ? 64 : 0) | (((t - p->push_tile) & 1) ? 0 : 128));
+			else buf_add (&b, p->tprop [t] | ((p->tprop [t] & TP_CRUMBLE) ? idx [t] << 6 : 0));
 		}
 	buf_add (&b, 0);
 	asm_bytes (f, b.b, b.n);
@@ -693,7 +716,20 @@ static void up (char *o, const char *s) {
 static void jump_free (Project *p, Buf *o) {
 	int h = config_int (&p->cfg, "JUMP_HEIGHT", 34);
 	int l = config_int (&p->cfg, "JUMP_LENGTH", 48);
+	int rise = config_int (&p->cfg, "JUMP_RISE", 0);
 	int v = 1, sum = 0, n, i, acc = 0, done = 0, up [64], k = 0;
+	if (rise > 0) {                         /* straight up at RISE pixels a frame, */
+		n = (h + rise - 1) / rise;          /* then the fall: the old way */
+		for (i = 0; i < n; i ++) {
+			int dy = i == n - 1 ? h - rise * (n - 1) : rise;
+			acc += l;
+			buf_add (o, (- dy) & 255);
+			buf_add (o, acc / n - done);
+			done = acc / n;
+		}
+		buf_add (o, 128);
+		return;
+	}
 	while (sum + v <= h) { sum += v; v ++; }
 	/* speeds 1..v-1 add to sum; the rest of h goes in the first frame */
 	for (i = v - 1; i >= 1; i --) up [k ++] = i;
@@ -808,6 +844,9 @@ void conv_run (Project *p) {
 		}
 	}
 	for (t = 0; t < 256; t ++) if (p->tile_keep [t]) p->tile_used [t] = 1;
+	if (p->push_tile)                       /* one tile of the block in use: all four */
+		for (t = 0; t < 4; t ++) if (p->tile_used [p->push_tile + t])
+			for (j = 0; j < 4; j ++) p->tile_used [p->push_tile + j] = 1;
 	for (t = 1; t < 255; t ++)              /* tiles.txt frames of tiles in use */
 		if (p->tile_used [t] && (p->tprop [t] & (TP_CRUMBLE | TP_ANIM))) {
 			unsigned char *o = (p->tprop [t] & TP_CRUMBLE) ? p->tp_crumble [t] : p->tp_anim [t];

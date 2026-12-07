@@ -50,8 +50,8 @@ void script_lib (void) {
 			ld  a, (hl)
 			ret
 
-		; HL = the address of variable A: 0-127 a flag, 80-87 the engine variables
-		; NPANT PX PY LIFE EN_T EN_X EN_Y HDR1. Uses DE.
+		; HL = the address of variable A: 0-127 a flag, 80-88 the engine variables
+		; NPANT PX PY LIFE EN_T EN_X EN_Y HDR1 RAIN. Uses DE.
 		.sc_addr
 			bit 7, a
 			jr  nz, sca_eng
@@ -62,7 +62,7 @@ void script_lib (void) {
 			add hl, de
 			ret
 		.sca_eng
-			and 7
+			and 15
 			add a, a
 			ld  e, a
 			ld  d, 0
@@ -74,7 +74,7 @@ void script_lib (void) {
 			ld  l, a
 			ret
 		.sc_vars
-			defw _room, _px, _py, _life, _en_t, _en_x, _en_y, _room_hdr1
+			defw _room, _px, _py, _life, _en_t, _en_x, _en_y, _room_hdr1, _rain_n
 
 		; a section at HL: clauses (LEN, conditions, FF, actions, FF) up to 00
 		.sc_section
@@ -246,6 +246,22 @@ void script_lib (void) {
 			jp  sc_false
 		.scc_n26
 	#endif
+	#ifdef USE_C_27
+			cp  $27                     ; BLOCK AT (X, Y): a push block
+			jr  nz, scc_n27             ; has its top left corner there
+			call sc_two
+			ld  a, c
+			ld  (_t_col), a
+			ld  a, b
+			ld  (_t_row), a
+			call tp_cmap
+			ld  a, (hl)
+			and $CC
+			cp  $CC
+			jp  z, sc_true
+			jp  sc_false
+		.scc_n27
+	#endif
 			jp  sc_true                 ; F0 TRUE
 
 	#if defined (USE_C_21) || defined (USE_C_22)
@@ -375,6 +391,33 @@ void script_lib (void) {
 			ld  (_wf_n), a
 			jp  _wait_frames
 		.sca_ne4
+	#endif
+	#ifdef USE_A_E5
+			cp  $E5                     ; EXTERN N: do_extern_action (N)
+			jr  nz, sca_ne5             ; (the game extern.h)
+			call sc_val
+			ld  l, a
+			ld  h, 0
+			push hl
+			call _do_extern_action
+			pop hl
+			ret
+		.sca_ne5
+	#endif
+	#ifdef USE_A_E6
+			cp  $E6                     ; RESPAWN: the baddie that just
+			jr  nz, sca_ne6             ; touched the player starts again
+			ld  ix, (_en_hitp)
+			jp  en_respawn
+		.sca_ne6
+	#endif
+	#ifdef USE_A_F5
+			cp  $F5                     ; DIE: a life lost, as if hit
+			jr  nz, sca_nf5
+			ld  a, 1
+			ld  (_dead), a
+			ret
+		.sca_nf5
 	#endif
 	#ifdef USE_A_F0
 			cp  $F0                     ; WIN GAME

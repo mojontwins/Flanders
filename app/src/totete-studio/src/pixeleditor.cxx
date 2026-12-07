@@ -78,6 +78,11 @@ public:
 			for (int t = 1; t < 255; t ++) {
 				if (!ed->tprops.any (t)) continue;
 				int k = ed->tprops.kind [t];
+				if (k == TileProps::PUSH) {         /* a frame round its 2x2 */
+					fl_color (fl_rgb_color (255, 80, 80));
+					fl_rect (x () + (t & 31) * 8 * z, y () + (t >> 5) * 8 * z, 32 * z, 8 * z);
+					continue;
+				}
 				fl_color (k == TileProps::CRUMBLE ? fl_rgb_color (255, 200, 0) : k ? fl_rgb_color (0, 220, 255) : fl_rgb_color (0, 230, 80));
 				int X = x () + (t & 31) * 8 * z + 8 * z - 1, Y = y () + (t >> 5) * 8 * z + 1;
 				fl_polygon (X - 5, Y, X, Y, X, Y + 5);
@@ -602,6 +607,10 @@ void PixelEditor::set_tprops () {
 	if (sprites || t <= 0 || t >= 255) return;
 	int k = ch_does->value ();
 	std::vector<int> f = TileProps::parse_list (in_frames->value ());
+	if (k == TileProps::PUSH) {                 /* one push block a game */
+		if (t > 251) { show_tprops (); return; }
+		for (int i = 1; i < 255; i ++) if (tprops.kind [i] == TileProps::PUSH) tprops.kind [i] = TileProps::NONE;
+	}
 	tprops.kind [t] = k;
 	if (k == TileProps::CRUMBLE) { tprops.crumble [t] = f; tprops.anim [t].clear (); }
 	else { tprops.anim [t] = f; tprops.crumble [t].clear (); }
@@ -798,7 +807,7 @@ void PixelEditor::relabel () {
 	{
 		int v = ch_does->value ();
 		ch_does->clear ();
-		for (const char *k : { "pixel.does_none", "pixel.does_left", "pixel.does_right", "pixel.does_crumble" }) {
+		for (const char *k : { "pixel.does_none", "pixel.does_left", "pixel.does_right", "pixel.does_crumble", "pixel.does_push" }) {
 			std::string s = tr (k);
 			std::string esc;
 			for (char ch : s) { if (ch == '/' || ch == '&' || ch == '_' || ch == '\\') esc += '\\'; esc += ch; }

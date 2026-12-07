@@ -11,19 +11,22 @@
  * Aliases:    ALIAS %NAME = n   (%NAME is flag n, &%NAME the number n)
  *
  * Operands, one byte each step: 0-254 a number; FF x = the flag numbered
- * by operand x (FF 04 = $4, FF FF 04 = $$4); FF 80..87 = an engine
- * variable: NPANT PX PY LIFE EN_T EN_X EN_Y HDR1.
+ * by operand x (FF 04 = $4, FF FF 04 = $$4); FF 80..88 = an engine
+ * variable: NPANT PX PY LIFE EN_T EN_X EN_Y HDR1 RAIN.
  *
  * Conditions: 01 A B  A = B      02 A B  A < B     03 A B  A >= B
  *             04 A B  A <> B     21 A B  PLAYER IN_X (A, B)
  *             22 A B  PLAYER IN_Y (A, B)   23 X Y  PLAYER AT (X, Y)
  *             24 PLAYER FALLING  25 PLAYER NOT_FALLING  26 PLAYER STILL
+ *             27 X Y  BLOCK AT (X, Y): a push block's top left
  *             F0 TRUE            (> and <= swap the operands)
  * Actions:    00 P V  P = V      01 P V  P += V    02 P V  P -= V
  *             20 obj  DRAW (a roomed object, compact)
  *             6D N X Y  WARP TO N, X, Y           E0 N  SOUND N (or NAME)
  *             E1 SHOW            E3 X Y ATTR LO HI  TEXT X, Y[, ATTR], "..."
- *             E4 N  PAUSE N      F0 WIN GAME       F1 GAME OVER
+ *             E4 N  PAUSE N      E5 N  EXTERN N: do_extern_action (N)
+ *             E6 RESPAWN (PLAYER HIT: the baddie that touched, again)
+ *             F5 DIE             F0 WIN GAME       F1 GAME OVER
  *             F2 BREAK           F3 OVERRIDE HIT   F4 LO HI  CALL name
  *
  * A clause: its length (the bytes after it), conditions, FF, actions, FF.
@@ -94,7 +97,7 @@ static int alias (const char *name) {
 	return 0;
 }
 
-static const char *EVARS [] = { "NPANT", "PX", "PY", "LIFE", "EN_T", "EN_X", "EN_Y", "HDR1", 0 };
+static const char *EVARS [] = { "NPANT", "PX", "PY", "LIFE", "EN_T", "EN_X", "EN_Y", "HDR1", "RAIN", 0 };
 
 /* an operand from the word s into b */
 static void operand_s (Buf *b, const char *s) {
@@ -179,6 +182,11 @@ static int condition (Project *p, Buf *b) {
 		if (is ("STILL")) { ti ++; buf_add (b, 0x26); return 0x26; }
 		die (SF, SL, "PLAYER IN_X, IN_Y, AT, FALLING, NOT_FALLING or STILL");
 	}
+	if (is ("BLOCK")) {
+		ti ++; want ("AT");
+		if (!p->push_tile) die (SF, SL, "BLOCK AT: gfx/tiles.txt has no push block");
+		buf_add (b, 0x27); operand (b); operand (b); return 0x27;
+	}
 	{
 		char *a = next ("a value"), *o = next ("a comparison"), *c = next ("a value");
 		int swap = 0;
@@ -247,6 +255,15 @@ static int action (Project *p, Buf *b, int clause_start) {
 		buf_add (b, off & 255); buf_add (b, off >> 8);
 		return 0xE3;
 	}
+	if (is ("EXTERN")) {
+		char path [1100];
+		ti ++;
+		path_join (path, p->dir, "extern.h");
+		{ FILE *ef = fopen (path, "r"); if (ef) fclose (ef); else die (SF, SL, "EXTERN n calls do_extern_action (n) in extern.h, and the game has no extern.h"); }
+		buf_add (b, 0xE5); operand (b); return 0xE5;
+	}
+	if (is ("RESPAWN")) { ti ++; buf_add (b, 0xE6); return 0xE6; }
+	if (is ("DIE")) { ti ++; buf_add (b, 0xF5); return 0xF5; }
 	if (is ("WIN")) { ti ++; want ("GAME"); buf_add (b, 0xF0); return 0xF0; }
 	if (is ("GAME")) { ti ++; want ("OVER"); buf_add (b, 0xF1); return 0xF1; }
 	if (is ("BREAK")) { ti ++; buf_add (b, 0xF2); return 0xF2; }

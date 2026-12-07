@@ -62,6 +62,13 @@ void tp_clear (void) {
 			xor a
 			ld  (_crumble_n), a
 	#endif
+	#ifdef USE_PUSH
+			xor a
+			ld  (_push_ct), a
+		#if PUSH_FALL
+			ld  (_pf_n), a
+		#endif
+	#endif
 	#endasm
 }
 
@@ -327,6 +334,9 @@ void tp_lib (void) {
    crumbling cells */
 void tiles_tick (void) {
 	#asm
+	#ifdef USE_PUSH
+			call _push_tick
+	#endif
 	#ifdef USE_ANIM
 			ld  hl, _anim_ct
 			dec (hl)
@@ -456,6 +466,152 @@ void tiles_tick (void) {
 	#endif
 	#endasm
 }
+
+#ifdef USE_PUSH
+/* ---------------------------------------------------------------------- */
+/* Push blocks (tiles.txt: push TILE): 2x2, TILE top left, +1 top right,   */
+/* +2 bottom left, +3 bottom right. Their cells: bits 2-3 both (12) =      */
+/* pushable, 64 = its top row, 128 = its left column. The player, on the   */
+/* ground with a block's two rows as his own and walking into it, pushes   */
+/* it a cell if the two cells beyond are free; then PUSH_DELAY frames      */
+/* before the next push. PUSH_FALL: a block with nothing under it falls a  */
+/* cell every 4 frames (and the one stacked on it).                         */
+/* ---------------------------------------------------------------------- */
+
+unsigned char push_ct, push_at, pu_c, pu_r, pu_d, pu_l, pu_n, pu_f;
+unsigned char *pu_p;
+
+/* the block colour: what the screen shows at (pu_c, pu_r) */
+void push_attr (void) {
+	#ifdef TARGET_CPC
+		push_at = 0x47;
+	#else
+		#asm
+			ld  a, (_pu_c)
+			ld  c, a
+			ld  a, (_pu_r)
+			call SPScreenStr
+			ld  a, d
+			ld  (_push_at), a
+		#endasm
+	#endif
+}
+
+/* the block whose top left is (pu_l, pu_r) drawn there; the cells in
+   column pu_c (rows pu_r, pu_r + 1) blank */
+void push_draw (void) {
+	t_attr = (push_at & 0x38) | 7; t_tile = 0;
+	t_col = pu_c; t_row = pu_r; put_tile (); ++ t_row; put_tile ();
+	t_attr = push_at;
+	t_col = pu_l; t_row = pu_r; t_tile = PUSH_TILE; put_tile ();
+	++ t_col; ++ t_tile; put_tile ();
+	t_col = pu_l; ++ t_row; ++ t_tile; put_tile ();
+	++ t_col; ++ t_tile; put_tile ();
+}
+
+#if PUSH_FALL
+#define PF_MAX 4
+unsigned char pf_col [PF_MAX], pf_row [PF_MAX], pf_at [PF_MAX];
+unsigned char pf_n, pf_ct;
+
+/* the block at top left (pu_l, pu_r) may fall: on the list */
+void pf_add (void) {
+	for (pu_n = 0; pu_n < pf_n; ++ pu_n)
+		if (pf_col [pu_n] == pu_l && pf_row [pu_n] == pu_r) return;
+	if (pf_n == PF_MAX) return;
+	pf_col [pf_n] = pu_l; pf_row [pf_n] = pu_r; pf_at [pf_n] = push_at;
+	++ pf_n;
+}
+
+/* a block left columns pu_l, pu_l + 1 under row pu_r: the one stacked on
+   them, if any, may fall */
+void pf_above (void) {
+	if (pu_r < 2) return;
+	pu_p = cmap + ((pu_r - 1) << 5) + pu_l;
+	if ((pu_p [0] & 0xCC) == 0x8C && (pu_p [1] & 0xCC) == 0x0C) {
+		pu_r -= 2; pf_add (); pu_r += 2;
+	}
+}
+
+/* every 4 frames: the blocks on the list fall a cell, or stop */
+void pf_tick (void) {
+	if (!pf_n) return;
+	if (++ pf_ct & 3) return;
+	for (pu_f = 0; pu_f < pf_n; ++ pu_f) {
+		pu_l = pf_col [pu_f]; pu_r = pf_row [pu_f];
+		gi = pu_r + 2;                          /* the row under it */
+		gj = 1;                                 /* 1: it stops */
+		if (gi <= 21) {
+			pu_p = cmap + (gi << 5) + pu_l;
+			if (!(pu_p [0] & 3) && !(pu_p [1] & 3)) {
+				gj = 0;
+				/* the player under it: it waits */
+				if (pu_l + 1 >= (px >> 3) && pu_l <= ((px + 15) >> 3) &&
+				    gi >= (py >> 3) && gi <= ((py + 15) >> 3)) continue;
+				push_at = pf_at [pu_f];
+				t_attr = (push_at & 0x38) | 7; t_tile = 0;
+				t_row = pu_r; t_col = pu_l; put_tile (); ++ t_col; put_tile ();
+				t_attr = push_at;
+				t_row = pu_r + 1; t_col = pu_l; t_tile = PUSH_TILE; put_tile ();
+				++ t_col; ++ t_tile; put_tile ();
+				++ t_row; t_col = pu_l; ++ t_tile; put_tile ();
+				++ t_col; ++ t_tile; put_tile ();
+				pf_above ();
+				pf_row [pu_f] = pu_r + 1;
+			}
+		}
+		if (gj) {
+			-- pf_n;                            /* the last one takes its place */
+			pf_col [pu_f] = pf_col [pf_n]; pf_row [pu_f] = pf_row [pf_n]; pf_at [pu_f] = pf_at [pf_n];
+			-- pu_f;
+		}
+	}
+}
+#endif
+
+/* the player walked into something going pu_d (1 right, 255 left): a
+   block to push? */
+void push_try (void) {
+	if (push_ct || p_plat != 255 || (py & 7) || (px & 7)) return;
+	pu_r = py >> 3;
+	if (pu_r > 20) return;
+	if (pu_d == 1) {
+		pu_c = (px >> 3) + 2;               /* the block left column */
+		if (pu_c > 29) return;
+		gi = 0xCC; gj = 0x8C; gk = pu_c + 2;
+		pu_l = pu_c + 1;
+	} else {
+		if (px < 24) return;
+		pu_c = (px >> 3) - 1;               /* its right column */
+		gi = 0x4C; gj = 0x0C; gk = pu_c - 2;
+		pu_l = gk;
+	}
+	pu_p = cmap + (pu_r << 5);
+	if ((pu_p [pu_c] & 0xCC) != gi) return;
+	if ((pu_p [pu_c + 32] & 0xCC) != gj) return;
+	if ((pu_p [gk] & 3) || (pu_p [gk + 32] & 3)) return;
+	push_attr ();
+	push_draw ();
+	push_ct = PUSH_DELAY;
+	#ifdef SFX_PUSH
+		sfx_play (SFX_PUSH);
+	#endif
+	#if PUSH_FALL
+		pf_add ();                          /* nothing under it now? */
+		gw = pu_l;                          /* and the one on top of the */
+		pu_l = pu_d == 1 ? pu_c : pu_c - 1; /* columns it left */
+		pf_above ();
+		pu_l = gw;
+	#endif
+}
+
+void push_tick (void) {
+	if (push_ct) -- push_ct;
+	#if PUSH_FALL
+		pf_tick ();
+	#endif
+}
+#endif
 
 #else
 	#define tp_clear()

@@ -112,6 +112,14 @@ config.h take their default. <b>Edit as text</b> opens config.h itself.</p>
 <b>2 free</b> (jump height and length of your choice, optional control in the
 air). Rooms marked <tt>fly</tt> in the map let the player fly instead.</p>
 
+<p>Mode 2 can also move like the BASIC games did, a cell at a time:
+<tt>JUMP_RISE</tt> (pixels a frame) makes the jump go straight up at that
+speed to <tt>JUMP_HEIGHT</tt> instead of an arc; <tt>JUMP_HOVER</tt> 1 keeps
+the jump going when the head bumps the ceiling (still steering) until its
+time is up; <tt>FALL_SPEED</tt> makes falls keep one speed instead of going
+faster and faster (0). Phantomasa uses JUMP_HEIGHT 48, JUMP_RISE 2,
+JUMP_HOVER 1, FALL_SPEED 2, AIR_CONTROL 1, AIR_SPEED 2.</p>
+
 <hr>
 <a name="map"></a>
 <h2>The map (room graph)</h2>
@@ -168,6 +176,14 @@ MAX_ENEMIES (configuration) is how many a room may have.</p>
 <a name="baddies"></a>
 <h2>Baddies and behaviours</h2>
 
+<p>A baddie hurts the player when its 16 x 16 square overlaps the player's
+<b>hit box</b>: <tt>PLAYER_HIT_W</tt> x <tt>PLAYER_HIT_H</tt> pixels at
+<tt>PLAYER_HIT_X</tt>, <tt>PLAYER_HIT_Y</tt> from the player's top left corner
+(configuration, Baddies). The default, 12 x 12 at 4, 4, forgives a few pixels; a
+smaller box forgives more, 16 x 16 at 0, 0 is the whole sprite, and negative
+offsets with a bigger size make it larger than the sprite. Deadly cells
+(FLASH) use their own box.</p>
+
 <table border="1" cellpadding="4">
 <tr><td><b>Behaviour</b></td><td><b>Moves</b></td></tr>
 <tr><td>linear</td><td>back and forth between (X1,Y1) and (X2,Y2), SPEED pixels a frame</td></tr>
@@ -181,6 +197,8 @@ MAX_ENEMIES (configuration) is how many a room may have.</p>
 <tr><td>faller</td><td>drops at a random column from Y1 to Y2, then walks</td></tr>
 <tr><td>toggle</td><td>cells (X1,Y1)-(X2,Y2) switch between a deadly tile and nothing</td></tr>
 <tr><td>vent</td><td>a puff (gas, steam, smoke) rises from (X1,Y1) up to Y2, goes, waits X2 frames, comes out again: chimneys and pipes to time your jumps by</td></tr>
+<tr><td>flood</td><td>tiles, no sprite: the rows of cells (X1,Y1)-(X2,Y2) fill one by one with TILE in ATTR (give it FLASH: deadly), every SPEED x 4 frames, from row Y1 towards Y2 (up or down): water rising, a ceiling coming down. <tt>flood X1 Y1 X2 Y2 SPEED TILE ATTR</tt> (characters); the sound <tt>FLOOD</tt>, if there is one, plays at each row</td></tr>
+<tr><td>rain</td><td>falls from Y1 to Y2 in a random column of X1..X2, again and again. The script value <tt>RAIN</tt> counts the drops; <tt>RESPAWN</tt> in PLAYER HIT makes a touch a catch (see the recipe)</td></tr>
 </table>
 
 <p>A map line: <tt>BEHAVIOUR X1 Y1 X2 Y2 SPEED FIGURE INK</tt> (pixels; INK + 64
@@ -256,8 +274,9 @@ spot), and the room looks right after dying too.</p>
 <tr><td><tt>NPANT</tt></td><td>the room the player is in (its number)</td></tr>
 <tr><td><tt>PX</tt>, <tt>PY</tt></td><td>the player's top-left corner in pixels (PX 0-240, PY 0-160); the player is 16x16, a character is 8</td></tr>
 <tr><td><tt>LIFE</tt></td><td>lives (or energy, by the configuration). Writing it updates the HUD</td></tr>
-<tr><td><tt>EN_T</tt>, <tt>EN_X</tt>, <tt>EN_Y</tt></td><td>the baddie that touched the player last: its behaviour's number (list.txt: linear 1, chaser 2, random 3, drop 4, ghost 5, bouncer 6, hopper 7, platform 8, faller 9, toggle 10, vent 11) and where it was</td></tr>
+<tr><td><tt>EN_T</tt>, <tt>EN_X</tt>, <tt>EN_Y</tt></td><td>the baddie that touched the player last: its behaviour's number (list.txt: linear 1, chaser 2, random 3, drop 4, ghost 5, bouncer 6, hopper 7, platform 8, faller 9, toggle 10, vent 11, flood 12, rain 13) and where it was</td></tr>
 <tr><td><tt>HDR1</tt></td><td>the room's HDR1 number (set in the room editor): a way to mark kinds of rooms</td></tr>
+<tr><td><tt>RAIN</tt></td><td>how many drops the room's rain baddies have let go since the room was entered</td></tr>
 </table>
 
 <h3>Conditions</h3>
@@ -270,6 +289,7 @@ spot), and the room looks right after dying too.</p>
 <tr><td><tt>PLAYER AT (X, Y)</tt></td><td>the player's 16x16 box covers character cell (X, Y): X 0-31, Y 0-21</td></tr>
 <tr><td><tt>PLAYER FALLING</tt>, <tt>PLAYER NOT_FALLING</tt></td><td>in the air (falling) or not</td></tr>
 <tr><td><tt>PLAYER STILL</tt></td><td>no movement key pressed</td></tr>
+<tr><td><tt>BLOCK AT (X, Y)</tt></td><td>the top left cell of a push block is at character cell (X, Y): a crate pushed onto its place (needs a <tt>push</tt> line in gfx/tiles.txt)</td></tr>
 </table>
 
 <h3>Actions</h3>
@@ -288,6 +308,9 @@ spot), and the room looks right after dying too.</p>
 <tr><td><tt>BREAK</tt></td><td>stops the section here (from inside a SUB too)</td></tr>
 <tr><td><tt>OVERRIDE HIT</tt></td><td>in PLAYER HIT: this touch does no harm</td></tr>
 <tr><td><tt>CALL name</tt></td><td>runs SUB name, then goes on</td></tr>
+<tr><td><tt>DIE</tt></td><td>the player loses a life as if a baddie got him: back where he came into the room, the room drawn again (pushed blocks back in place). A "give up" key: <tt>PRESS FIRE AT ANY</tt> + <tt>DIE</tt></td></tr>
+<tr><td><tt>RESPAWN</tt></td><td>in PLAYER HIT: the baddie that touched starts again from its beginning (with OVERRIDE HIT, a raindrop caught)</td></tr>
+<tr><td><tt>EXTERN n</tt></td><td>calls your C function <tt>do_extern_action (n)</tt> in the game's <tt>extern.h</tt> (n 0-254, or a flag). <tt>extern</tt> itself is a word C keeps for itself, hence the name. A whole scene can run there (a card, a minigame) and come back</td></tr>
 </table>
 
 <h3>Recipes</h3>
@@ -492,6 +515,7 @@ edits it for you. Without the file, no tile does anything.</p>
 <tr><td><tt>conveyor_right TILE...</tt></td><td>the same, to the right. On both kinds at once: no push</td></tr>
 <tr><td><tt>crumble TILE FRAME...</tt></td><td>once the player stands on it, it shows each frame (<tt>CRUMBLE_FRAMES</tt> frames each) and is gone: the cell is free, empty in its paper. Give it a solid or platform colour and put lava or a pit under it. It comes back when the room is entered again (or after a life is lost). Up to 4 crumbling tiles in a game</td></tr>
 <tr><td><tt>anim TILE FRAME...</tt></td><td>the tile, then each frame (up to 8), <tt>ANIM_SPEED</tt> frames each, over and over. A cell drawn over stops. At most <tt>ANIM_MAX</tt> cells in a room move (each costs 6 bytes)</td></tr>
+<tr><td><tt>push TILE</tt></td><td>a 16 x 16 push block: TILE, TILE+1 on top, TILE+2, TILE+3 under (one per game). Walking (or, with <tt>PUSH_AIR</tt>, jumping or falling) against it, level with its top, pushes it a cell, if the two cells beyond are free; every <tt>PUSH_DELAY</tt> frames at most. Draw it on even rows, columns of them stacked: each block moves on its own, as in the BASIC games. <tt>PUSH_FALL</tt> 1: a block with nothing under it falls (and the ones on it). <tt>PUSH_BLOCKS</tt> 0 turns it all off (the block is scenery). The sound <tt>PUSH</tt>, if any, plays at each push</td></tr>
 <tr><td><tt>keep TILE... | FIRST-LAST</tt></td><td>these tiles go into the game even if no room draws them: tiles your C code draws (a title in block graphics, a HUD)</td></tr>
 </table>
 <p>A conveyor can also be animated (two lines); a crumbling tile can't. Frames
@@ -521,6 +545,7 @@ keep 152-167
 <li><tt>hud.h</tt>: rows 22-23. <tt>hud_draw ()</tt> when a game starts,
 <tt>hud_life ()</tt> each time life changes.</li>
 <li><tt>user.h</tt>: <tt>user_frame ()</tt> runs every frame.</li>
+<li><tt>extern.h</tt> (only if the script uses EXTERN): <tt>do_extern_action (unsigned char n)</tt>. It may take the whole screen; to go back to the room call <tt>cls_area ()</tt>, <tt>hud_draw ()</tt>, <tt>room_draw ()</tt>. Setting <tt>over = 1</tt> ends the game.</li>
 </ul>
 <p>For more, the whole engine is in the game's <tt>engine/</tt> folder (each game
 has its own copy): the <a href="#api">programmer's guide</a> below describes

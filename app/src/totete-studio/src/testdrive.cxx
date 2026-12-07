@@ -69,6 +69,17 @@ static void step (void *) {
 		else if (c == "find") { CodeEditor *e = dynamic_cast<CodeEditor *> (W->current ()); if (e) e->test_find (a, false); }
 		else if (c == "findproj") { CodeEditor *e = dynamic_cast<CodeEditor *> (W->current ()); if (e) e->test_find (a, true); }
 		else if (c == "save") W->save_current ();
+		else if (c == "key") {                  /* key:z or key:ctrl+z, as if typed (focus first, then shortcuts) */
+			int st = 0;
+			std::string k = a;
+			if (k.rfind ("ctrl+", 0) == 0) { st = FL_CTRL; k = k.substr (5); }
+			Fl::e_keysym = k.size () == 1 ? (unsigned char) k [0] : 0;
+			Fl::e_state = st;
+			Fl::e_text = (char *) "";
+			Fl::e_length = 0;
+			Fl::handle (FL_KEYBOARD, W);
+			Fl::e_state = 0;
+		}
 		else if (c == "maplink" || c == "maplink2") {
 			MapEditor *m = dynamic_cast<MapEditor *> (W->current ());
 			char a1 [64], b1 [64]; int sd;
