@@ -3,7 +3,8 @@
  * The script's EXTERN n runs do_extern_action (n). (The C function isn't
  * called extern: that word is taken in C.)
  *
- *   1      the round card ("ROUND 1.3." and good luck), once a round
+ *   1      the round card of room %NEXT ("ROUND 1.3." and good luck),
+ *          before the WARP to it: the room is drawn after it
  *   2      a life more (bonus stage 2)
  *   3      the count of the balls of bonus stage 1 (lives for points)
  *   4      fase 2: the laser and the mirrors (5 rounds)
@@ -17,6 +18,7 @@
 #include "cards.h"
 #include "stories.h"
 
+#define F_NEXT 0                        /* flag: the room coming (%NEXT)  */
 #define F_PUN 2                         /* flag: balls caught (script %PUN) */
 
 unsigned char ex_i, ex_j, ex_k, ex_n, ex_t, ex_a, ex_w, ex_h;
@@ -29,6 +31,31 @@ void ex_keys (void) {
 	ek_o = sp_LookupKey ('o'); ek_p = sp_LookupKey ('p');
 	ek_q = sp_LookupKey ('q'); ek_a = sp_LookupKey ('a');
 	ek_sp = sp_LookupKey (' '); ek_en = sp_LookupKey (13);
+}
+
+/* M and T pressed together (the testers' skip): 1, once a press */
+unsigned char mt_old;
+unsigned char mt_held (void) {
+	#asm
+			ld  c, 0
+			ld  a, 0x7F                 ; M
+			in  a, (0xFE)
+			and 4
+			jr  nz, mt_1
+			ld  a, 0xFB                 ; T
+			in  a, (0xFE)
+			and 16
+			jr  nz, mt_1
+			inc c
+		.mt_1
+			ld  hl, _mt_old
+			ld  a, (hl)
+			ld  (hl), c
+			cpl
+			and c
+			ld  l, a
+			ld  h, 0
+	#endasm
 }
 
 /* the screen blank (rows 0-23) */
@@ -400,7 +427,24 @@ void story_play (unsigned char n) {
 			jr  c, sp_hy
 			jp  sp_op
 		.sp_n12
+			dec a
+			jr  nz, sp_n13
 			call _hud_draw              ; 13 HUD
+			jp  sp_op
+		.sp_n13
+			call stb3                   ; 14 STRIP r c n attr tiles
+			ld  (_st_k), a
+			call stb
+			ld  (_t_attr), a
+		.sp_sl
+			call stb
+			ld  (_t_tile), a
+			call _put_raw
+			ld  hl, _t_col
+			inc (hl)
+			ld  hl, _st_k
+			dec (hl)
+			jr  nz, sp_sl
 			jp  sp_op
 		.sthy4                          ; 4 cells of t_tile from t_col
 			ld  b, 4
@@ -534,11 +578,10 @@ void ex_card_fr (void) {
 }
 
 void ex_card (void) {
-	ex_t = card_tab [room];
+	ex_t = card_tab [flags [F_NEXT]];
 	if (!ex_t) return;
 	ex_k = ex_t >> 4; ex_n = ex_t & 15;
 	ex_card_fr ();
-	ex_back ();
 }
 
 /* a life lost in a C scene: 1 if it was the last (the game is over) */
@@ -596,13 +639,18 @@ unsigned char la_tab [] = {
 	255, 16, 10, 17, 12,
 	1,  17, 10, 15,  9
 };
-#define LA_MIRROR 0x17                  /* white on red: what bounces */
-#define LA_BACK   0x20                  /* the green field */
-unsigned char la_r, la_ma, la_x, la_y, la_xx, la_yy, la_cx, la_cy, la_num, la_mw;
+#define LA_MIRROR 0x45                  /* (bright cyan) what bounces    */
+#define LA_BACK   0x44                  /* the field (bright green)      */
+#define LA_BEAM   0x42                  /* the beam (bright red)         */
+#define LA_F      0x57                  /* the target: white on red      */
+#define LA_T_CELL 243                   /* JLCG's tiles (design/laser_jlcg.png) */
+#define LA_T_MIRR 244
+#define LA_T_BEAM 245
+unsigned char la_r, la_ma, la_x, la_y, la_xx, la_yy, la_cx, la_cy, la_left, la_mw, la_spc;
 unsigned char la_ax, la_aw, la_steps, la_ok;
 unsigned int la_time;
-unsigned char *la_fin = "INTRO FIN";
-unsigned char *la_espejo = "ESPEJO";
+unsigned char *la_fin = "ENTER TO FIRE";
+unsigned char *la_espejo = "ESPEJOS:";
 unsigned char *la_tiempo = "TIEMPO:";
 unsigned char *la_out1 = "EL LASER HA SALIDO";
 unsigned char *la_out2 = "UNA VIDA MENOS";
@@ -613,7 +661,7 @@ void la_hud (void) {
 	t_row = 22; t_col = 16; sp_s = ex_vidas; print_str ();
 	t_num = life; print_num2 ();
 	t_row = 23; t_col = 16; sp_s = la_espejo; print_str ();
-	++ t_col; t_num = la_num; print_num2 ();
+	t_num = la_left; print_num2 ();
 	t_row = 23; t_col = 0; sp_s = la_tiempo; print_str ();
 	ex_v = la_time; ex_num ();
 }
@@ -699,7 +747,15 @@ void la_asm (void) {
 			xor a
 			jr  lp_put
 		.lp_3
-			ld  a, 64
+			ld  a, b                    ; the field, a mirror, the beam
+			cp  LA_MIRROR
+			ld  a, LA_T_MIRR
+			jr  z, lp_put
+			ld  a, b
+			cp  LA_BEAM
+			ld  a, LA_T_BEAM
+			jr  z, lp_put
+			ld  a, LA_T_CELL
 		.lp_put
 			jp  pr_put
 	#endasm
@@ -770,21 +826,21 @@ void la_setup (void) {
 			ld  (_t_row), a
 			ld  a, (_la_xx)
 			ld  (_t_col), a
-			ld  a, LA_MIRROR
+			ld  a, LA_F
 			call ls_one
 			ld  a, (_la_y)
 			dec a
 			ld  (_t_row), a
 			ld  a, (_la_x)
 			ld  (_t_col), a
-			ld  a, 3
+			ld  a, LA_BEAM
 			call ls_one
 			ld  a, 5
 			ld  (_la_cx), a
 			ld  a, 15
 			ld  (_la_cy), a
-			ld  a, 1
-			ld  (_la_num), a
+			ld  a, 5
+			ld  (_la_left), a
 			ld  hl, 500
 			ld  (_la_time), hl
 			call _la_hud
@@ -831,6 +887,11 @@ void la_place (void) {
 		.lpl_2
 			call SPUpdateNow
 			call _wait_frame
+			call _mt_held               ; M + T: done
+			ld  a, l
+			ld  (_la_ok), a
+			or  a
+			jp  nz, lpl_cell
 			ld  a, 0xBF                 ; ENTER: fire
 			in  a, (0xFE)
 			rra
@@ -876,28 +937,42 @@ void la_place (void) {
 			jr  nc, lpl_3
 			inc (hl)
 		.lpl_3
-			ld  a, 0x7F                 ; SPACE: a mirror
+			ld  a, 0x7F                 ; SPACE: a mirror, or none (once a press)
 			in  a, (0xFE)
-			rra
-			jr  c, lpl_4
-			ld  a, (_la_num)
-			cp  5
-			jr  nc, lpl_4
+			cpl
+			and 1
+			ld  hl, _la_spc
+			ld  b, (hl)
+			ld  (hl), a
+			jr  z, lpl_4
+			ld  a, b
+			or  a
+			jr  nz, lpl_4
 			ld  a, (_la_cy)
 			ld  d, a
 			ld  a, (_la_cx)
 			ld  e, a
 			call lat
+			ld  hl, _la_left
 			cp  LA_MIRROR
-			jr  z, lpl_4
+			jr  nz, lpl_put
+			inc (hl)                    ; taken away
+			ld  a, LA_BACK
+			jr  lpl_set
+		.lpl_put
+			cp  LA_BACK                 ; (on the field only)
+			jr  nz, lpl_4
+			ld  a, (hl)
+			or  a
+			jr  z, lpl_4                ; none left
+			dec (hl)
 			ld  a, LA_MIRROR
+		.lpl_set
 			ld  (_ex_a), a
 			call lpl_at
 			call laput
 			ld  a, SFX_BLIP
 			call sfx_a
-			ld  hl, _la_num
-			inc (hl)
 			call _la_hud
 		.lpl_4
 			ld  a, (_ex_k)              ; the time
@@ -998,7 +1073,7 @@ unsigned char la_fire (void) {
 			ld  (_t_row), a
 			ld  a, (_la_ax)
 			ld  (_t_col), a
-			ld  a, 3
+			ld  a, LA_BEAM
 			ld  (_ex_a), a
 			call laput
 			call SPUpdateNow
@@ -1062,8 +1137,9 @@ void ex_laser (void) {
 	while (la_r < 5) {
 		ex_k = 2; ex_n = la_r + 1; ex_card_fr ();
 		la_setup ();
+		la_ok = 0;
 		la_place ();
-		if (la_fire ()) { sfx_play_wait (SFX_GOAL); ++ la_r; continue; }
+		if (la_ok || la_fire ()) { sfx_play_wait (SFX_GOAL); ++ la_r; continue; }
 		t_attr = 0x47;
 		t_row = 10; sp_s = la_out1; ex_centre ();
 		t_row = 12; sp_s = la_out2; ex_centre ();
@@ -1166,10 +1242,11 @@ void ex_janken (void) {
 				wait_frame ();
 				rnd ();
 				if (sp_KeyPressed (ek_sp)) break;
+				if (mt_held ()) { jk_pun = 2; jk_sel = jk_cpu = 0; break; }
 				if (sp_KeyPressed (ek_q) && jk_sel < 2) { ++ jk_sel; sfx_play (SFX_BLIP); while (sp_KeyPressed (ek_q)) wait_frame (); }
 				if (sp_KeyPressed (ek_a) && jk_sel > 0) { -- jk_sel; sfx_play (SFX_BLIP); while (sp_KeyPressed (ek_a)) wait_frame (); }
 			}
-			jk_cpu = rnd () % 3;
+			if (jk_pun < 2 || jk_sel) jk_cpu = rnd () % 3;
 			t_row = 4; sp_s = jk_yo; jk_say ();
 			t_row = 5; sp_s = jk_name [jk_cpu]; jk_say ();
 			if (jk_cpu == jk_sel) {
@@ -1206,7 +1283,8 @@ void ex_janken (void) {
 #include "fight.h"
 
 void do_extern_action (unsigned char n) {
-	if (n >= 100) { story_play (n - 100); ex_back (); return; }
+	if (over) return;                   /* (a scene lost the last life) */
+	if (n >= 100) { story_play (n - 100); hud_draw (); return; }
 	if (n == 1) ex_card ();
 	else if (n == 2) {
 		if (life < 99) ++ life;

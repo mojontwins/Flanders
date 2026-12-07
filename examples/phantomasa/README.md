@@ -17,10 +17,12 @@ Spectrum 48K. `build/game.tap` is the game.
 | fight | The fight with Phantomas, best of three | EXTERN 6 (fight.h, design/ai.txt) |
 | end | The ending and the rating | a story (design/stories.py) |
 
-Keys: O P walk, Q jump, H gives up the round (a life). In the fight, A
+Keys: O P walk, Q jump, H gives up the round (a life), ENTER pauses. For
+testing, M + T together skips the round (in the laser, janken and the fight
+too: it wins the round being played). In the fight, A
 crouches and SPACE (or M) punches: low when crouched, a flying kick in the
-air. In the laser stage, O P Q A move the cursor, SPACE puts a mirror and
-ENTER fires.
+air. In the laser stage, O P Q A move the cursor, SPACE puts a mirror or takes
+it away (5 at most; ESPEJOS counts the ones left) and ENTER fires.
 
 ## Rebuilding
 
@@ -37,6 +39,7 @@ done. `design/shot.sh ROOM "KEYS" "FRAMES"` takes screenshots in zxheadless.
 
 ## Where the art is
 
+- `design/laser_jlcg.png`: the laser stage's cell, mirror and beam.
 - `design/tiles_jlcg.png`: JLCG's tiles: bricks, the crate, the water, the
   lever, the barrier, the stalactites (round 4's ceiling is its lower half).
 - `design/fighters_jlcg.png`: the fighters, 3 x 5 cells, 7 frames each
@@ -46,7 +49,7 @@ done. `design/shot.sh ROOM "KEYS" "FRAMES"` takes screenshots in zxheadless.
 - The rest is drawn in `design/mktiles.py` as text, or taken from the 1993
   program (the font, the UDGs, the portrait).
 
-Tiles left in the pool: 13 (243-255). Memory left: about 340 bytes. The C
+Tiles left in the pool: 10 (246-255). Memory left: about 520 bytes. The C
 scenes are mostly assembly because sccz80's C was four times longer.
 
 ## The 1993 program

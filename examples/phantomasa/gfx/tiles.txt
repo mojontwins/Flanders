@@ -1,9 +1,8 @@
 # PHANTOMASA - what some tiles do (TOTETE gfx/tiles.txt)
 # the push block: the crate 65 66 / 67 68
 push 65
-# the goal stone glows, the deadly floor burns
+# the goal stone glows
 anim 69 70
-anim 71 72
 # drawn only by the C scenes, the title and the script: the lever, the
 # bars, the portrait, the UDGs, the block graphics and the fighters
-keep 73-242
+keep 73-245

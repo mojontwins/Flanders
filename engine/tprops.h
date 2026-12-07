@@ -572,7 +572,7 @@ void pf_tick (void) {
 /* the player walked into something going pu_d (1 right, 255 left): a
    block to push? */
 void push_try (void) {
-	if (push_ct || p_plat != 255 || (py & 7) || (px & 7)) return;
+	if (push_ct || (py & 7) || (px & 7)) return;      /* (on a platform too) */
 	pu_r = py >> 3;
 	if (pu_r > 20) return;
 	if (pu_d == 1) {

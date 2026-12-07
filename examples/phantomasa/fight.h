@@ -921,6 +921,7 @@ unsigned char f_one (void) {
 		++ f_tick;
 		fi = 0; f_turn ();
 		fi = 1; f_turn ();
+		if (mt_held ()) { F1 [2] = FS_KO; f_pw = 1; }
 		f_show ();
 		sp_UpdateNow ();
 		wait_frame (); wait_frame ();

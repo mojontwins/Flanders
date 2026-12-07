@@ -68,7 +68,7 @@ pattern 22 16 65 66 23 17 2 2
 pattern 25 16 65 66 26 17 2 2
 pattern 0 20 65 66 1 21 2 2
 pattern 30 20 65 66 31 21 2 2
-rect 2 21 71 141 29 21
+rect 2 21 71 129 29 21
 end
 
 room r3
@@ -87,7 +87,7 @@ zigzag 12 20 80 70 13 20
 zigzag 18 20 80 70 19 20
 zigzag 24 20 80 70 25 20
 zigzag 30 20 80 68 31 21
-rect 2 21 71 141 29 21
+rect 2 21 71 129 29 21
 end
 
 room r4
@@ -178,7 +178,7 @@ zigzag 17 20 81 68 18 20
 zigzag 25 20 81 68 26 20
 zigzag 27 20 81 66 29 20
 rect 30 20 69 86 31 20
-rect 0 21 71 141 31 21
+rect 0 21 71 129 31 21
 end
 
 room r5
@@ -194,7 +194,7 @@ zigzag 4 20 109 66 4 21
 pattern 27 20 65 66 28 21 2 2
 pattern 29 20 65 66 30 21 2 2
 zigzag 31 20 110 66 31 21
-rect 5 21 71 141 26 21
+rect 5 21 71 129 26 21
 end
 
 room r6
@@ -224,7 +224,7 @@ zigzag 6 20 80 70 7 20
 zigzag 12 20 80 70 13 20
 zigzag 18 20 80 70 19 20
 zigzag 24 20 80 70 25 20
-rect 0 21 71 141 31 21
+rect 0 21 71 129 31 21
 end
 
 room r7
@@ -242,7 +242,7 @@ pattern 6 14 65 66 7 15 2 2
 pattern 5 16 65 66 6 17 2 2
 pattern 4 18 65 66 5 19 2 2
 zigzag 0 21 81 66 3 21
-rect 4 21 71 141 31 21
+rect 4 21 71 129 31 21
 end
 
 room r8
@@ -257,7 +257,7 @@ pattern 5 10 65 66 6 19 2 2
 pattern 25 10 65 66 26 19 2 2
 zigzag 0 20 80 68 3 21
 zigzag 28 20 80 68 31 21
-rect 4 21 71 141 27 21
+rect 4 21 71 129 27 21
 end
 
 room r9
@@ -301,7 +301,7 @@ zigzag 0 20 80 66 1 20
 char 10 20 85 68
 char 13 20 84 70
 char 16 20 83 69
-rect 0 21 71 141 31 21
+rect 0 21 71 129 31 21
 end
 
 room bonus1
@@ -372,7 +372,7 @@ pattern 21 16 65 66 22 19 2 2
 pattern 15 18 65 66 16 19 2 2
 zigzag 0 20 80 65 6 21
 zigzag 25 20 81 65 31 21
-rect 7 21 71 141 24 21
+rect 7 21 71 129 24 21
 end
 
 room x2
@@ -386,7 +386,7 @@ pattern 19 16 65 66 20 19 2 2
 pattern 26 16 65 66 27 19 2 2
 zigzag 0 20 80 67 13 21
 zigzag 19 20 81 67 31 21
-rect 14 21 71 141 18 21
+rect 14 21 71 129 18 21
 end
 
 room x3
@@ -401,7 +401,7 @@ pattern 15 16 65 66 16 19 2 2
 pattern 18 16 65 66 19 19 2 2
 zigzag 0 20 80 70 10 21
 zigzag 20 20 80 70 31 21
-rect 11 21 71 141 19 21
+rect 11 21 71 129 19 21
 end
 
 room x4
@@ -415,7 +415,7 @@ pattern 21 14 65 66 22 19 2 2
 pattern 23 18 65 66 24 19 2 2
 zigzag 0 20 80 68 10 21
 zigzag 19 20 81 68 31 21
-rect 11 21 71 141 18 21
+rect 11 21 71 129 18 21
 end
 
 room x5
@@ -429,8 +429,8 @@ pattern 15 14 65 66 16 19 2 2
 zigzag 0 20 80 69 5 21
 zigzag 12 20 80 69 18 21
 zigzag 24 20 80 69 31 21
-rect 6 21 71 141 11 21
-rect 19 21 71 141 23 21
+rect 6 21 71 129 11 21
+rect 19 21 71 129 23 21
 end
 
 room x6
@@ -445,7 +445,7 @@ pattern 9 18 65 66 10 19 2 2
 pattern 16 18 65 66 17 19 2 2
 zigzag 0 20 80 70 6 21
 zigzag 18 20 80 70 31 21
-rect 7 21 71 141 17 21
+rect 7 21 71 129 17 21
 end
 
 room bonus2
