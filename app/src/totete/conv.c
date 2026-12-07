@@ -788,6 +788,7 @@ void conv_run (Project *p) {
 	sfx_read (p);
 	if (p->cpc) cpc_songs (p);
 	else song_read (p);
+	stories_compile (p);
 	script_compile (p);
 	if (p->cpc) cpc_sprites_conv (p, figure_index);
 	else sprites_conv (p);

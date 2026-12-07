@@ -433,41 +433,23 @@ void enemies_hit (void) {
 			bit 1, (hl)
 			jr  z, eh_next
 			; the player hit box (config.h PLAYER_HIT_X Y W H, from px py)
-			; against the 16 x 16 of the baddie: they touch when
-			; 0 < X + 16 - (px + HIT_X) < HIT_W + 16, and the same down
+			; against the baddie one (BADDIE_HIT_X Y W H, from its x y):
+			; they touch when 0 < (X + BX + BW) - (px + PX) < PW + BW, and
+			; the same down (256 + ...: the numbers may go below 0)
 			ld  l, (ix+EN_X)
 			ld  h, 0
-			ld  de, 16 - (PLAYER_HIT_X)
-			add hl, de
-			ld  a, (_px)
-			ld  e, a
-			ld  d, 0
-			and a
-			sbc hl, de
-			jr  c, eh_next
-			jr  z, eh_next
-			ld  a, h
-			or  a
-			jr  nz, eh_next
+			ld  de, 256 + (BADDIE_HIT_X) + (BADDIE_HIT_W) - (PLAYER_HIT_X)
+			call eh_axis
 			ld  a, l
-			cp  PLAYER_HIT_W + 16
+			cp  0 + (PLAYER_HIT_W) + (BADDIE_HIT_W)
 			jr  nc, eh_next
 			ld  l, (ix+EN_Y)
 			ld  h, 0
-			ld  de, 16 - (PLAYER_HIT_Y)
-			add hl, de
+			ld  de, 256 + (BADDIE_HIT_Y) + (BADDIE_HIT_H) - (PLAYER_HIT_Y)
 			ld  a, (_py)
-			ld  e, a
-			ld  d, 0
-			and a
-			sbc hl, de
-			jr  c, eh_next
-			jr  z, eh_next
-			ld  a, h
-			or  a
-			jr  nz, eh_next
+			call eh_axis2
 			ld  a, l
-			cp  PLAYER_HIT_H + 16
+			cp  0 + (PLAYER_HIT_H) + (BADDIE_HIT_H)
 			jr  nc, eh_next
 			ld  a, (ix+EN_T)
 			ld  (_en_t), a
@@ -483,6 +465,26 @@ void enemies_hit (void) {
 			ld  de, EN_SIZE
 			add ix, de
 			djnz eh_loop
+			ret
+		.eh_axis                        ; HL = X + DE - px - 256; out (to
+			ld  a, (_px)                ; eh_next, past the return) unless
+		.eh_axis2                       ; 1-255 (A: py for down)
+			add hl, de
+			ld  e, a
+			ld  d, 0
+			and a
+			sbc hl, de
+			jr  c, eh_out
+			ld  de, 256
+			sbc hl, de                  ; (no carry here)
+			jr  c, eh_out
+			jr  z, eh_out
+			ld  a, h
+			or  a
+			ret z
+		.eh_out
+			pop hl
+			jr  eh_next
 	#endasm
 }
 

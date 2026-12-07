@@ -67,6 +67,14 @@ void ProjectTree::scan (const std::string &d) {
 		auto w = words (l);
 		if (w.size () >= 2 && w [0] == "sfx") add (fSfx, IK_SFX, w [1], sfx, w [1]);
 	}
+	{
+		std::string st = join (d, "gfx/stories.txt"), fSt = tr ("tree.stories");
+		add ("", IK_STORY, fSt, st);
+		for (const std::string &l : read_lines (st)) {
+			auto w = words (l);
+			if (w.size () >= 2 && (w [0] == "story" || w [0] == "screen" || w [0] == "figure")) add (fSt, IK_STORY, w [1], st, w [1]);
+		}
+	}
 	add ("", IK_MUSIC, tr ("tree.music"), join (d, cpc ? "sound/title.wyz" : "sound/title.txt"));
 	for (const char *f : { "title.h", "ending.h", "hud.h", "user.h" })
 		if (file_exists (join (d, f))) add (fSrc, IK_TEXT, f, join (d, f));

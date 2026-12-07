@@ -17,6 +17,7 @@ enum ItemKind {
 	IK_IMAGE,           // tiles.png, sprites.png (the pixel editor: phase 7)
 	IK_SFX,             // an effect of sound/sfx.txt (phase 6)
 	IK_MUSIC,           // sound/title.txt (phase 6)
+	IK_STORY,           // gfx/stories.txt: a story, a screen, a figure (storyeditor.h)
 	IK_TEXT             // any text file: the text editor
 };
 

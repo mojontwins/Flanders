@@ -18,6 +18,7 @@ files; TOTETE Studio edits them and builds the tape.</p>
 <li><a href="#rooms">The room editor</a></li>
 <li><a href="#baddies">Baddies and behaviours</a></li>
 <li><a href="#script">The script</a></li>
+<li><a href="#stories">Stories (cutscenes, title, endings)</a></li>
 <li><a href="#sfx">Sound effects</a></li>
 <li><a href="#music">Title music</a></li>
 <li><a href="#pixels">Tiles and sprites (the pixel editor)</a></li>
@@ -176,13 +177,18 @@ MAX_ENEMIES (configuration) is how many a room may have.</p>
 <a name="baddies"></a>
 <h2>Baddies and behaviours</h2>
 
-<p>A baddie hurts the player when its 16 x 16 square overlaps the player's
+<p>A baddie hurts the player when its own hit box overlaps the player's
 <b>hit box</b>: <tt>PLAYER_HIT_W</tt> x <tt>PLAYER_HIT_H</tt> pixels at
 <tt>PLAYER_HIT_X</tt>, <tt>PLAYER_HIT_Y</tt> from the player's top left corner
 (configuration, Baddies). The default, 12 x 12 at 4, 4, forgives a few pixels; a
 smaller box forgives more, 16 x 16 at 0, 0 is the whole sprite, and negative
-offsets with a bigger size make it larger than the sprite. Deadly cells
-(FLASH) use their own box.</p>
+offsets with a bigger size make it larger than the sprite. The baddie's box is
+<tt>BADDIE_HIT_W</tt> x <tt>BADDIE_HIT_H</tt> at <tt>BADDIE_HIT_X</tt>,
+<tt>BADDIE_HIT_Y</tt>, the same for every baddie; the default, 16 x 16 at 0, 0,
+is the whole sprite. Both boxes count: a 10 x 10 player box against whole-sprite
+baddies still touches across 25 positions, so shrink the baddie box too (say 10 x 10
+at 3, 3) for tight collisions. Deadly cells (FLASH) use their own box: 8 pixels
+wide from the player's left + 4, from its top + 2 to the bottom.</p>
 
 <table border="1" cellpadding="4">
 <tr><td><b>Behaviour</b></td><td><b>Moves</b></td></tr>
@@ -310,6 +316,7 @@ spot), and the room looks right after dying too.</p>
 <tr><td><tt>CALL name</tt></td><td>runs SUB name, then goes on</td></tr>
 <tr><td><tt>DIE</tt></td><td>the player loses a life as if a baddie got him: back where he came into the room, the room drawn again (pushed blocks back in place). A "give up" key: <tt>PRESS FIRE AT ANY</tt> + <tt>DIE</tt></td></tr>
 <tr><td><tt>RESPAWN</tt></td><td>in PLAYER HIT: the baddie that touched starts again from its beginning (with OVERRIDE HIT, a raindrop caught)</td></tr>
+<tr><td><tt>STORY NAME</tt></td><td>plays a story of gfx/stories.txt (see Stories); then the room and the HUD again, unless the clause warps</td></tr>
 <tr><td><tt>EXTERN n</tt></td><td>calls your C function <tt>do_extern_action (n)</tt> in the game's <tt>extern.h</tt> (n 0-254, or a flag). <tt>extern</tt> itself is a word C keeps for itself, hence the name. A whole scene can run there (a card, a minigame) and come back</td></tr>
 </table>
 
@@ -419,6 +426,98 @@ with a TEXT of spaces. Flags only hold 0-255. More than 32 flags: <tt>#define MA
 in config.h (a power of two; ALIAS still names 0-31, use <tt>$40</tt> for the
 rest). The script's limits:
 a clause up to 255 bytes, 128 aliases, 64 SUBs.</p>
+
+<hr>
+<a name="stories"></a>
+<h2>Stories (cutscenes, title, endings)</h2>
+
+<p>A story is a short scene played on the whole screen: the texts between two
+stages, a title screen, an ending. They live in <tt>gfx/stories.txt</tt>, and
+the <b>Stories</b> editor edits them. If a game has no stories, the player
+that plays them isn't in the game at all (it costs about 850 bytes when it
+is).</p>
+
+<h3>The editor</h3>
+<ul>
+<li>Left: the stories (&gt;), the screens (#) and the figures (*). <b>Title</b>,
+<b>Won</b>, <b>Over</b>: the story that is the title screen, the end of a won
+game, game over (instead of <tt>title.h</tt> / <tt>ending.h</tt>).
+<b>Check</b> builds them with the tools and says their bytes, or the line
+that is wrong.</li>
+<li>Middle: the screen as the Spectrum shows it after the step chosen
+(nothing chosen: the whole story). <b>Play</b> (or Space) runs it at its
+real speed; where it waits for a key, a click or a key goes on.</li>
+<li>Right, for a story: its steps. <b>Add</b> puts a step after the chosen
+one; edit it in the line below (Enter or the <b>ENTER</b> button); the line under that says what its
+numbers are.</li>
+<li>Right, for a screen: the tiles and INK / PAPER / BRIGHT / FLASH. Left
+button paints, right button takes a cell's tile and colours, Shift erases.
+Ctrl + drag cuts a figure out of the screen, for <tt>move</tt>.
+<b>Import PNG</b> takes a 256 x 192 picture, two colours a cell: each cell
+becomes the tile it is (ink and paper either way round); cells no tile has
+go into free tiles of <tt>tiles.png</tt> (blank, and drawn by no room).</li>
+<li>Right, for a figure: the same tiles and colours; the figure is drawn at
+cell 2, 2 and painted the same way. A figure cut from a screen
+(<tt>figure NAME from SCREEN X Y W H</tt>) is a window onto that screen:
+painting it paints the screen, and <b>Size / place</b> moves or resizes the
+window. <b>Own cells</b> copies its cells into the figure (<tt>figure NAME W
+H</tt> and its rows), so it no longer follows the screen; for those,
+<b>Size / place</b> sets W and H. 64 cells at most.</li>
+<li>Ctrl + Z undoes (screens, figures, steps), Ctrl + Y or Ctrl + Shift + Z
+redoes.</li>
+</ul>
+
+<h3>gfx/stories.txt</h3>
+<pre>title intro                  # the title screen is the story intro
+won ending                   # and won, over: the endings
+
+screen castle                # cells: char X Y TILE ATTR, rect X Y TILE ATTR X2 Y2,
+  rect 0 20 64 68 31 21      #   strip X Y ATTR TILE TILE..., png FILE (gfx/FILE)
+  png screens/castle.png
+end
+
+figure ship 3 1              # W x H cells TILE/ATTR, for move
+  80/71 81/71 82/71
+end
+figure hero from castle 4 10 2 2     # or cut from a screen: X Y W H
+
+story intro
+  cls
+  draw castle
+  ctype 2 70 "ONCE UPON A TIME..."
+  move ship 5 0 5 28 3
+  key
+end</pre>
+
+<p>The steps of a story:</p>
+<table>
+<tr><th>Step</th><th>What it does</th></tr>
+<tr><td><tt>cls</tt></td><td>the screen blank</td></tr>
+<tr><td><tt>text ROW COL ATTR "..."</tt></td><td>a text at once</td></tr>
+<tr><td><tt>type ROW COL ATTR "..."</tt></td><td>a text typed, a letter every 2 frames</td></tr>
+<tr><td><tt>centre ROW ATTR "..."</tt>, <tt>ctype</tt></td><td>the same, centred on its row</td></tr>
+<tr><td><tt>wait N</tt></td><td>N frames (50 a second)</td></tr>
+<tr><td><tt>key</tt></td><td>until a key is pressed</td></tr>
+<tr><td><tt>sound NAME</tt></td><td>an effect of sound/sfx.txt</td></tr>
+<tr><td><tt>draw SCREEN</tt></td><td>a screen (stored once however many stories draw it)</td></tr>
+<tr><td><tt>move FIGURE R0 C0 R1 C1 D</tt></td><td>the figure goes a cell every D frames from (R0, C0) to (R1, C1): across, up, down or at 45 degrees</td></tr>
+<tr><td><tt>stars N</tt></td><td>N dots of random colours</td></tr>
+<tr><td><tt>flash ROW "..." ROW "..."</tt></td><td>two centred lines whose ink cycles until a key</td></tr>
+<tr><td><tt>lives ROW COL ATTR</tt></td><td>the lives left</td></tr>
+<tr><td><tt>bylives ROW COL ATTR "0" "1" ...</tt></td><td>the text for the lives left (the last one for that many or more): a rating</td></tr>
+<tr><td><tt>stripes STEP TILE1 TILE2</tt></td><td>every STEP rows, 4 cells of TILE1 on random flashing papers and 4 of TILE2 (0: none): a hyperspace</td></tr>
+<tr><td><tt>hud</tt></td><td>the HUD again (hud.h)</td></tr>
+<tr><td><tt>border N</tt></td><td>the border colour (Spectrum)</td></tr>
+<tr><td><tt>call STORY</tt></td><td>another story, and back</td></tr>
+<tr><td><tt>flag N V</tt></td><td>the script's flag N = V</td></tr>
+</table>
+
+<p>In the script, <tt>STORY NAME</tt> plays one. Unless the same clause warps
+(<tt>STORY intro2</tt> then <tt>WARP TO</tt>: the next room is drawn after the
+story, with no flash), the room and the HUD are drawn again after it; what
+the script had drawn on the room is not. From C: <tt>story_play (ST_NAME)</tt>.
+Everything is drawn with tiles (no sprites); on the CPC the tiles keep
+their own colours.</p>
 
 <hr>
 <a name="sfx"></a>

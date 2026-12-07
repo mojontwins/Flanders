@@ -41,6 +41,7 @@
 #define C_PLATFORM      3
 
 #include "assets.h"
+#include "stories.h"                    /* gfx/stories.txt (or nothing)   */
 
 /* a room of map.txt: rooms_data index, exits L R U D, flags, baddies */
 #define R_ROOM          0
@@ -319,14 +320,29 @@ void type_text (void) {
 	}
 }
 
+#ifdef USE_STORIES
+	#include "story.h"                  /* story_play (n): gfx/stories.txt */
+#endif
+
 /* the game's own files */
 #include "hud.h"
 #include "user.h"
 #ifdef USE_A_E5
 	#include "extern.h"                 /* EXTERN n: do_extern_action (n) */
 #endif
-#include "title.h"
-#include "ending.h"
+#ifdef STORY_TITLE                      /* a story instead of title.h      */
+void title (void) {
+	story_play (STORY_TITLE);
+	wait_key ();
+	rnd_seed = 0x5A3C + frame_ct;
+}
+#else
+	#include "title.h"
+#endif
+#if defined (STORY_WON) && defined (STORY_OVER)
+#else
+	#include "ending.h"                 /* (the ones no story does)        */
+#endif
 
 /* ====================================================================== */
 /* A game                                                                  */
@@ -335,6 +351,9 @@ void type_text (void) {
 /* the room `room` of the map: its entry, exits, flags, baddies; draws it,
    runs ENTERING ANY and ENTERING SCREEN n */
 void room_enter (void) {
+	#ifdef USE_A_E7
+		st_dirty = 0;
+	#endif
 	gp = (unsigned char *) map_off [room];
 	room_p = gp;
 	room_n = room_p [R_ROOM];
@@ -487,6 +506,16 @@ unsigned char play (void) {
 
 			if (won) return 1;
 			if (over) return 0;
+			#ifdef USE_A_E7
+				if (st_dirty) {             /* a STORY in the room: the room back */
+					st_dirty = 0;
+					if (!sc_warp) {
+						t_attr = 0x07; cls_all ();
+						hud_draw ();
+						room_draw ();
+					}
+				}
+			#endif
 			if (sc_warp) {
 				sc_warp = 0;
 				room = sc_warp_n; px = sc_warp_x; py = sc_warp_y;
@@ -547,8 +576,19 @@ void main (void) {
 
 	while (1) {
 		title ();
-		if (play ()) ending_won ();
-		else ending_over ();
+		if (play ()) {
+			#ifdef STORY_WON
+				story_play (STORY_WON); wait_key ();
+			#else
+				ending_won ();
+			#endif
+		} else {
+			#ifdef STORY_OVER
+				story_play (STORY_OVER); wait_key ();
+			#else
+				ending_over ();
+			#endif
+		}
 	}
 }
 

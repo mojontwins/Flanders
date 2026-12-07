@@ -13,6 +13,7 @@
 #include "mapeditor.h"
 #include "roomeditor.h"
 #include "sfxeditor.h"
+#include "storyeditor.h"
 #include "musiceditor.h"
 #include "pixeleditor.h"
 #include "cpcpixeleditor.h"
@@ -284,6 +285,7 @@ void MainWindow::label_tab (Editor *e) {
 static std::string item_id (const Item *it) {
 	if (it->kind == IK_TEXT) return "text:" + it->path;
 	if (it->kind == IK_SFX) return "sfx:" + it->path;
+	if (it->kind == IK_STORY) return "story:" + it->path;
 	return std::to_string (it->kind) + ":" + it->path + ":" + it->arg;
 }
 
@@ -293,7 +295,7 @@ void MainWindow::mark_tree (Editor *e) {
 		Item *it = (Item *) i->user_data ();
 		if (!it) continue;
 		if (item_id (it) != e->id) continue;
-		if (it->kind == IK_SFX && !it->arg.empty ()) continue;
+		if ((it->kind == IK_SFX || it->kind == IK_STORY) && !it->arg.empty ()) continue;
 		std::string l = (e->dirty () ? "* " : "") + it->label;
 		if (l != i->label ()) { i->label (l.c_str ()); tree->redraw (); }
 	}
@@ -351,6 +353,7 @@ Editor *MainWindow::open_item (Item *it) {
 	if (e) {
 		show_editor (e);
 		if (it->kind == IK_SFX && !it->arg.empty ()) ((SfxEditor *) e)->select (it->arg);
+		if (it->kind == IK_STORY && !it->arg.empty ()) ((StoryEditor *) e)->select (it->arg);
 		return e;
 	}
 	int x = tabs->cx (), y = tabs->cy (), w = tabs->cw (), h = tabs->ch ();
@@ -384,6 +387,11 @@ Editor *MainWindow::open_item (Item *it) {
 		if (!it->arg.empty ()) f->select (it->arg);
 		e = f;
 		e->title = tr ("tree.sfx");
+	} else if (it->kind == IK_STORY) {
+		StoryEditor *s = new StoryEditor (x, y, w, h, proj.dir);
+		if (!it->arg.empty ()) s->select (it->arg);
+		e = s;
+		e->title = tr ("tree.stories");
 	} else if (it->kind == IK_MUSIC) {
 		if (project_is_cpc (proj.dir)) e = new WyzEditor (x, y, w, h, it->path);
 		else e = new MusicEditor (x, y, w, h, it->path);
@@ -401,7 +409,7 @@ bool MainWindow::close_editor (Editor *e) {
 		if (r == 1 && !e->save ()) return false;
 	}
 	bool refresh = e->file ().find ("map.txt") != std::string::npos || e->file ().find ("rooms.txt") != std::string::npos ||
-	               e->file ().find ("sfx.txt") != std::string::npos;
+	               e->file ().find ("sfx.txt") != std::string::npos || e->file ().find ("stories.txt") != std::string::npos;
 	if (tabs->value () == e) tabs->show_view (welcome_tab);
 	tabs->remove (e);
 	Fl::delete_widget (e);
@@ -493,7 +501,7 @@ bool MainWindow::save_all () {
 		if (!e || !e->dirty ()) continue;
 		const std::string &f = e->file ();
 		if (f.find ("map.txt") != std::string::npos || f.find ("rooms.txt") != std::string::npos ||
-		    f.find ("sfx.txt") != std::string::npos) refresh = true;
+		    f.find ("sfx.txt") != std::string::npos || f.find ("stories.txt") != std::string::npos) refresh = true;
 		if (!e->save ()) ok = false;
 		else saved (e);
 	}
@@ -506,7 +514,7 @@ void MainWindow::save_current () {
 	Editor *e = dynamic_cast<Editor *> (tabs->value ());
 	if (!e) return;
 	bool refresh = e->dirty () && (e->file ().find ("map.txt") != std::string::npos ||
-		e->file ().find ("rooms.txt") != std::string::npos || e->file ().find ("sfx.txt") != std::string::npos);
+		e->file ().find ("rooms.txt") != std::string::npos || e->file ().find ("sfx.txt") != std::string::npos || e->file ().find ("stories.txt") != std::string::npos);
 	if (e->save ()) saved (e);
 	if (refresh) refresh_tree ();
 	reindex ();
@@ -596,6 +604,7 @@ void MainWindow::manual () {
 	else if (dynamic_cast<MapEditor *> (e)) sec = "map";
 	else if (dynamic_cast<RoomEditor *> (e)) sec = "rooms";
 	else if (dynamic_cast<SfxEditor *> (e)) sec = "sfx";
+	else if (dynamic_cast<StoryEditor *> (e)) sec = "stories";
 	else if (dynamic_cast<MusicEditor *> (e)) sec = "music";
 	else if (dynamic_cast<PixelEditor *> (e)) sec = "pixels";
 	else if (dynamic_cast<CpcPixelEditor *> (e) || dynamic_cast<WyzEditor *> (e)) sec = "cpc";
@@ -606,6 +615,7 @@ void MainWindow::manual () {
 		else if (f == "sprites.txt" || f == "list.txt") sec = "baddies";
 		else if (f == "map.txt") sec = "map";
 		else if (f == "sfx.txt") sec = "sfx";
+		else if (f == "stories.txt") sec = "stories";
 		else if (f == "config.h") sec = "config";
 		else if (e->file ().find ("/engine/") != std::string::npos || e->file ().find ("\\engine\\") != std::string::npos) sec = "api";
 		else if (f.size () > 2 && f.compare (f.size () - 2, 2, ".h") == 0) sec = "code";

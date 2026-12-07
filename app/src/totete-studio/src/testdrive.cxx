@@ -9,6 +9,7 @@
  *   newproj:DIR[,S]  a new game in DIR from examples/S (demo)
  *   (and the editors' own: see below)
  *   type:TEXT complete gotodef:WORD goto:LINE find:RX findproj:RX save
+ *   storyplay storycheck storysel:NAME storypaint:CX,CY (the stories editor)
  *   quit
  */
 #include "mainwin.h"
@@ -22,6 +23,7 @@
 #include "mapeditor.h"
 #include "roomeditor.h"
 #include "sfxeditor.h"
+#include "storyeditor.h"
 #include "musiceditor.h"
 #include "pixeleditor.h"
 #include "cpcpixeleditor.h"
@@ -69,6 +71,11 @@ static void step (void *) {
 		else if (c == "find") { CodeEditor *e = dynamic_cast<CodeEditor *> (W->current ()); if (e) e->test_find (a, false); }
 		else if (c == "findproj") { CodeEditor *e = dynamic_cast<CodeEditor *> (W->current ()); if (e) e->test_find (a, true); }
 		else if (c == "save") W->save_current ();
+		else if (c == "storyplay") { StoryEditor *e = dynamic_cast<StoryEditor *> (W->current ()); if (e) e->play (); }
+		else if (c == "storypng") { StoryEditor *e = dynamic_cast<StoryEditor *> (W->current ()); if (e) e->import_png (a); }
+		else if (c == "storysel") { StoryEditor *e = dynamic_cast<StoryEditor *> (W->current ()); if (e) e->select (a); }
+		else if (c == "storypaint") { StoryEditor *e = dynamic_cast<StoryEditor *> (W->current ()); int a1, b1; if (e && sscanf (a.c_str (), "%d,%d", &a1, &b1) == 2) { e->begin_stroke (); e->paint (a1, b1, 1, false); } }
+		else if (c == "storycheck") { StoryEditor *e = dynamic_cast<StoryEditor *> (W->current ()); if (e) e->check (); }
 		else if (c == "key") {                  /* key:z or key:ctrl+z, as if typed (focus first, then shortcuts) */
 			int st = 0;
 			std::string k = a;

@@ -48,6 +48,10 @@ PLAYER_HIT_X    number  default=4 min=-16 max=15 label="Player hit box: left (pi
 PLAYER_HIT_Y    number  default=4 min=-16 max=15 label="Player hit box: top (pixels)" help="From the player's top edge" label_es="Caja de daño del jugador: arriba (píxeles)" help_es="Desde el borde de arriba del jugador"
 PLAYER_HIT_W    number  default=12 min=1 max=40 label="Player hit box: width" help="12 x 12 at 4, 4 forgives a little; smaller forgives more, 16 x 16 at 0, 0 is the whole sprite" label_es="Caja de daño del jugador: ancho" help_es="12 x 12 en 4, 4 perdona un poco; más pequeña perdona más, 16 x 16 en 0, 0 es el sprite entero"
 PLAYER_HIT_H    number  default=12 min=1 max=40 label="Player hit box: height" label_es="Caja de daño del jugador: alto"
+BADDIE_HIT_X    number  default=0 min=-16 max=15 label="Baddie hit box: left" help="Where the box that hurts starts, from the left of a baddie's 16 x 16 sprite. 0, 0, 16, 16: the whole sprite. A smaller one forgives more (both boxes count: they must overlap)" label_es="Caja de daño de los enemigos: izquierda" help_es="Dónde empieza la caja que hace daño, desde la izquierda del sprite de 16 x 16 del enemigo. 0, 0, 16, 16: el sprite entero. Una más pequeña perdona más (cuentan las dos cajas: tienen que solaparse)"
+BADDIE_HIT_Y    number  default=0 min=-16 max=15 label="Baddie hit box: top" label_es="Caja de daño de los enemigos: arriba"
+BADDIE_HIT_W    number  default=16 min=1 max=40 label="Baddie hit box: width" label_es="Caja de daño de los enemigos: ancho"
+BADDIE_HIT_H    number  default=16 min=1 max=40 label="Baddie hit box: height" label_es="Caja de daño de los enemigos: alto"
 MAX_ENEMIES     number  default=3 min=1 max=8 label="Baddies in a room, at most" help="Each costs memory and time" label_es="Enemigos por pantalla, como mucho" help_es="Cada uno cuesta memoria y tiempo"
 
 [Keys]

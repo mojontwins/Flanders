@@ -18,6 +18,7 @@ carpeta de ficheros de texto e imágenes; TOTETE Studio los edita y construye la
 <li><a href="#rooms">El editor de pantallas</a></li>
 <li><a href="#baddies">Enemigos y comportamientos</a></li>
 <li><a href="#script">El script</a></li>
+<li><a href="#stories">Historias (escenas, título, finales)</a></li>
 <li><a href="#sfx">Efectos de sonido</a></li>
 <li><a href="#music">Música del título</a></li>
 <li><a href="#pixels">Tiles y sprites (el editor de píxeles)</a></li>
@@ -181,13 +182,19 @@ puede tener una pantalla.</p>
 <a name="baddies"></a>
 <h2>Enemigos y comportamientos</h2>
 
-<p>Un enemigo daña al jugador cuando su cuadrado de 16 x 16 se solapa con la
+<p>Un enemigo daña al jugador cuando su propia caja de daño se solapa con la
 <b>caja de daño</b> del jugador: <tt>PLAYER_HIT_W</tt> x <tt>PLAYER_HIT_H</tt>
 píxeles en <tt>PLAYER_HIT_X</tt>, <tt>PLAYER_HIT_Y</tt> desde su esquina de arriba
 a la izquierda (configuración, Enemigos). Por defecto, 12 x 12 en 4, 4, perdona
 unos píxeles; una caja más pequeña perdona más, 16 x 16 en 0, 0 es el sprite
 entero, y con desplazamientos negativos y un tamaño mayor es más grande que el
-sprite. Las celdas mortales (FLASH) usan su propia caja.</p>
+sprite. La caja del enemigo es <tt>BADDIE_HIT_W</tt> x <tt>BADDIE_HIT_H</tt> en
+<tt>BADDIE_HIT_X</tt>, <tt>BADDIE_HIT_Y</tt>, la misma para todos; por defecto,
+16 x 16 en 0, 0, el sprite entero. Cuentan las dos cajas: una caja de jugador de
+10 x 10 contra enemigos de sprite entero sigue tocando en 25 posiciones, así que
+encoge también la de los enemigos (por ejemplo 10 x 10 en 3, 3) para colisiones
+ajustadas. Las celdas mortales (FLASH) usan su propia caja: 8 píxeles de ancho
+desde la izquierda del jugador + 4, desde su parte de arriba + 2 hasta abajo.</p>
 
 <table border="1" cellpadding="4">
 <tr><td><b>Comportamiento</b></td><td><b>Se mueve</b></td></tr>
@@ -316,6 +323,7 @@ después de morir.</p>
 <tr><td><tt>CALL nombre</tt></td><td>ejecuta SUB nombre y sigue</td></tr>
 <tr><td><tt>DIE</tt></td><td>el jugador pierde una vida como si le tocara un enemigo: vuelve a donde entró en la pantalla, que se dibuja de nuevo (los bloques empujados vuelven a su sitio). Una tecla de rendirse: <tt>PRESS FIRE AT ANY</tt> + <tt>DIE</tt></td></tr>
 <tr><td><tt>RESPAWN</tt></td><td>en PLAYER HIT: el enemigo que tocó vuelve a empezar (con OVERRIDE HIT, una gota atrapada)</td></tr>
+<tr><td><tt>STORY NOMBRE</tt></td><td>reproduce una historia de gfx/stories.txt (ver Historias); después, la pantalla y el marcador otra vez, salvo que la cláusula haga un warp</td></tr>
 <tr><td><tt>EXTERN n</tt></td><td>llama a tu función C <tt>do_extern_action (n)</tt> del <tt>extern.h</tt> del juego (n 0-254, o un flag). <tt>extern</tt> es una palabra reservada de C, de ahí el nombre. Ahí puede ir una escena entera (un cartel, un minijuego) y volver</td></tr>
 </table>
 
@@ -426,6 +434,98 @@ con un TEXT de espacios. Las banderas solo guardan 0-255. Más de 32 banderas:
 <tt>#define MAX_FLAGS 64</tt> en config.h (una potencia de dos; ALIAS sigue
 nombrando solo 0-31, usa <tt>$40</tt> para el resto). Límites del script: una
 cláusula de hasta 255 bytes, 128 alias, 64 SUB.</p>
+
+<hr>
+<a name="stories"></a>
+<h2>Historias (escenas, título, finales)</h2>
+
+<p>Una historia es una escena corta a pantalla completa: los textos entre dos
+fases, una pantalla de título, un final. Están en <tt>gfx/stories.txt</tt> y
+las edita el editor de <b>Historias</b>. Si un juego no tiene historias, el
+reproductor no entra en el juego (si entra, ocupa unos 850 bytes).</p>
+
+<h3>El editor</h3>
+<ul>
+<li>Izquierda: las historias (&gt;), las pantallas (#) y las figuras (*).
+<b>Título</b>, <b>Ganada</b>, <b>Perdida</b>: la historia que hace de pantalla
+de título, de final de partida ganada y de game over (en vez de
+<tt>title.h</tt> / <tt>ending.h</tt>). <b>Comprobar</b> las compila con las
+herramientas y dice sus bytes, o la línea que está mal.</li>
+<li>Centro: la pantalla como la muestra el Spectrum tras el paso elegido
+(ninguno: la historia entera). <b>Reproducir</b> (o Espacio) la ejecuta a su
+velocidad real; donde espera una tecla, un clic o una tecla sigue.</li>
+<li>Derecha, una historia: sus pasos. <b>Añadir</b> pone un paso tras el
+elegido; se edita en la línea de abajo (Intro o el botón <b>ENTER</b>); debajo dice qué son sus
+números.</li>
+<li>Derecha, una pantalla: los tiles e INK / PAPER / BRIGHT / FLASH. Botón
+izquierdo pinta, derecho toma el tile y los colores de una celda,
+Mayúsculas borra. Ctrl + arrastrar recorta una figura de la pantalla, para
+<tt>move</tt>. <b>Importar PNG</b> toma una imagen de 256 x 192, dos colores
+por celda: cada celda pasa a ser el tile que es (tinta y papel en cualquier
+orden); las que no son ningún tile van a tiles libres de <tt>tiles.png</tt>
+(vacíos y que no dibuja ninguna pantalla).</li>
+<li>Derecha, una figura: los mismos tiles y colores; la figura se dibuja en
+la celda 2, 2 y se pinta igual. Una figura recortada de una pantalla
+(<tt>figure NOMBRE from PANTALLA X Y W H</tt>) es una ventana a esa
+pantalla: pintarla pinta la pantalla, y <b>Tamaño / sitio</b> mueve o cambia
+la ventana. <b>Celdas propias</b> copia sus celdas a la figura
+(<tt>figure NOMBRE W H</tt> y sus filas), que ya no sigue a la pantalla;
+en esas, <b>Tamaño / sitio</b> pone W y H. 64 celdas como mucho.</li>
+<li>Ctrl + Z deshace (pantallas, figuras, pasos), Ctrl + Y o Ctrl +
+Mayúsculas + Z rehace.</li>
+</ul>
+
+<h3>gfx/stories.txt</h3>
+<pre>title intro                  # la pantalla de título es la historia intro
+won ending                   # y won, over: los finales
+
+screen castle                # celdas: char X Y TILE ATTR, rect X Y TILE ATTR X2 Y2,
+  rect 0 20 64 68 31 21      #   strip X Y ATTR TILE TILE..., png FICHERO (gfx/FICHERO)
+  png screens/castle.png
+end
+
+figure ship 3 1              # W x H celdas TILE/ATTR, para move
+  80/71 81/71 82/71
+end
+figure hero from castle 4 10 2 2     # o recortada de una pantalla: X Y W H
+
+story intro
+  cls
+  draw castle
+  ctype 2 70 "ERASE UNA VEZ..."
+  move ship 5 0 5 28 3
+  key
+end</pre>
+
+<p>Los pasos de una historia:</p>
+<table>
+<tr><th>Paso</th><th>Qué hace</th></tr>
+<tr><td><tt>cls</tt></td><td>borra la pantalla</td></tr>
+<tr><td><tt>text FILA COL ATTR "..."</tt></td><td>un texto de una vez</td></tr>
+<tr><td><tt>type FILA COL ATTR "..."</tt></td><td>un texto tecleado, una letra cada 2 frames</td></tr>
+<tr><td><tt>centre FILA ATTR "..."</tt>, <tt>ctype</tt></td><td>lo mismo, centrado en su fila</td></tr>
+<tr><td><tt>wait N</tt></td><td>N frames (50 por segundo)</td></tr>
+<tr><td><tt>key</tt></td><td>hasta que se pulse una tecla</td></tr>
+<tr><td><tt>sound NOMBRE</tt></td><td>un efecto de sound/sfx.txt</td></tr>
+<tr><td><tt>draw PANTALLA</tt></td><td>una pantalla (se guarda una vez aunque la dibujen varias historias)</td></tr>
+<tr><td><tt>move FIGURA F0 C0 F1 C1 D</tt></td><td>la figura va una celda cada D frames de (F0, C0) a (F1, C1): en horizontal, vertical o a 45 grados</td></tr>
+<tr><td><tt>stars N</tt></td><td>N puntos de colores al azar</td></tr>
+<tr><td><tt>flash FILA "..." FILA "..."</tt></td><td>dos líneas centradas cuya tinta cambia hasta que se pulse una tecla</td></tr>
+<tr><td><tt>lives FILA COL ATTR</tt></td><td>las vidas que quedan</td></tr>
+<tr><td><tt>bylives FILA COL ATTR "0" "1" ...</tt></td><td>el texto de las vidas que quedan (el último para esas o más): una puntuación</td></tr>
+<tr><td><tt>stripes PASO TILE1 TILE2</tt></td><td>cada PASO filas, 4 celdas de TILE1 sobre papeles al azar con FLASH y 4 de TILE2 (0: nada): un hiperespacio</td></tr>
+<tr><td><tt>hud</tt></td><td>el marcador otra vez (hud.h)</td></tr>
+<tr><td><tt>border N</tt></td><td>el color del borde (Spectrum)</td></tr>
+<tr><td><tt>call HISTORIA</tt></td><td>otra historia, y vuelve</td></tr>
+<tr><td><tt>flag N V</tt></td><td>el flag N del script = V</td></tr>
+</table>
+
+<p>En el script, <tt>STORY NOMBRE</tt> reproduce una. Salvo que la misma
+cláusula haga un warp (<tt>STORY intro2</tt> y <tt>WARP TO</tt>: la pantalla
+siguiente se dibuja tras la historia, sin parpadeo), después se dibujan otra
+vez la pantalla y el marcador; lo que el script había dibujado encima, no.
+Desde C: <tt>story_play (ST_NOMBRE)</tt>. Todo se dibuja con tiles (no con
+sprites); en el CPC los tiles conservan sus propios colores.</p>
 
 <hr>
 <a name="sfx"></a>

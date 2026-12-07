@@ -1,0 +1,314 @@
+# PHANTOMASA: the stories (title, texts between the stages, the ending).
+# Made by design/build.py (design/stories.py). TOTETE stories: see the
+# manual. Screens with png come from gfx/screens/.
+
+title title
+won ending
+over over
+
+screen title
+  png screens/title.png
+end
+
+screen arena
+  strip 1 0 6 64 64 64
+  strip 14 0 6 64 64 64
+  strip 28 0 6 64 64 64
+  strip 0 1 6 64 64 64 64 64
+  strip 13 1 6 64 64 64 64 64
+  strip 27 1 6 64 64 64 64 64
+  strip 0 2 6 64 64 64 64 64
+  strip 13 2 6 64 64 64 64 64
+  strip 27 2 6 64 64 64 64 64
+  strip 0 3 6 64 64 64 64 64
+  strip 13 3 6 64 64 64 64 64
+  strip 27 3 6 64 64 64 64 64
+  strip 0 4 2 64 64 64 64 64
+  strip 13 4 2 64 64 64 64 64
+  strip 27 4 2 64 64 64 64 64
+  strip 0 18 68 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96
+  strip 0 19 4 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96
+  strip 0 20 65 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96
+  strip 0 21 1 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96
+end
+
+screen janken
+  strip 6 0 1 167 167 167 167 167 167 167 167 167 167 167 167 167 167 167 167 167 167 167
+  strip 6 1 1 167
+  strip 24 1 1 167
+  strip 6 2 1 167
+  strip 24 2 1 167
+  strip 6 3 1 167
+  strip 24 3 1 167
+  strip 6 4 1 167
+  strip 24 4 1 167
+  strip 6 5 1 167
+  strip 24 5 1 167
+  strip 6 6 1 167
+  strip 24 6 1 167
+  strip 6 7 1 167
+  strip 24 7 1 167
+  strip 6 8 1 159 167 167 167 167 167 167 167 167 167 167 167 167 167 167 167 167 167 163
+  strip 12 9 1 164 164 164
+  strip 12 10 1 164 164 164
+  strip 5 11 1 165 167 167 167 167 167 167 167 167 167 167 167 167 167 167 167 166
+  strip 5 12 1 167 156 164 164 164 160 164 164 164 164 156 164 164 164 160 167 167
+  strip 5 13 1 167 157 163
+  strip 9 13 1 157 162 162 159 163 157 157
+  strip 19 13 1 162 167 167
+  strip 5 14 1 167 157 156
+  strip 9 14 1 154 162 167 161 158 167 157
+  strip 19 14 1 162 167 167
+  strip 5 15 1 167 157 160 153 154 162 163 165 166 159 157
+  strip 19 15 1 162 167 167
+  strip 5 16 1 167 157 167 164 167 162 161 165 166 158 157 164 164 164 162 167 167
+  strip 5 17 1 159 164 164 164 164 164 164 164 164 164 164 164 164 164 164 167 163
+end
+
+screen ending_4060
+  png screens/ending_4060.png
+end
+
+screen grogui
+  strip 10 18 7 103 104
+  strip 10 19 7 105 106
+  strip 0 20 4 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96
+  strip 0 21 1 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96
+end
+
+screen redfloor
+  strip 0 20 2 64 64 64 64 64 64 64 64 64 64 64 64 64 64 64 64 64 64 64 64 64 64 64 64 64 64 64 64 64 64 64 64
+  strip 0 21 2 64 64 64 64 64 64 64 64 64 64 64 64 64 64 64 64 64 64 64 64 64 64 64 64 64 64 64 64 64 64 64 64
+end
+
+screen ending_ship_flying
+  png screens/ending_ship_flying.png
+end
+
+screen ending_ship_cockpit
+  rect 5 5 0 0 24 10
+  png screens/ending_ship_cockpit.png
+end
+
+screen mound
+  strip 7 17 2 164 164 164 164 164 164 164 164 164 164 164 164 164 164 164 164
+  strip 3 18 2 164 167 167 167 167 167 167 167 167 167 167 167 167 167 167 167 167 167 167 167 167 167 167 164
+  strip 2 19 2 165 167 167 167 167 167 167 167 167 167 167 167 167 167 167 167 167 167 167 167 167 167 167 167 167 166
+  strip 1 20 2 157 167 167 167 167 167 167 167 167 167 167 167 167 167 167 167 167 167 167 167 167 167 167 167 167 167 167 162
+  strip 1 21 2 167 167 167 167 167 167 167 167 167 167 167 167 167 167 167 167 167 167 167 167 167 167 167 167 167 167 167 167
+end
+
+screen ending_wizard_room
+  png screens/ending_wizard_room.png
+end
+
+screen vengare
+  strip 12 20 2 64 64 64 64 64 64 64 64 64 64 64 64 64 64 64 64 64 64 64 64
+  strip 12 21 2 64 64 64 64 64 64 64 64 64 64 64 64 64 64 64 64 64 64 64 64
+end
+
+figure portrait 2 4
+86/56 87/56
+88/56 89/56
+90/56 91/56
+92/56 93/56
+end
+
+figure walker 2 2
+103/7 104/7
+105/7 106/7
+end
+
+figure ship from ending_ship_flying 26 11 6 3
+
+figure puf 2 1
+86/48 87/48
+end
+
+figure goer 2 2
+97/7 98/7
+99/7 100/7
+end
+
+story title
+  cls
+  draw title
+end
+
+story over
+  cls
+  centre 10 7 "GAME OVER"
+  wait 100
+end
+
+story arena
+  cls
+  draw arena
+end
+
+story janken
+  cls
+  draw janken
+end
+
+story fase1
+  cls
+  centre 10 7 "FASE 1"
+  centre 12 7 "PONTE SOBRE EL BLOQUE"
+  centre 13 7 "QUE ESTA PARPADEANDO."
+  key
+  hud
+end
+
+story perfect1
+  cls
+  flash 10 "PERFECTO. LA FASE 1" 11 "ESTA TERMINADA"
+  cls
+  centre 10 7 "BONUS STAGE"
+  key
+  hud
+end
+
+story stop
+  cls
+  text 10 14 7 "STOP"
+  key
+end
+
+story fase2
+  cls
+  centre 10 7 "FASE 2"
+  centre 12 7 "CONDUCE EL RAYO"
+  centre 13 7 "CON LOS ESPEJOS"
+  key
+end
+
+story perfect2
+  cls
+  flash 10 "PERFECTO. LA FASE 2" 11 "ESTA TERMINADA"
+end
+
+story extra
+  cls
+  centre 10 7 "FASE EXTRA"
+  centre 12 7 "MAS BLOQUES, MAS LEJOS:"
+  centre 13 7 "PIENSA ANTES DE EMPUJAR."
+  key
+  hud
+end
+
+story perfectx
+  cls
+  flash 10 "PERFECTO. LA FASE EXTRA" 11 "ESTA TERMINADA"
+end
+
+story fase3
+  cls
+  centre 10 7 "FASE 3"
+  centre 12 7 "PIEDRA,PAPEL,TIJERAS"
+  centre 13 7 "DIFICIL ELECCION."
+  key
+end
+
+story bonus2
+  cls
+  centre 10 7 "BONUS STAGE"
+  key
+  hud
+end
+
+story fase4
+  cls
+  centre 10 7 "FASE 4"
+  centre 12 7 "QUE NO TE COJA"
+  centre 13 7 "EL MOCO!!!"
+  key
+  hud
+end
+
+story arrive
+  cls
+  centre 10 7 "HAS LLEGADO A LAS"
+  centre 11 7 "ESTANCIAS DE PHANTOMAS"
+  key
+  cls
+  centre 11 7 "PREPARATE A LUCHAR"
+  key
+end
+
+story ending
+  cls
+  type 0 0 7 "LO HAS CONSEGUIDO. AHORA PHANTO-"
+  type 1 0 7 "MAS TE HARA PUF-PUF."
+  wait 50
+  move portrait 11 28 11 0 6
+  type 4 0 7 "SUPLICAS NO VALEN DE NADA..."
+  type 8 0 7 "NOOOOOOOOOO"
+  wait 200
+  draw ending_4060
+  type 16 0 7 "LO CONSEGUIIII"
+  key
+  cls
+  type 1 0 7 "HUMM. NO NOTO NADA..."
+  type 6 0 7 "QUIZAS ESE HECHICERO ME HA MEN- "
+  type 7 0 7 "TIDO."
+  type 12 0 7 "...Y TODO LO HA PAGADO EL POBRE "
+  type 13 0 7 "PHANTOMAS QUE SE HA QUEDAO      "
+  type 14 0 7 "GROGUI..."
+  draw grogui
+  key
+  cls
+  type 4 0 7 "VERA ESE MALDITO..."
+  draw redfloor
+  move walker 18 0 18 29 5
+  key
+  cls
+  stars 100
+  move ship 11 0 11 26 3
+  key
+  cls
+  stripes 1 155 164
+  draw ending_ship_cockpit
+  type 12 5 7 "PASARE A HIPERVELOCIDAD"
+  wait 250
+  stripes 2 167 0
+  draw ending_ship_cockpit
+  type 12 5 7 "IIAAAAAAAAHUU"
+  key
+  cls
+  stars 100
+  draw mound
+  key
+  cls
+  draw ending_wizard_room
+  type 7 0 7 "... VEO QUE ESTAS AQUI..."
+  type 9 0 7 "[MALDITO HECHICERO!"
+  wait 30
+  type 10 0 7 "POR TU CULPA EL POBRE PHANTOMAS "
+  type 11 0 7 "TIENE UN ATAQUENERVIO."
+  key
+  text 7 0 7 "                                "
+  text 8 0 7 "                                "
+  text 9 0 7 "                                "
+  text 10 0 7 "                                "
+  text 11 0 7 "                                "
+  text 12 0 7 "                                "
+  type 8 0 7 "  [POR EL ATAQUE  PUF - PUF !"
+  move puf 19 12 19 20 5
+  sound OUCH
+  key
+  cls
+  draw vengare
+  move goer 18 29 18 16 3
+  type 5 5 7 "ME VENGARE!"
+  key
+  cls
+  text 2 0 7 "HAS ACABADO CON"
+  lives 4 0 7
+  text 6 0 7 "VIDAS."
+  bylives 8 0 7 "POR LOS PELOS, ]EH?" "POR LOS PELOS, ]EH?" "MEJORALO." "HA ESTADO BIEN" "HA ESTADO BIEN" "ESO HA SIDO EXCELENTE."
+  text 17 8 7 "GRACIAS POR JUGAR"
+  text 18 2 7 "GRAFICOS Y PROGRAMA: JLCG"
+  text 19 9 7 "LOKOSOFT"
+end
+

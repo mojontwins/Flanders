@@ -127,8 +127,8 @@ typedef struct {
 	Figure fig [MAX_FIG];
 	int nfig;
 
-	/* the script (scc.c) */
-	int has_script;
+	/* the script (scc.c), the stories (stc.c) */
+	int has_script, has_stories;
 	Buf sc_index, sc_data, sc_texts;
 	int use_c [256], use_a [256];
 	int has_s [8];                      /* by section kind, see scc.c */
@@ -164,6 +164,10 @@ void conv_run (Project *p);
 
 /* scc.c */
 void script_compile (Project *p);
+
+/* stc.c */
+void stories_compile (Project *p);
+int story_index (Project *p, const char *name);
 
 /* mktap.c */
 void mktap_run (Project *p);

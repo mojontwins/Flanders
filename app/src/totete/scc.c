@@ -26,6 +26,7 @@
  *             E1 SHOW            E3 X Y ATTR LO HI  TEXT X, Y[, ATTR], "..."
  *             E4 N  PAUSE N      E5 N  EXTERN N: do_extern_action (N)
  *             E6 RESPAWN (PLAYER HIT: the baddie that touched, again)
+ *             E7 N  STORY N: a story of gfx/stories.txt (stc.c)
  *             F5 DIE             F0 WIN GAME       F1 GAME OVER
  *             F2 BREAK           F3 OVERRIDE HIT   F4 LO HI  CALL name
  *
@@ -263,6 +264,15 @@ static int action (Project *p, Buf *b, int clause_start) {
 		buf_add (b, 0xE5); operand (b); return 0xE5;
 	}
 	if (is ("RESPAWN")) { ti ++; buf_add (b, 0xE6); return 0xE6; }
+	if (is ("STORY")) {
+		int k;
+		ti ++;
+		if (ti >= ntok) die (SF, SL, "STORY NAME (a story of gfx/stories.txt)");
+		k = story_index (p, tok [ti]);
+		if (k < 0) die (SF, SL, "no story %s in gfx/stories.txt", tok [ti]);
+		ti ++;
+		buf_add (b, 0xE7); buf_add (b, k); return 0xE7;
+	}
 	if (is ("DIE")) { ti ++; buf_add (b, 0xF5); return 0xF5; }
 	if (is ("WIN")) { ti ++; want ("GAME"); buf_add (b, 0xF0); return 0xF0; }
 	if (is ("GAME")) { ti ++; want ("OVER"); buf_add (b, 0xF1); return 0xF1; }

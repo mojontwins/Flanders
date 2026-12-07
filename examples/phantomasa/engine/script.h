@@ -404,6 +404,23 @@ void script_lib (void) {
 			ret
 		.sca_ne5
 	#endif
+	#ifdef USE_A_E7
+			cp  $E7                     ; STORY N (gfx/stories.txt)
+			jr  nz, sca_ne7
+			ld  hl, (_sc_pc)
+			ld  a, (hl)
+			inc hl
+			ld  (_sc_pc), hl
+			ld  l, a
+			ld  h, 0
+			push hl
+			call _story_play
+			pop hl
+			ld  a, 1
+			ld  (_st_dirty), a
+			ret
+		.sca_ne7
+	#endif
 	#ifdef USE_A_E6
 			cp  $E6                     ; RESPAWN: the baddie that just
 			jr  nz, sca_ne6             ; touched the player starts again

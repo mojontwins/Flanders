@@ -34,4 +34,3 @@ room 20 stop2 - - - - uses blank at 600 660
 room 21 snot - - - - at 900 660
 flood 0 0 31 21 3 95 156
 room 22 fight - - - - uses blank at 1200 660
-room 23 end - - - - uses blank at 1500 660

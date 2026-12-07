@@ -15,7 +15,7 @@ Spectrum 48K. `build/game.tap` is the game.
 | bonus2, stop2 | Bonus stage: catch the falling VIDA | `rain` + PLAYER HIT, EXTERN 2 |
 | snot | Fase 4: get out before the snot gets you | `flood` |
 | fight | The fight with Phantomas, best of three | EXTERN 6 (fight.h, design/ai.txt) |
-| end | The ending and the rating | a story (design/stories.py) |
+| (won) | The ending and the rating | the story `ending` (gfx/stories.txt) |
 
 Keys: O P walk, Q jump, H gives up the round (a life), ENTER pauses. For
 testing, M + T together skips the round (in the laser, janken and the fight
@@ -29,13 +29,21 @@ it away (5 at most; ESPEJOS counts the ones left) and ENTER fires.
 From this folder:
 
     python3 design/mktiles.py      # gfx/tiles.png, gfx/sprites.png, fighters.h
-    python3 design/build.py        # rooms, map, script, cards.h, stories.h, ai.h
+    python3 design/build.py        # rooms, map, script, stories, cards.h, ai.h
     totete build .                 # build/game.tap
 
 `build.py` checks every push round with `design/solver.py`, which plays the
 1993 rules a loop at a time (TOTETE plays them the same way with
 JUMP_RISE, JUMP_HOVER, FALL_SPEED and PUSH_AIR), and stops if one can't be
 done. `design/shot.sh ROOM "KEYS" "FRAMES"` takes screenshots in zxheadless.
+
+## The stories
+
+The title, the texts between the stages and the ending are TOTETE stories:
+`gfx/stories.txt`, written by `design/stories.py` (the screens drawn by the
+1993 program are taken from it there). Once you edit them in TOTETE
+Studio's Stories editor, run `python3 design/build.py --no-stories` so it
+leaves them as they are.
 
 ## Where the art is
 
