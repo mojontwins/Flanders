@@ -18,6 +18,10 @@ examples/demo/               a three-room game using every part
 examples/lafabrica/          a 49-room game: conveyors, floors that crumble,
                              animated tiles, chimneys puffing gas (and the
                              Python tools that designed and checked it)
+examples/phantomasa/          JLCG's 1993 BASIC game: block graphics, push
+                             puzzles, a fight, stories
+examples/phantomas/          Phantomas, la coleccion: six games, one map,
+                             a menu in C, items in the script, endings
 docs/                        the manual (English, Spanish; F1 in the Studio)
 env/bin/windows, env/bin/linux   command line tools: totete, zx0...
 env/z88dk/                   the minimal z88dk (both systems)

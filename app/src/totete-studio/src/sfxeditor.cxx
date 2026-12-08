@@ -474,8 +474,7 @@ void SfxEditor::play () {
 	/* the game's minimum slice, from config.h */
 	int slice = 0;
 	for (const std::string &l : read_lines (join (dir, "config.h"))) {
-		auto w = words (l);
-		if (w.size () >= 3 && w [0] == "#define" && w [1] == "SFX_MIN_SLICE") slice = atoi (w [2].c_str ());
+		config_define (l, "SFX_MIN_SLICE", slice);
 	}
 	int n = sfx_render (&s, (int) s_idle->value (), slice, 2, RATE, &lv);
 	std::vector<int16_t> pcm (n);

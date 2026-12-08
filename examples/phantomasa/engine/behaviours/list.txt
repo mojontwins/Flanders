@@ -29,6 +29,8 @@
 #             SPEED x 4 frames, with TILE in ATTR (deadly), from Y1 to Y2
 #   rain      falls from Y1 to Y2 in a random column X1..X2, again and again
 #             (RAIN counts them; RESPAWN in PLAYER HIT makes it a catch)
+#   item      stands at (X1,Y1); touching it runs PLAYER HIT (EN_T 14) for
+#             the script; gone while flag X2 isn't 0 (255: always there)
 linear    1  sprite                     shape path
 chaser    2  sprite                     shape span
 random    3  sprite                     shape span
@@ -42,3 +44,4 @@ toggle    10 tiles                      shape cells  SPEED "time each way (x 8 f
 vent      11 sprite                     shape fall  X2 "wait (frames)"  Y2 "top"
 flood     12 tiles                      shape cells  SPEED "time a row (x 4 frames)"
 rain      13 sprite                     shape box
+item      14 sprite                     shape point X2 "flag: gone when set (255 none)"

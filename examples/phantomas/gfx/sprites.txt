@@ -1,0 +1,26 @@
+# The baddies' figures in gfx/sprites.png (16x16 frames, 16 a row: frame
+# = row * 16 + column). Frames 0-5 are the player, facing right: 0
+# standing, 1 2 walking, 3 jumping, 4 falling, 5 dead (blank: none).
+# Each line: FIRST_FRAME NAME [face]: two frames from FIRST_FRAME; "face"
+# if they face right and should be mirrored when it goes left.
+6   devil      face
+8   knight     face
+10  bubble     
+12  blob       face
+14  witch      face
+16  alien      
+18  astronaut  
+20  android    face
+22  cop        face
+24  drop       
+26  bird       face
+28  broom      face
+30  ball       
+32  hopper     face
+34  bat        
+36  rocket     
+38  computer   
+40  fire       
+42  platform   
+44  heart      
+46  key        

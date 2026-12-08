@@ -28,6 +28,10 @@
 
 /* the baddies */
 #define MAX_ENEMIES     3            // in a room, 1-8
+#define BADDIE_HIT_X    4            // the box that hurts: 12 x 12 at 4, 4
+#define BADDIE_HIT_Y    4            //   of the 16 x 16 sprite (as the player's)
+#define BADDIE_HIT_W    12
+#define BADDIE_HIT_H    12
 
 /* keys (Sinclair and Kempston too, if 1) */
 #define KEY_LEFT        'o'

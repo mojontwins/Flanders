@@ -278,7 +278,8 @@ public:
 			{ tr ("map.set_start") },
 			{ tr ("map.fly"), 0, 0, 0, FL_MENU_TOGGLE | (r.fly ? FL_MENU_VALUE : 0) | FL_MENU_DIVIDER },
 			{ tr ("map.rename") },
-			{ tr ("map.duplicate"), 0, 0, 0, FL_MENU_DIVIDER },
+			{ tr ("map.duplicate") },
+			{ tr ("map.to_backdrop"), 0, 0, 0, FL_MENU_DIVIDER },
 			{ tr ("map.delete") },
 			{ 0 } };
 		const Fl_Menu_Item *c = m->popup (X, Y);
@@ -289,7 +290,8 @@ public:
 		case 2: ed->toggle_fly (i); break;
 		case 3: ed->rename_room (i); break;
 		case 4: ed->duplicate_room (i); break;
-		case 5: ed->delete_room (i); break;
+		case 5: ed->copy_as_backdrop (i); break;
+		case 6: ed->delete_room (i); break;
 		}
 	}
 
@@ -559,6 +561,35 @@ void MapEditor::do_rename (int i, const char *n) {
 	for (auto &p : renamed) if (p.second == old) first = p.first;
 	renamed [first] = s;
 	touch ();
+}
+
+/* a backdrop is a drawing of rooms.txt called "bg NAME" (not a room of the
+   map): this copies the room's drawing into a new one */
+void MapEditor::copy_as_backdrop (int i) {
+	if (i < 0 || i >= (int) map.rooms.size ()) return;
+	int d = rooms.find (map.rooms [i].draws ());
+	if (d < 0) return;
+	const char *n = fl_input ("%s", map.rooms [i].name.c_str (), tr ("map.ask_backdrop"));
+	if (!n || !*n) return;
+	if (do_backdrop (i, n)) fl_message ("%s", trf ("map.backdrop_made", rooms.rooms.back ().name).c_str ());
+}
+
+bool MapEditor::do_backdrop (int i, const char *n) {
+	int d = rooms.find (map.rooms [i].draws ());
+	if (d < 0) return false;
+	std::string s;
+	for (const char *p = n; *p; p ++) s += (isalnum ((unsigned char) *p) || *p == '_') ? *p : '_';
+	std::string full = "bg " + s;
+	if (rooms.find (full) >= 0) { fl_alert ("%s", trf ("map.name_taken", full).c_str ()); return false; }
+	snapshot ();
+	RoomDesign r = rooms.rooms [d];
+	r.name = full;
+	r.bg = 0; r.hdr1 = 0;               // a backdrop has no backdrop
+	r.set_objects (r.objects ());
+	rooms.rooms.push_back (r);          // at the end: the others keep their numbers
+	rooms_modified = true;
+	touch ();
+	return true;
 }
 
 void MapEditor::set_start (int i) {

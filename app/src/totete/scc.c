@@ -12,7 +12,9 @@
  *
  * Operands, one byte each step: 0-254 a number; FF x = the flag numbered
  * by operand x (FF 04 = $4, FF FF 04 = $$4); FF 80..88 = an engine
- * variable: NPANT PX PY LIFE EN_T EN_X EN_Y HDR1 RAIN.
+ * variable: NPANT PX PY LIFE EN_T EN_X EN_Y HDR1 RAIN. PANT is NPANT; a
+ * room's name (map.txt) is its number: IF PANT = start; a behaviour's name
+ * its id: IF EN_T = item.
  *
  * Conditions: 01 A B  A = B      02 A B  A < B     03 A B  A >= B
  *             04 A B  A <> B     21 A B  PLAYER IN_X (A, B)
@@ -100,9 +102,12 @@ static int alias (const char *name) {
 
 static const char *EVARS [] = { "NPANT", "PX", "PY", "LIFE", "EN_T", "EN_X", "EN_Y", "HDR1", "RAIN", 0 };
 
+static Project *SP;                     /* the project, for rooms by name */
+
 /* an operand from the word s into b */
 static void operand_s (Buf *b, const char *s) {
 	int i, n;
+	if (!strcasecmp (s, "PANT")) s = "NPANT";
 	if (*s == '$') { buf_add (b, 0xFF); operand_s (b, s + 1); return; }
 	if (*s == '%') { buf_add (b, 0xFF); buf_add (b, alias (s)); return; }
 	if (*s == '&') {
@@ -113,7 +118,11 @@ static void operand_s (Buf *b, const char *s) {
 	for (i = 0; EVARS [i]; i ++)
 		if (!strcasecmp (s, EVARS [i])) { buf_add (b, 0xFF); buf_add (b, 0x80 + i); return; }
 	n = num (s, 254);
-	if (n < 0) die (SF, SL, "%s: not a number 0-254, a flag ($n, %%ALIAS) or an engine variable", s);
+	if (n < 0 && SP && (isalpha ((unsigned char) *s) || *s == '_'))     /* a room by its name */
+		for (i = 0; i < SP->nmap; i ++) if (!strcmp (SP->map [i].name, s)) { n = i; break; }
+	if (n < 0 && SP)                    /* a behaviour by its name: its id (IF EN_T = item) */
+		for (i = 0; i < SP->nbeh; i ++) if (!strcmp (SP->beh [i].name, s)) { n = SP->beh [i].id; break; }
+	if (n < 0) die (SF, SL, "%s: not a number 0-254, a room of map.txt, a behaviour, a flag ($n, %%ALIAS) or an engine variable", s);
 	buf_add (b, n);
 }
 
@@ -125,7 +134,7 @@ static void operand (Buf *b) {
 static void place (Buf *b) {
 	char *s = next ("a flag or an engine variable");
 	int i;
-	if (*s != '$' && *s != '%') {
+	if (*s != '$' && *s != '%' && strcasecmp (s, "PANT")) {
 		for (i = 0; EVARS [i]; i ++) if (!strcasecmp (s, EVARS [i])) break;
 		if (!EVARS [i]) die (SF, SL, "%s: can't be written (a flag $n, %%ALIAS or an engine variable)", s);
 	}
@@ -318,6 +327,7 @@ void script_compile (Project *p) {
 	SF = path;
 	if (!lines_read (&ls, path)) return;
 	nal = nsub = nfix = 0;
+	SP = p;
 	for (i = 0; i < ls.n; i ++) {
 		char copy [1024];
 		snprintf (copy, sizeof copy, "%s", ls.l [i]);

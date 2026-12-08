@@ -24,6 +24,7 @@
 #include <FL/Fl.H>
 #include <FL/fl_ask.H>
 #include <FL/Fl_Native_File_Chooser.H>
+#include <filesystem>
 #include <FL/Fl_Tree_Item.H>
 #include <sstream>
 
@@ -483,6 +484,15 @@ void MainWindow::choose_project () {
 	Fl_Native_File_Chooser fc;
 	fc.type (Fl_Native_File_Chooser::BROWSE_DIRECTORY);
 	fc.title (tr ("dlg.open_project"));
+	/* starts where the last project opened is (its folder), or, the first
+	   time, in TOTETE's own folder (examples/ is there) */
+	std::string start;
+	for (const std::string &r : ::settings ().recent) {
+		std::string up = std::filesystem::path (r).parent_path ().string ();
+		if (!up.empty () && std::filesystem::is_directory (up)) { start = up; break; }
+	}
+	if (start.empty ()) start = totete_dir ();
+	if (!start.empty ()) fc.directory (start.c_str ());
 	if (fc.show () != 0) return;
 	std::string dir = fc.filename ();
 	if (close_project ()) open_project (dir);

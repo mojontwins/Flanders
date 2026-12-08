@@ -7,172 +7,215 @@ start r00 24 96
 room 0 r00 - r10 - - at 0 0
 vent 168 64 30 8 2 gas 68
 bouncer 120 8 230 60 1 crow 69
+
 room 1 r10 r00 r20 - - at 300 0
-vent 208 72 20 16 3 gas 68
-linear 184 96 216 96 1 robot 69
+vent      208 72 20 0 3 gas 68
+linear    180 96 228 96 1 robot 69
+
 room 2 r20 r10 r30 - - at 600 0
 vent 48 64 24 8 2 gas 68
 vent 168 64 36 8 2 gas 68
 linear 104 64 152 64 1 robot 70
 bouncer 16 8 232 56 2 crow 69
+
 room 3 r30 r20 r40 - - at 900 0
-vent 208 64 16 8 2 gas 68
-linear 64 48 120 48 1 robot 71
-linear 40 80 80 80 2 robot 69
+vent      208 64 16 8 2 gas 68
+linear    46 64 114 64 1 robot 71
+linear    24 96 138 96 2 robot 69
+
 room 4 r40 r30 r50 - - at 1200 0
 vent 104 64 22 8 2 gas 68
 vent 168 56 34 0 3 gas 68
 bouncer 32 0 200 70 2 crow 69
+
 room 5 r50 r40 r60 - r51 at 1500 0
 bouncer 24 16 200 136 1 bat 67
+
 room 6 r60 r50 - - r61 at 1800 0
 linear 120 24 200 80 1 drone 70
 bouncer 16 16 220 120 1 bat 67
+
 room 7 r01 - r11 - r02 at 0 220
-linear 120 32 200 32 2 drone 70
-linear 184 128 200 128 1 robot 69
-bouncer 96 16 200 100 2 bat 67
+linear    120 32 200 32 2 drone 70
+linear    118 128 208 128 1 robot 69
+bouncer   96 16 200 100 2 bat 67
+
 room 8 r11 r01 r21 - r12 at 300 220
-toggle 9 9 9 17 3 220 132
-toggle 21 8 21 17 4 220 132
-drop 120 16 40 128 2 drop 69
-linear 104 128 112 128 1 robot 70
+toggle    9 9 9 17 3 220 132
+toggle    21 8 21 17 4 220 132
+drop      120 16 40 128 2 drop 69
+linear    44 128 192 128 1 robot 70
+
 room 9 r21 r11 r31 - r22 at 600 220
 bouncer 16 16 220 100 2 bat 67
 linear 176 128 216 128 1 robot 69
 linear 32 64 120 64 2 drone 70
+
 room 10 r31 r21 r41 - r32 at 900 220
-linear 32 16 128 16 2 drone 69
-bouncer 40 40 200 100 2 bat 67
-linear 96 128 104 128 1 robot 70
-linear 184 128 224 128 1 worker 69
+bouncer   40 40 200 100 2 bat 67
+linear    28 128 96 128 1 robot 70
+linear    152 128 222 128 1 worker 69
+
 room 11 r41 r31 r51 - r42 at 1200 220
-linear 104 128 120 128 1 worker 70
-bouncer 16 16 120 100 2 drone 69
-drop 64 16 30 128 2 drop 69
+linear    26 128 128 128 1 worker 70
+bouncer   16 16 120 100 2 drone 69
+drop      64 16 30 128 2 drop 69
+
 room 12 r51 r41 r61 r50 r52 at 1500 220
-bouncer 32 16 192 136 1 bat 67
-linear 72 72 200 120 1 drone 70
+bouncer   32 16 192 136 1 bat 67
+linear    112 104 214 104 1 drone 70
+
 room 13 r61 r51 - r60 r62 at 1800 220
-bouncer 32 16 192 136 1 bat 66
-linear 40 88 216 136 1 drone 70
+bouncer   32 16 192 136 1 bat 66
+
 room 14 r02 - r12 r01 r03 at 0 440
-linear 56 104 192 104 2 drone 70
-bouncer 24 40 200 112 2 bat 67
-linear 136 64 160 64 1 robot 69
+linear    28 144 164 144 2 drone 70
+bouncer   16 32 224 112 2 bat 67
+linear    124 80 164 80 1 robot 69
+
 room 15 r12 r02 r22 r11 r13 at 300 440
-linear 120 64 200 64 2 drone 69
-linear 48 112 104 112 2 bat 67
-drop 192 0 20 160 2 drop 69
+linear    24 112 136 112 2 bat 67
+drop      192 0 20 160 2 drop 69
+
 room 16 r22 r12 r32 r21 r23 at 600 440
-linear 88 40 152 40 2 drone 70
-bouncer 56 16 184 72 2 bat 67
-linear 168 104 200 104 1 worker 69
-linear 40 104 72 104 1 worker 69
+bouncer   56 16 184 72 2 bat 67
+linear    200 80 222 80 1 worker 69
+linear    20 80 40 80 1 worker 69
+
 room 17 r32 r22 r42 r31 r33 at 900 440
-linear 152 104 208 104 2 drone 69
-bouncer 16 24 140 90 2 bat 67
-drop 96 0 30 160 3 drop 69
+linear    18 80 40 80 2 drone 69
+bouncer   96 22 220 88 2 bat 67
+drop      96 0 30 160 3 drop 69
+
 room 18 r42 r32 - r41 r43 at 1200 440
-linear 16 144 64 144 1 robot 69
-bouncer 120 16 230 112 2 bat 67
-linear 112 80 208 80 2 drone 70
+linear    16 144 224 144 1 robot 69
+bouncer   120 16 230 112 2 bat 67
+linear    104 80 104 144 2 drone 70
+
 room 19 r52 - r62 r51 r53 at 1500 440
-bouncer 40 16 184 136 1 bat 67
-linear 72 88 200 136 1 drone 69
+bouncer   40 16 184 136 1 bat 67
+linear    152 32 152 120 1 drone 69
+
 room 20 r62 r52 - r61 r63 at 1800 440
-bouncer 40 16 184 136 1 bat 66
-linear 40 40 216 88 1 drone 69
+bouncer   40 16 184 136 1 bat 66
+
 room 21 r03 - r13 r02 r04 at 0 660
 bouncer 40 16 200 100 2 bat 67
 linear 48 144 200 144 2 robot 70
+
 room 22 r13 r03 r23 r12 r14 at 300 660
 bouncer 120 24 230 80 2 drone 70
 linear 40 144 136 144 1 robot 69
+
 room 23 r23 r13 r33 r22 r24 at 600 660
 bouncer 40 24 220 72 2 drone 69
 linear 64 104 176 104 2 bat 67
 drop 136 0 30 160 2 drop 69
+
 room 24 r33 r23 r43 r32 r34 at 900 660
 linear 56 40 120 40 2 drone 70
 linear 136 120 200 120 2 bat 67
 bouncer 16 16 230 100 2 drone 69
+
 room 25 r43 r33 - r42 r44 at 1200 660
 linear 120 56 216 56 2 drone 70
 linear 80 80 136 80 1 bat 67
+
 room 26 r53 - r63 r52 r54 at 1500 660
 bouncer 48 16 176 136 1 bat 67
 linear 72 40 200 88 1 drone 70
+
 room 27 r63 r53 - r62 r64 at 1800 660
 bouncer 48 16 176 136 1 bat 66
 linear 40 56 216 104 1 drone 70
+
 room 28 r04 - r14 r03 r05 at 0 880
 linear 88 32 104 32 1 worker 69
 bouncer 16 8 120 56 2 bat 67
 linear 128 64 144 64 1 robot 70
 linear 32 120 200 120 2 drone 69
+
 room 29 r14 r04 r24 r13 r15 at 300 880
 linear 128 80 144 80 1 robot 69
 bouncer 16 16 120 120 2 drone 70
+
 room 30 r24 r14 r34 r23 r25 at 600 880
 linear 120 96 160 96 1 worker 70
 drop 104 16 50 112 2 drop 69
 bouncer 16 16 220 72 2 bat 67
+
 room 31 r34 r24 r44 r33 r35 at 900 880
 linear 64 112 88 112 1 robot 69
 bouncer 16 16 200 80 2 drone 70
 vent 152 136 24 40 2 gas 68
+
 room 32 r44 r34 - r43 r45 at 1200 880
 drop 96 16 40 112 2 drop 69
 drop 48 16 70 112 3 drop 69
 linear 168 144 216 144 1 robot 70
+
 room 33 r54 - r64 r53 r55 at 1500 880
 bouncer 56 16 168 136 1 bat 67
 linear 72 56 200 104 1 drone 69
+
 room 34 r64 r54 - r63 r65 at 1800 880
 bouncer 56 16 168 136 1 bat 66
 linear 40 72 216 120 1 drone 69
+
 room 35 r05 - r15 r04 r06 at 0 1100
 linear 96 112 120 112 1 robot 69
 bouncer 40 24 220 88 2 drone 70
+
 room 36 r15 r05 r25 r14 r16 at 300 1100
 linear 152 64 216 64 1 worker 70
 vent 120 136 20 24 3 gas 68
 bouncer 16 16 120 60 1 bat 67
+
 room 37 r25 r15 r35 r24 r26 at 600 1100
 toggle 15 14 15 15 3 220 132
 linear 176 144 216 144 1 robot 69
 bouncer 64 16 220 90 2 drone 69
+
 room 38 r35 r25 r45 r34 - at 900 1100
 linear 104 112 136 112 1 robot 70
 linear 72 80 112 80 2 worker 69
 drop 192 16 50 112 2 drop 69
+
 room 39 r45 r35 - r44 - at 1200 1100
 linear 104 80 136 80 1 robot 69
 bouncer 16 16 120 80 2 bat 67
 linear 32 24 120 24 2 drone 70
+
 room 40 r55 - r65 r54 r56 at 1500 1100
 bouncer 64 16 160 136 1 bat 67
 linear 72 72 200 120 1 drone 70
+
 room 41 r65 r55 - r64 r66 at 1800 1100
 bouncer 64 16 160 136 1 bat 66
 linear 40 88 216 136 1 drone 70
+
 room 42 r06 - r16 r05 - at 0 1320
 linear 152 64 200 64 1 robot 69
 bouncer 80 16 230 100 2 bat 67
+
 room 43 r16 r06 r26 r15 - at 300 1320
-vent 136 136 30 40 3 gas 68
-linear 104 96 128 96 1 robot 70
-drop 72 16 40 100 2 drop 69
+vent      136 136 30 40 3 gas 68
+linear    108 104 140 104 1 robot 70
+drop      72 16 40 100 2 drop 69
+
 room 44 r26 r16 r36 r25 - at 600 1320
 linear 96 104 136 104 1 robot 69
 bouncer 24 24 200 80 1 drone 69
+
 room 45 r36 r26 r46 - - at 900 1320
 bouncer 120 40 230 120 1 crow 69
+
 room 46 r46 r36 r56 - - at 1200 1320
 linear 40 136 200 136 1 robot 70
+
 room 47 r56 r46 r66 r55 - at 1500 1320
 bouncer 72 16 152 136 1 bat 67
 linear 64 136 200 136 1 robot 69
+
 room 48 r66 r56 - r65 - at 1800 1320
 bouncer 72 16 152 136 1 bat 66

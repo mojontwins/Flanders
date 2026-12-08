@@ -42,6 +42,13 @@ files; TOTETE Studio edits them and builds the tape.</p>
 there is: the place to start.</li>
 <li><b>demo</b>: three rooms, a backdrop, most behaviours, a script with a
 flag, title music. A tour of what the engine does.</li>
+<li><b>lafabrica</b>: a 49-room game: conveyors, crumbling floors, animated
+tiles, a story.</li>
+<li><b>phantomasa</b>: JLCG's 1993 BASIC game: block graphics, push puzzles,
+a fight, cutscenes as stories, lots of C in the game's own files.</li>
+<li><b>phantomas</b>: Phantomas, la colección (LOKO SOFT 1990-1992): six games
+in one map, a menu in C, the items and goals in the script (behaviour
+<tt>item</tt>), the endings as stories.</li>
 <li><b>starter-cpc</b>: the starter for the Amstrad CPC (choose the CPC as the
 machine; see <a href="#cpc">Amstrad CPC games</a>).</li>
 </ul>
@@ -130,12 +137,19 @@ down). Drag a room to place it. Drag the handle on a room's side to another
 room: an exit that way (with Shift, both ways). Click an exit and press
 Delete to remove it. Double click a room to open it; Delete deletes the
 selected room. Right click a room for its menu (start room, fly, rename,
-duplicate, delete), or empty space to add a room there. Wheel or + / - zoom,
+duplicate, copy as a backdrop, delete), or empty space to add a room there. Wheel or + / - zoom,
 Home fits, dragging empty space pans, Ctrl+Z undoes. Renaming a room changes
 the script and the exits too.</p>
 
 <p>A map room can <b>use</b> another room's drawing (<tt>uses DESIGN</tt>): one
 drawing, several rooms with different baddies or exits.</p>
+
+<p>A <b>backdrop</b> is not a room of the map: it is a drawing of rooms.txt
+called <tt>bg NAME</tt> that rooms draw under their own objects (each room
+chooses one in the room editor's <b>Backdrop</b> list). Renaming a room can't
+make one (a name has no spaces): right click the room whose drawing you want
+and choose <b>Copy as a backdrop</b>; it is saved with the map and appears under
+Backdrops in the tree, where it opens in the room editor like any room.</p>
 
 <p>The file: <tt>start ROOM X Y</tt>, then for each room
 <tt>room N NAME LEFT RIGHT UP DOWN [fly] [uses DESIGN] [at X Y]</tt> (exits
@@ -158,6 +172,9 @@ are room names, <tt>-</tt> none) followed by its baddies.</p>
 <li><b>Zigzag</b> (4): two tiles alternating.</li>
 <li><b>Select</b> (S): click an object to edit it in the panel; drag it, drag its
 corner to size it, arrows move it, Delete removes it.</li>
+<li>The panel previews the piece the tool draws (a pattern twice each way, a
+zigzag 4 x 3), in the panel's colours; over the room the piece follows the
+mouse where a click would put it.</li>
 </ul>
 <p>The colour says what a cell is: <b>BRIGHT</b> solid, <b>FLASH</b> deadly
 (the game doesn't flash it), <b>both</b> a platform (solid from above only).
@@ -205,6 +222,14 @@ wide from the player's left + 4, from its top + 2 to the bottom.</p>
 <tr><td>vent</td><td>a puff (gas, steam, smoke) rises from (X1,Y1) up to Y2, goes, waits X2 frames, comes out again: chimneys and pipes to time your jumps by</td></tr>
 <tr><td>flood</td><td>tiles, no sprite: the rows of cells (X1,Y1)-(X2,Y2) fill one by one with TILE in ATTR (give it FLASH: deadly), every SPEED x 4 frames, from row Y1 towards Y2 (up or down): water rising, a ceiling coming down. <tt>flood X1 Y1 X2 Y2 SPEED TILE ATTR</tt> (characters); the sound <tt>FLOOD</tt>, if there is one, plays at each row</td></tr>
 <tr><td>rain</td><td>falls from Y1 to Y2 in a random column of X1..X2, again and again. The script value <tt>RAIN</tt> counts the drops; <tt>RESPAWN</tt> in PLAYER HIT makes a touch a catch (see the recipe)</td></tr>
+<tr><td>item</td><td>stands at (X1, Y1), its two frames taking turns: a thing to take, a goal, someone to reach. Touching it runs PLAYER HIT (<tt>EN_T = item</tt>) and the script decides: <tt>OVERRIDE HIT</tt>, then take it, win... X2 is a flag: while it isn't 0 the item is gone (set it when the item is taken); 255: always there. A recipe: <pre>PLAYER HIT
+    IF EN_T = item
+    IF PANT = cave
+    THEN
+        OVERRIDE HIT
+        %KEY = 1
+    END
+END</pre></td></tr>
 </table>
 
 <p>A map line: <tt>BEHAVIOUR X1 Y1 X2 Y2 SPEED FIGURE INK</tt> (pixels; INK + 64
@@ -230,6 +255,12 @@ script uses go into the game. The editor colours it, completes words
 (Ctrl+Space) and goes to definitions (F12); Ctrl+F finds, Ctrl+H replaces, and
 the right button menu finds a word across the project. A mistake stops the
 build with its line: click it in the output.</p>
+
+<p>Beside the script is the room the cursor is in, with its number and name:
+the room of an <tt>ENTERING SCREEN</tt> or <tt>PRESS FIRE AT</tt> section, or of a
+clause with <tt>IF PANT = </tt>(or NPANT). The mouse over it shows the cell and the
+pixel; a click puts the cell's <tt>X, Y</tt> at the cursor (the pixel's on a line
+with WARP TO, IN_X or IN_Y, which take pixels), Shift + click the other one.</p>
 
 <h3>The shape of a script</h3>
 <pre>
@@ -277,10 +308,10 @@ spot), and the room looks right after dying too.</p>
 <tr><td><tt>$$4</tt></td><td>the flag whose number is in flag 4</td></tr>
 <tr><td><tt>%KEY</tt></td><td>the flag named by <tt>ALIAS %KEY = n</tt> (write the ALIAS before using it)</td></tr>
 <tr><td><tt>&amp;%KEY</tt></td><td>the alias's number itself (n), for <tt>$$</tt> tricks</td></tr>
-<tr><td><tt>NPANT</tt></td><td>the room the player is in (its number)</td></tr>
+<tr><td><tt>NPANT</tt>, <tt>PANT</tt></td><td>the room the player is in (its number). Anywhere a number goes, a room's name in map.txt is its number: <tt>IF PANT = start</tt>, <tt>$3 = cave</tt></td></tr>
 <tr><td><tt>PX</tt>, <tt>PY</tt></td><td>the player's top-left corner in pixels (PX 0-240, PY 0-160); the player is 16x16, a character is 8</td></tr>
 <tr><td><tt>LIFE</tt></td><td>lives (or energy, by the configuration). Writing it updates the HUD</td></tr>
-<tr><td><tt>EN_T</tt>, <tt>EN_X</tt>, <tt>EN_Y</tt></td><td>the baddie that touched the player last: its behaviour's number (list.txt: linear 1, chaser 2, random 3, drop 4, ghost 5, bouncer 6, hopper 7, platform 8, faller 9, toggle 10, vent 11, flood 12, rain 13) and where it was</td></tr>
+<tr><td><tt>EN_T</tt>, <tt>EN_X</tt>, <tt>EN_Y</tt></td><td>the baddie that touched the player last: its behaviour's number (list.txt: linear 1, chaser 2, random 3, drop 4, ghost 5, bouncer 6, hopper 7, platform 8, faller 9, toggle 10, vent 11, flood 12, rain 13, item 14; a behaviour's name is its number too: <tt>IF EN_T = item</tt>) and where it was</td></tr>
 <tr><td><tt>HDR1</tt></td><td>the room's HDR1 number (set in the room editor): a way to mark kinds of rooms</td></tr>
 <tr><td><tt>RAIN</tt></td><td>how many drops the room's rain baddies have let go since the room was entered</td></tr>
 </table>
@@ -463,6 +494,13 @@ painting it paints the screen, and <b>Size / place</b> moves or resizes the
 window. <b>Own cells</b> copies its cells into the figure (<tt>figure NAME W
 H</tt> and its rows), so it no longer follows the screen; for those,
 <b>Size / place</b> sets W and H. 64 cells at most.</li>
+<li><b>Blocks 4x4</b> (a screen): paint 4 x 4 pixels, drawn with the ROM
+block graphics. Colour + BRIGHT is what you paint, FLASH goes to the cell.
+Each cell still has only two colours: painting a third one replaces the
+colour fewer of the cell's other three quarters have (on a tie, the one that
+looks more like the new colour), so you see the attribute clash as you
+paint; BRIGHT is the whole cell's. The right button takes a colour, Shift
+paints the cell's PAPER.</li>
 <li>Ctrl + Z undoes (screens, figures, steps), Ctrl + Y or Ctrl + Shift + Z
 redoes.</li>
 </ul>
@@ -566,7 +604,10 @@ the memory goes to the game. <b>Create title music</b> starts a new one.</p>
 
 <h3>tiles.png</h3>
 <p>256 tiles, 32 a row; light is ink, dark is paper (the colours come from the
-rooms). Tiles 0-63 are the font. Click a tile at the top to edit it. With a
+rooms). Tiles 0-63 are the font. On the Spectrum, tiles 152-167 are the ROM block
+graphics, tile 152 + n = <tt>CHR$ (128 + n)</tt>, in every project (the tools
+warn if they are something else); like any tile, they take memory only if
+the game draws them. Click a tile at the top to edit it. With a
 <b>pattern size</b> W x H, the W*H tiles from the chosen one are edited as one
 picture, laid out the way the room editor's Pattern tool draws them: the first
 row of the picture is tiles <tt>T, T+1 ... T+W-1</tt>, the next row

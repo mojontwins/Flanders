@@ -42,6 +42,14 @@ de inicio de <tt>examples/</tt>:</p>
 pequeño posible: el sitio por donde empezar.</li>
 <li><b>demo</b>: tres pantallas, un fondo, casi todos los comportamientos, un
 script con una bandera y música en el título. Un paseo por lo que hace el motor.</li>
+<li><b>lafabrica</b>: un juego de 49 pantallas: cintas, suelos que se
+desmoronan, tiles animados, una historia.</li>
+<li><b>phantomasa</b>: el juego en BASIC de JLCG de 1993: gráficos de bloques,
+puzles de empujar, una pelea, escenas como historias, mucho C en los
+ficheros del propio juego.</li>
+<li><b>phantomas</b>: Phantomas, la colección (LOKO SOFT 1990-1992): seis
+juegos en un mapa, un menú en C, los objetos y metas en el guion
+(comportamiento <tt>item</tt>), los finales como historias.</li>
 <li><b>starter-cpc</b>: el starter para Amstrad CPC (elige el CPC como
 máquina; mira <a href="#cpc">Juegos de Amstrad CPC</a>).</li>
 </ul>
@@ -134,13 +142,21 @@ Arrastra el asa de un lado de una pantalla hasta otra: una salida en esa
 dirección (con Mayús, en las dos). Pulsa una salida y Supr para quitarla.
 Doble clic en una pantalla la abre; Supr borra la pantalla elegida. Botón
 derecho sobre una pantalla: su menú (pantalla inicial, volar, renombrar,
-duplicar, borrar); sobre el vacío: añadir una pantalla ahí. Rueda o + / -
+duplicar, copiar como fondo, borrar); sobre el vacío: añadir una pantalla ahí. Rueda o + / -
 acercan, Inicio encaja, arrastrar el vacío desplaza, Ctrl+Z deshace. Renombrar
 una pantalla cambia también el script y las salidas.</p>
 
 <p>Una pantalla del mapa puede <b>usar</b> el dibujo de otra
 (<tt>uses DISEÑO</tt>): un dibujo, varias pantallas con distintos enemigos o
 salidas.</p>
+
+<p>Un <b>fondo</b> no es una pantalla del mapa: es un dibujo de rooms.txt
+llamado <tt>bg NOMBRE</tt> que las pantallas dibujan debajo de sus objetos (cada
+una elige el suyo en la lista <b>Fondo</b> del editor de pantallas).
+Renombrar una pantalla no hace un fondo (un nombre no lleva espacios): botón
+derecho sobre la pantalla cuyo dibujo quieres y <b>Copiar como fondo</b>; se
+guarda con el mapa y aparece en Fondos, en el árbol, donde se abre en el
+editor de pantallas como cualquier otra.</p>
 
 <p>El fichero: <tt>start PANTALLA X Y</tt>, y para cada pantalla
 <tt>room N NOMBRE IZQ DER ARR ABA [fly] [uses DISEÑO] [at X Y]</tt> (las
@@ -163,6 +179,9 @@ salidas son nombres de pantalla, <tt>-</tt> ninguna) seguida de sus enemigos.</p
 <li><b>Zigzag</b> (4): dos tiles alternos.</li>
 <li><b>Seleccionar</b> (S): pulsa un objeto para editarlo en el panel; arrástralo,
 arrastra su esquina para cambiar su tamaño, las flechas lo mueven, Supr lo borra.</li>
+<li>El panel muestra la pieza que dibuja la herramienta (un patrón dos veces en
+cada sentido, un zigzag de 4 x 3), con los colores del panel; sobre la
+pantalla, la pieza sigue al ratón donde la pondría un clic.</li>
 </ul>
 <p>El color dice qué es una celda: <b>BRIGHT</b> sólida, <b>FLASH</b> mortal (el
 juego no la hace parpadear), <b>las dos</b> una plataforma (sólida solo desde
@@ -211,6 +230,14 @@ desde la izquierda del jugador + 4, desde su parte de arriba + 2 hasta abajo.</p
 <tr><td>vent</td><td>una bocanada (gas, vapor, humo) sube desde (X1,Y1) hasta Y2, desaparece, espera X2 frames y vuelve a salir: chimeneas y tuberías para medir los saltos</td></tr>
 <tr><td>flood</td><td>tiles, sin sprite: las filas de celdas (X1,Y1)-(X2,Y2) se llenan una a una con TILE en ATTR (ponle FLASH: mortal), cada SPEED x 4 frames, desde la fila Y1 hacia Y2 (arriba o abajo): agua que sube, un techo que baja. <tt>flood X1 Y1 X2 Y2 SPEED TILE ATTR</tt> (caracteres); el sonido <tt>FLOOD</tt>, si lo hay, suena en cada fila</td></tr>
 <tr><td>rain</td><td>cae de Y1 a Y2 en una columna al azar de X1..X2, una y otra vez. El valor <tt>RAIN</tt> del guion cuenta las gotas; <tt>RESPAWN</tt> en PLAYER HIT convierte un toque en una captura</td></tr>
+<tr><td>item</td><td>está quieto en (X1, Y1), alternando sus dos fotogramas: algo que coger, una meta, alguien a quien llegar. Tocarlo ejecuta PLAYER HIT (<tt>EN_T = item</tt>) y el guion decide: <tt>OVERRIDE HIT</tt>, y luego cogerlo, ganar... X2 es un flag: mientras no sea 0 el objeto no está (ponlo al cogerlo); 255: siempre está. Ejemplo: <pre>PLAYER HIT
+    IF EN_T = item
+    IF PANT = cueva
+    THEN
+        OVERRIDE HIT
+        %LLAVE = 1
+    END
+END</pre></td></tr>
 </table>
 
 <p>Una línea del mapa: <tt>COMPORTAMIENTO X1 Y1 X2 Y2 SPEED FIGURA TINTA</tt>
@@ -236,6 +263,13 @@ condiciones y acciones que el script usa. El editor lo colorea, completa
 palabras (Ctrl+Espacio) y va a las definiciones (F12); Ctrl+F busca, Ctrl+H
 reemplaza, y el menú del botón derecho busca una palabra en todo el proyecto.
 Un error detiene la compilación con su línea: púlsalo en la salida.</p>
+
+<p>Junto al script está la pantalla en la que está el cursor, con su número y su
+nombre: la de una sección <tt>ENTERING SCREEN</tt> o <tt>PRESS FIRE AT</tt>, o la
+de una cláusula con <tt>IF PANT = </tt>(o NPANT). El ratón encima muestra la celda
+y el píxel; un clic pone el <tt>X, Y</tt> de la celda en el cursor (el del píxel
+en una línea con WARP TO, IN_X o IN_Y, que van en píxeles), Mayúsculas + clic
+el otro.</p>
 
 <h3>La forma de un script</h3>
 <pre>
@@ -284,10 +318,10 @@ después de morir.</p>
 <tr><td><tt>$$4</tt></td><td>la bandera cuyo número está en la bandera 4</td></tr>
 <tr><td><tt>%LLAVE</tt></td><td>la bandera con nombre por <tt>ALIAS %LLAVE = n</tt> (escribe el ALIAS antes de usarlo)</td></tr>
 <tr><td><tt>&amp;%LLAVE</tt></td><td>el número del alias (n), para trucos con <tt>$$</tt></td></tr>
-<tr><td><tt>NPANT</tt></td><td>la pantalla en la que está el jugador (su número)</td></tr>
+<tr><td><tt>NPANT</tt>, <tt>PANT</tt></td><td>la pantalla en la que está el jugador (su número). Donde va un número, el nombre de una pantalla de map.txt es su número: <tt>IF PANT = start</tt>, <tt>$3 = cueva</tt></td></tr>
 <tr><td><tt>PX</tt>, <tt>PY</tt></td><td>la esquina superior izquierda del jugador en píxeles (PX 0-240, PY 0-160); el jugador mide 16x16, un carácter 8</td></tr>
 <tr><td><tt>LIFE</tt></td><td>vidas (o energía, según la configuración). Escribirla actualiza el marcador</td></tr>
-<tr><td><tt>EN_T</tt>, <tt>EN_X</tt>, <tt>EN_Y</tt></td><td>el último enemigo que tocó al jugador: el número de su comportamiento (list.txt: linear 1, chaser 2, random 3, drop 4, ghost 5, bouncer 6, hopper 7, platform 8, faller 9, toggle 10, vent 11, flood 12, rain 13) y dónde estaba</td></tr>
+<tr><td><tt>EN_T</tt>, <tt>EN_X</tt>, <tt>EN_Y</tt></td><td>el último enemigo que tocó al jugador: el número de su comportamiento (list.txt: linear 1, chaser 2, random 3, drop 4, ghost 5, bouncer 6, hopper 7, platform 8, faller 9, toggle 10, vent 11, flood 12, rain 13, item 14; el nombre de un comportamiento también es su número: <tt>IF EN_T = item</tt>) y dónde estaba</td></tr>
 <tr><td><tt>HDR1</tt></td><td>el número HDR1 de la pantalla (en el editor de pantallas): sirve para marcar tipos de pantalla</td></tr>
 <tr><td><tt>RAIN</tt></td><td>cuántas gotas han soltado los enemigos rain de la pantalla desde que se entró en ella</td></tr>
 </table>
@@ -471,6 +505,13 @@ pantalla: pintarla pinta la pantalla, y <b>Tamaño / sitio</b> mueve o cambia
 la ventana. <b>Celdas propias</b> copia sus celdas a la figura
 (<tt>figure NOMBRE W H</tt> y sus filas), que ya no sigue a la pantalla;
 en esas, <b>Tamaño / sitio</b> pone W y H. 64 celdas como mucho.</li>
+<li><b>Bloques 4x4</b> (una pantalla): pinta píxeles de 4 x 4, dibujados con
+los gráficos de bloques de la ROM. Color + BRIGHT es lo que pintas, FLASH va
+a la celda. Cada celda sigue teniendo solo dos colores: pintar un tercero
+sustituye al color que tienen menos de los otros tres cuartos de la celda
+(si empatan, al que más se parece al nuevo), así que ves el atributo
+chocar mientras pintas; BRIGHT es de toda la celda. El botón derecho toma un
+color, Mayúsculas pinta el PAPER de la celda.</li>
 <li>Ctrl + Z deshace (pantallas, figuras, pasos), Ctrl + Y o Ctrl +
 Mayúsculas + Z rehace.</li>
 </ul>
@@ -577,7 +618,10 @@ nueva.</p>
 
 <h3>tiles.png</h3>
 <p>256 tiles, 32 por fila; lo claro es tinta, lo oscuro papel (los colores los
-ponen las pantallas). Los tiles 0-63 son la fuente. Pulsa un tile arriba para
+ponen las pantallas). Los tiles 0-63 son la fuente. En el Spectrum, los tiles 152-167 son los
+gráficos de bloques de la ROM, tile 152 + n = <tt>CHR$ (128 + n)</tt>, en todos
+los proyectos (las herramientas avisan si son otra cosa); como cualquier tile,
+solo ocupan memoria si el juego los dibuja. Pulsa un tile arriba para
 editarlo. Con un <b>tamaño de patrón</b> W x H, los W*H tiles desde el elegido se
 editan como un solo dibujo, colocados como los pinta la herramienta Patrón del
 editor de pantallas: la primera fila del dibujo son los tiles

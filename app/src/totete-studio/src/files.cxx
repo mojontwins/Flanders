@@ -128,3 +128,13 @@ bool project_is_cpc (const std::string &dir) {
 	}
 	return false;
 }
+
+bool config_define (const std::string &line, const char *name, int &v) {
+	size_t i = line.find_first_not_of (" \t");
+	if (i == std::string::npos || line.compare (i, 7, "#define") != 0) return false;
+	std::istringstream in (line.substr (i + 7));
+	std::string n, val;
+	if (!(in >> n >> val) || n != name) return false;
+	v = (int) strtol (val.c_str (), nullptr, 0);
+	return true;
+}

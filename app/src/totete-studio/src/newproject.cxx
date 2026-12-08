@@ -40,6 +40,12 @@ bool create_project (const std::string &dir, const std::string &starter, std::st
 	std::string from = join (join (tot, "examples"), starter);
 	if (!copy_tree (from, dir, { "build" }, err) || !copy_tree (join (tot, "engine"), join (dir, "engine"), {}, err)) return false;
 	set_game_name (dir, fs::path (dir).filename ().string ());
+	/* a new Spectrum game: the baddies' hit box as the player's, 12 x 12 at
+	   4, 4 (config.def keeps the whole sprite, for the games made before) */
+	std::string cfg = join (dir, "config.h"), text;
+	if (!project_is_cpc (dir) && read_file (cfg, text) && text.find ("BADDIE_HIT_X") == std::string::npos)
+		write_file (cfg, text + "\n/* the baddies' hit box, 12 x 12 at 4, 4 of the sprite */\n"
+		                         "#define BADDIE_HIT_X    4\n#define BADDIE_HIT_Y    4\n#define BADDIE_HIT_W    12\n#define BADDIE_HIT_H    12\n");
 	return true;
 }
 

@@ -9,7 +9,7 @@
  *   newproj:DIR[,S]  a new game in DIR from examples/S (demo)
  *   (and the editors' own: see below)
  *   type:TEXT complete gotodef:WORD goto:LINE find:RX findproj:RX save
- *   storyplay storycheck storysel:NAME storypaint:CX,CY (the stories editor)
+ *   storyplay storycheck storysel:NAME storypaint:CX,CY storyblocks:QX,QY,COLOUR[,BRIGHT] (the stories editor)
  *   quit
  */
 #include "mainwin.h"
@@ -70,11 +70,13 @@ static void step (void *) {
 		else if (c == "goto") { Editor *e = W->current (); if (e) e->goto_line (atoi (a.c_str ())); }
 		else if (c == "find") { CodeEditor *e = dynamic_cast<CodeEditor *> (W->current ()); if (e) e->test_find (a, false); }
 		else if (c == "findproj") { CodeEditor *e = dynamic_cast<CodeEditor *> (W->current ()); if (e) e->test_find (a, true); }
+		else if (c == "spvclick") { CodeEditor *e = dynamic_cast<CodeEditor *> (W->current ()); int a1, b1, c1 = 0; if (e && sscanf (a.c_str (), "%d,%d,%d", &a1, &b1, &c1) >= 2) e->test_preview_click (a1, b1, c1 != 0); }
 		else if (c == "save") W->save_current ();
 		else if (c == "storyplay") { StoryEditor *e = dynamic_cast<StoryEditor *> (W->current ()); if (e) e->play (); }
 		else if (c == "storypng") { StoryEditor *e = dynamic_cast<StoryEditor *> (W->current ()); if (e) e->import_png (a); }
 		else if (c == "storysel") { StoryEditor *e = dynamic_cast<StoryEditor *> (W->current ()); if (e) e->select (a); }
 		else if (c == "storypaint") { StoryEditor *e = dynamic_cast<StoryEditor *> (W->current ()); int a1, b1; if (e && sscanf (a.c_str (), "%d,%d", &a1, &b1) == 2) { e->begin_stroke (); e->paint (a1, b1, 1, false); } }
+		else if (c == "storyblocks") { StoryEditor *e = dynamic_cast<StoryEditor *> (W->current ()); int a1, b1, c1, d1 = 0; if (e && sscanf (a.c_str (), "%d,%d,%d,%d", &a1, &b1, &c1, &d1) >= 3) e->test_block (a1, b1, c1, d1); }
 		else if (c == "storycheck") { StoryEditor *e = dynamic_cast<StoryEditor *> (W->current ()); if (e) e->check (); }
 		else if (c == "key") {                  /* key:z or key:ctrl+z, as if typed (focus first, then shortcuts) */
 			int st = 0;
@@ -97,11 +99,13 @@ static void step (void *) {
 			size_t q = a.find (',');
 			if (m && q != std::string::npos) m->do_rename (m->find (a.substr (0, q)), a.substr (q + 1).c_str ());
 		}
+		else if (c == "mapbackdrop") { MapEditor *m = dynamic_cast<MapEditor *> (W->current ()); char a1 [64], b1 [64]; if (m && sscanf (a.c_str (), "%63[^,],%63s", a1, b1) == 2) m->do_backdrop (m->find (a1), b1); }
 		else if (c == "mapdelete") { MapEditor *m = dynamic_cast<MapEditor *> (W->current ()); if (m) m->do_delete (m->find (a)); }
 		else if (c == "roomrect") { RoomEditor *r = dynamic_cast<RoomEditor *> (W->current ()); int a1, b1, c1, d1; if (r && sscanf (a.c_str (), "%d,%d,%d,%d", &a1, &b1, &c1, &d1) == 4) r->test_rect (a1, b1, c1, d1); }
 		else if (c == "roombad") { RoomEditor *r = dynamic_cast<RoomEditor *> (W->current ()); if (r) r->test_baddie (a); }
 		else if (c == "roomlayer") { RoomEditor *r = dynamic_cast<RoomEditor *> (W->current ()); if (r) r->set_layer (atoi (a.c_str ())); }
 		else if (c == "roomsel") { RoomEditor *r = dynamic_cast<RoomEditor *> (W->current ()); if (r) { r->set_tool (0); r->select (atoi (a.c_str ())); } }
+		else if (c == "roomtool") { RoomEditor *r = dynamic_cast<RoomEditor *> (W->current ()); int t1, t2, w1 = 1, h1 = 1; if (r && sscanf (a.c_str (), "%d,%d,%d,%d", &t1, &t2, &w1, &h1) >= 2) { r->tile = t2; r->pw = w1; r->ph = h1; r->set_tool (t1); } }
 		else if (c == "roomsolid") { RoomEditor *r = dynamic_cast<RoomEditor *> (W->current ()); if (r) { r->solid = true; r->redraw (); } }
 		else if (c == "mapadd") { MapEditor *m = dynamic_cast<MapEditor *> (W->current ()); if (m) m->test_add (); }
 		else if (c == "resize") { int w = 0, h = 0; sscanf (a.c_str (), "%dx%d", &w, &h); W->resize (W->x (), W->y (), w, h); }

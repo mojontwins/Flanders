@@ -504,8 +504,10 @@ unsigned char play (void) {
 			player_draw ();
 			sp_UpdateNow ();
 
-			if (won) return 1;
-			if (over) return 0;
+			if (won || over) {              /* (a story may follow: no sprites) */
+				spr_hide_all ();
+				return won;
+			}
 			#ifdef USE_A_E7
 				if (st_dirty) {             /* a STORY in the room: the room back */
 					st_dirty = 0;

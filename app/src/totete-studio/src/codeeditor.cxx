@@ -2,6 +2,11 @@
  * TOTETE Studio - codeeditor.cxx
  */
 #include "codeeditor.h"
+#include "scriptpreview.h"
+#include <filesystem>
+
+static std::string fs_parent (const std::string &p) { return std::filesystem::path (p).parent_path ().string (); }
+static std::string fs_name (const std::string &p) { return std::filesystem::path (p).filename ().string (); }
 #include "symbols.h"
 #include "theme.h"
 #include "settings.h"
@@ -198,6 +203,27 @@ CodeEditor::CodeEditor (int x, int y, int w, int h, const std::string &p) : Edit
 	b_close->callback ([] (Fl_Widget *, void *d) { ((CodeEditor *) d)->hide_find (); }, this);
 	resizable (ed);
 	end ();
+	/* the script: the room beside it */
+	{
+		std::string g = fs_parent (p);
+		if (fs_name (p) == "script.txt" && fs_name (g) == "gfx") {
+			begin ();
+			spv = new ScriptPreview (x + w - ScriptPreview::width_for (w), y, ScriptPreview::width_for (w), h - BAR_H, fs_parent (g));
+			end ();
+			spv->insert = [this] (const std::string &t) {
+				ed->insert (t.c_str ());
+				ed->take_focus ();
+			};
+			spv->pixels_here = [this] () {
+				int pos = ed->insert_position ();
+				char *l = buf->line_text (pos);
+				std::string u = l ? l : "";
+				free (l);
+				for (char &c : u) c = (char) toupper ((unsigned char) c);
+				return u.find ("WARP") != std::string::npos || u.find ("IN_X") != std::string::npos || u.find ("IN_Y") != std::string::npos;
+			};
+		}
+	}
 	ed->popup = new CompletionPopup (ed);
 	relabel ();
 	reload ();
@@ -215,10 +241,19 @@ CodeEditor::~CodeEditor () {
 	delete sbuf;
 }
 
-void CodeEditor::modify_cb (int, int ins, int del, int, const char *, void *data) {
+void CodeEditor::modify_cb (int pos, int ins, int del, int, const char *, void *data) {
 	CodeEditor *c = (CodeEditor *) data;
 	if (!ins && !del) return;
-	/* keep the style buffer the same length at once; the colours follow */
+	/* keep the style buffer in step at once, the same edit with the style
+	   of the text before it (the rest keeps its colours, so nothing
+	   flashes); the colours are worked out again a moment later */
+	if (del) c->sbuf->remove (pos, pos + del);
+	if (ins) {
+		char st = pos > 0 && pos <= c->sbuf->length () ? c->sbuf->byte_at (pos - 1) : (char) ST_PLAIN;
+		if (st < 'A' || st >= 'A' + ST_COUNT) st = (char) ST_PLAIN;
+		std::string s (ins, st);
+		c->sbuf->insert (pos, s.c_str ());
+	}
 	int n = c->buf->length ();
 	if (c->sbuf->length () != n) {
 		std::string s (n, (char) ST_PLAIN);
@@ -226,6 +261,7 @@ void CodeEditor::modify_cb (int, int ins, int del, int, const char *, void *data
 	}
 	Fl::remove_timeout (restyle_cb, c);
 	Fl::add_timeout (0.12, restyle_cb, c);
+	c->spv_line = -1;
 	if (!c->modified) {
 		c->modified = true;
 		if (c->on_change) c->on_change (c);
@@ -246,8 +282,18 @@ void CodeEditor::restyle () {
 		for (int i = a; i < e; i ++) s [i] = ST_ERROR;
 	}
 	free (t);
-	sbuf->text (s.c_str ());
-	ed->redisplay_range (0, n);
+	/* only what changed: the first and last styles that differ */
+	char *old = sbuf->text ();
+	int on = sbuf->length ();
+	if (on != n) { sbuf->text (s.c_str ()); ed->redisplay_range (0, n); free (old); return; }
+	int a = 0, b = n;
+	while (a < n && old [a] == s [a]) a ++;
+	while (b > a && old [b - 1] == s [b - 1]) b --;
+	free (old);
+	if (a < b) {
+		sbuf->replace (a, b, s.substr (a, b - a).c_str ());
+		ed->redisplay_range (a, b);
+	}
 }
 
 void CodeEditor::reload () {
@@ -259,6 +305,7 @@ void CodeEditor::reload () {
 	hooked = true;
 	modified = false;
 	restyle ();
+	follow_cursor (true);
 	if (on_change) on_change (this);
 }
 
@@ -339,7 +386,9 @@ void CodeEditor::layout_bar () {
 void CodeEditor::resize (int X, int Y, int W, int H) {
 	Fl_Group::resize (X, Y, W, H);
 	int bh = bar->visible () ? BAR_H : 0;
-	ed->resize (X, Y, W, H - bh);
+	int pw = spv ? ScriptPreview::width_for (W) : 0;
+	ed->resize (X, Y, W - pw, H - bh);
+	if (spv) spv->resize (X + W - pw, Y, pw, H - bh);
 	bar->resize (X, Y + H - BAR_H, W, BAR_H);
 	layout_bar ();
 }
@@ -350,6 +399,7 @@ void CodeEditor::goto_line (int line) {
 	buf->select (pos, buf->line_end (pos));
 	ed->scroll (line > 5 ? line - 5 : 1, 0);
 	ed->take_focus ();
+	follow_cursor ();
 }
 
 void CodeEditor::ask_line () {
@@ -365,7 +415,34 @@ void CodeEditor::errors_changed () {
 }
 
 int CodeEditor::handle (int e) {
-	return Editor::handle (e);
+	int r = Editor::handle (e);
+	if (spv && (e == FL_KEYBOARD || e == FL_SHORTCUT || e == FL_PUSH || e == FL_RELEASE || e == FL_DRAG)) follow_cursor ();
+	return r;
+}
+
+/* the preview follows the cursor's line */
+void CodeEditor::follow_cursor (bool force) {
+	if (!spv) return;
+	int line = buf->count_lines (0, ed->insert_position ()) + 1;
+	if (!force && line == spv_line) return;
+	spv_line = line;
+	char *t = buf->text ();
+	spv->follow (t, line);
+	free (t);
+}
+
+void CodeEditor::gfx_changed () {
+	if (spv) { spv->gfx_changed (); follow_cursor (true); }
+}
+
+void CodeEditor::test_preview_click (int cx, int cy, bool shift) {
+	if (!spv || !spv->insert) return;
+	bool pix = spv->pixels_here && spv->pixels_here ();
+	if (shift) pix = !pix;
+	char b [32];
+	if (pix) snprintf (b, sizeof b, "%d, %d", cx * 8, cy * 8);
+	else snprintf (b, sizeof b, "%d, %d", cx, cy);
+	spv->insert (b);
 }
 
 /* ====================================================================== */

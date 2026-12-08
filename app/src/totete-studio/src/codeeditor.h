@@ -5,7 +5,8 @@
  * or F12), a find and replace bar (Ctrl+F, Ctrl+H; F3 / Shift+F3; regular
  * expressions, case, whole word; in the file or the project), Go to line
  * (Ctrl+G), the build's errors marked on their lines, and lines that keep
- * the indentation of the one above.
+ * the indentation of the one above. The script (gfx/script.txt) has the
+ * room of the cursor's section or clause beside it (scriptpreview.h).
  */
 #pragma once
 #include "editors.h"
@@ -26,6 +27,7 @@ std::map<std::string, std::set<int>> &build_errors ();   // file -> lines
 
 class CodeEditor;
 class CompletionPopup;
+class ScriptPreview;
 
 class CodeText : public Fl_Text_Editor {
 	CodeEditor *owner;
@@ -50,6 +52,9 @@ class CodeEditor : public Editor {
 	HlLang lang;
 	bool modified = false, hooked = false;
 	std::set<int> err_lines;
+	ScriptPreview *spv = 0;             // gfx/script.txt: the room beside it
+	int spv_line = -1;
+	void follow_cursor (bool force = false);
 
 	static void modify_cb (int, int, int, int, const char *, void *);
 	static void restyle_cb (void *);
@@ -68,6 +73,7 @@ public:
 	bool save () override;
 	void reload () override;
 	void theme_changed () override;
+	void gfx_changed () override;
 	void relabel () override;
 	void goto_line (int line) override;
 	const std::string &file () const override { return path; }
@@ -78,7 +84,8 @@ public:
 	void context_menu ();
 	void ask_line ();
 	void errors_changed ();             // build_errors () changed
-	void test_type (const std::string &s) { ed->insert (s.c_str ()); ed->take_focus (); }
+	void test_type (const std::string &s) { ed->insert (s.c_str ()); ed->take_focus (); follow_cursor (); }
+	void test_preview_click (int cx, int cy, bool shift);   // as a click on cell cx, cy
 	void test_find (const std::string &rx, bool project);
 	int handle (int e) override;
 	void resize (int x, int y, int w, int h) override;

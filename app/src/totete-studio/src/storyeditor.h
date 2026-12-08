@@ -16,6 +16,9 @@
  *   paint it the same way (one cut from a screen paints that screen); its
  *   size or place; Own cells makes a cut figure a block of its own.
  *   Ctrl + Z / Ctrl + Y (Ctrl + Shift + Z) undo and redo.
+ *   Blocks: a screen painted in 4 x 4 pixels with the ROM block graphics
+ *   (tiles 152-167, CHR$ 128-143); a cell keeps two colours, and a third
+ *   one takes the place of the one fewer quarters have.
  * Bottom: Check builds the stories with the tools and says their bytes.
  */
 #pragma once
@@ -81,7 +84,8 @@ class StoryEditor : public Editor {
 	Fl_Input *in_step;
 	Fl_Box *l_help, *l_info, *l_dir;
 	Fl_Choice *c_ink, *c_paper;
-	Fl_Check_Button *k_bright, *k_flash;
+	Fl_Check_Button *k_bright, *k_flash, *k_blocks;
+	bool blocks = false;
 	StCanvas *canvas;
 	StPicker *picker;
 
@@ -130,6 +134,9 @@ public:
 	void check ();
 	void paint (int cx, int cy, int button, bool shift);
 	void cut_figure ();
+	void paint_block (int qx, int qy, int button, bool shift);   // a quarter of a cell (64 x 48)
+	bool blocks_ready ();
+	void test_block (int qx, int qy, int c, int bright);   // --test: paint a quarter in blocks mode               // tiles 152-167 are the block graphics (or put them there)
 	void begin_stroke ();               // before painting: an undo step
 	void fig_size ();
 	void fig_own ();

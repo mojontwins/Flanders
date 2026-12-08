@@ -1,0 +1,86 @@
+# Phantomas: la coleccion - the stories: each game's ending (the script
+# plays it when the goal is reached, then WIN GAME), and game over.
+
+won pressakey
+over over
+
+story end_brujas
+  cls
+  centre 2 70 "PHANTOMAS EN EL PAIS BRUJIL"
+  type 5 1 7 "GRACIAS, GRAN HOMBRE DEL"
+  type 7 1 7 "ESPACIO, POR SALVARME A MI, EL"
+  type 9 1 7 "BRUJO REY. HAS VENCIDO A LAS"
+  type 11 1 7 "BRUJAS MALAS. REINARA LA PAZ."
+  sound WIN
+end
+
+story end_luna
+  cls
+  centre 2 70 "PHANTOMAS EN LA LUNA"
+  type 5 1 7 "DE NUEVO, PHANTOMAS HA"
+  type 7 1 7 "TERMINADO SU MISION. AHORA IRA"
+  type 9 1 7 "AL PLANETA ROSA PARA CUMPLIR"
+  type 11 1 7 "DOS MISIONES: LA PRIMERA,"
+  type 13 1 7 "COGER UN TESORO DE LA TORRE DE"
+  type 15 1 7 "NAMOK, Y LUEGO RESCATAR UNA"
+  type 17 1 7 "PRINCESA DEL PAIS DE LAS NUBES"
+  type 19 1 7 "GIRATORIAS. PERO ESO SON OTROS"
+  type 21 1 7 "DOS JUEGOS..."
+  sound WIN
+end
+
+story end_cinco1
+  cls
+  centre 2 70 "PHANTOMAS V: EL PAJARO BLANCO"
+  type 5 1 7 "HA! HA! HAAA... POR FIN HAS"
+  type 7 1 7 "ENCONTRADO EL PAJARO... PUEDES"
+  type 9 1 7 "DESCANSAR... POR EL MOMENTO."
+  sound WIN
+end
+
+story end_cinco2
+  cls
+  centre 2 70 "PHANTOMAS V: EL PAJARO BLANCO"
+  type 5 1 7 "HA! HA! HAAA... POR FIN HAS"
+  type 7 1 7 "ENCONTRADO EL PAJARO... PUEDES"
+  type 9 1 7 "DESCANSAR... POR EL MOMENTO."
+  type 11 1 7 "EN TU PROXIMA AVENTURA..."
+  type 13 1 7 "TENDRAS QUE ESCAPAR DEL"
+  type 15 1 7 "PLANETA! NOS VEMOS EN"
+  type 17 1 7 "PHANTOMAS EN LA LUNA!!"
+  sound WIN
+end
+
+story end_infinito1
+  cls
+  centre 2 70 "PHANTOMAS INFINITO"
+  type 5 1 7 "MIS ENHORABUENAS! LO HAS"
+  type 7 1 7 "CONSEGUIDO! DESTRUISTE LA"
+  type 9 1 7 "COMPUTADORA FABRICA-LADRONES."
+  type 11 1 7 "BIEN HECHO. NOS VEREMOS EN"
+  type 13 1 7 "PROXIMAS AVENTURAS. (FINAL DE"
+  type 15 1 7 "SMCG)"
+  sound WIN
+end
+
+story end_infinito3
+  cls
+  centre 2 70 "PHANTOMAS INFINITO 3"
+  type 5 1 7 "MIS ENHORABUENAS! LO HAS"
+  type 7 1 7 "CONSEGUIDO! DESTRUYO LA"
+  type 9 1 7 "COMPUTADORA HACE-LADRONES."
+  type 11 1 7 "BIEN HECHO! NOS VEREMOS EN"
+  type 13 1 7 "PROXIMAS AVENTURAS! (SECUENCIA"
+  type 15 1 7 "FINAL POR SMCG)"
+  sound WIN
+end
+
+story pressakey
+  centre 23 69 "PULSA UNA TECLA"
+end
+
+story over
+  text 10 10 15 "            "
+  centre 10 15 "GAME OVER"
+  wait 50
+end

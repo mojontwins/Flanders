@@ -96,7 +96,7 @@ public:
 			if (c < 0 || c > 15 || r < 0 || r > 15) return 1;
 			ed->tile = r * 16 + c;
 			if (ed->tool == 0 && ed->sel >= 0) ed->from_controls ();
-			redraw ();
+			ed->panel_redraw ();
 			char b [64];
 			snprintf (b, sizeof b, "%s %d", tr ("room.tile"), ed->tile);
 			ed->status_text (b);
@@ -105,6 +105,55 @@ public:
 		return Fl_Widget::handle (e);
 	}
 };
+
+/* the piece the tool draws, as big as fits */
+class PiecePreview : public Fl_Widget {
+	RoomEditor *ed;
+public:
+	PiecePreview (int x, int y, int w, int h, RoomEditor *e) : Fl_Widget (x, y, w, h), ed (e) {}
+	void draw () override {
+		fl_color (theme ().canvas_bg);
+		fl_rectf (x (), y (), w (), h ());
+		if (ed->tool == 0) return;
+		/* a pattern twice each way (once if that doesn't fit), a zigzag 4 x 3,
+		   a rect 3 x 2, a char once */
+		int cols = 1, rows = 1;
+		if (ed->tool == 3) {
+			cols = ed->pw * 2; rows = ed->ph * 2;
+			if (cols * 8 > w () - 4 || rows * 8 > h () - 4) { cols = ed->pw; rows = ed->ph; }
+		} else if (ed->tool == 4) { cols = 4; rows = 3; }
+		else if (ed->tool == 2) { cols = 3; rows = 2; }
+		int z = std::max (1, std::min (4, std::min ((w () - 4) / (cols * 8), (h () - 4) / (rows * 8))));
+		int W = cols * 8 * z, H = rows * 8 * z;
+		fl_push_clip (x () + 1, y () + 1, w () - 2, h () - 2);
+		ed->draw_piece (x () + (w () - W) / 2, y () + (h () - H) / 2, z, cols, rows);
+		fl_pop_clip ();
+	}
+};
+
+void RoomEditor::draw_piece (int X, int Y, int z, int cols, int rows) const {
+	std::vector<unsigned char> px ((size_t) 8 * z * 8 * z * 3);
+	for (int r = 0; r < rows; r ++)
+		for (int c = 0; c < cols; c ++) {
+			int t = tile;
+			if (tool == 3 && tile != 255) t = tile + (r % std::max (1, ph)) * pw + c % std::max (1, pw);
+			else if (tool == 4) t = tile + ((c + r) & 1);
+			int cx = X + c * 8 * z, cy = Y + r * 8 * z;
+			if (t == 255 && tool != 4) {    /* an invisible wall */
+				fl_color (fl_rgb_color (40, 40, 40)); fl_rectf (cx, cy, 8 * z, 8 * z);
+				fl_color (fl_rgb_color (200, 60, 60)); fl_line (cx, cy, cx + 8 * z - 1, cy + 8 * z - 1);
+				continue;
+			}
+			for (int yy = 0; yy < 8 * z; yy ++)
+				for (int xx = 0; xx < 8 * z; xx ++) rooms.tile_px (t & 255, xx / z, yy / z, attr, &px [((size_t) yy * 8 * z + xx) * 3]);
+			fl_draw_image (px.data (), cx, cy, 8 * z, 8 * z, 3);
+		}
+}
+
+void RoomEditor::panel_redraw () {
+	picker->redraw ();
+	preview->redraw ();
+}
 
 /* ====================================================================== */
 /* The room                                                                */
@@ -120,6 +169,7 @@ class RoomCanvas : public Fl_Widget {
 	RoomObj orig;
 	Baddie borig;
 	bool snapped = false;
+	int hx = -1, hy = -1;                   // the cell under the mouse (-1: none)
 public:
 	RoomCanvas (int x, int y, int w, int h, RoomEditor *e) : Fl_Widget (x, y, w, h), ed (e) {}
 	void layout () {
@@ -272,6 +322,15 @@ public:
 			fl_line_style (0);
 			if (o.sized ()) fl_rectf (ox + (x2 + 1) * 8 * z - 6, oy + (y2 + 1) * 8 * z - 6, 6, 6);
 		}
+		/* the piece under the mouse: what a click puts there */
+		if (drag == NONE && hx >= 0 && ed->layer == 0 && ed->tool > 0) {
+			int cols = ed->tool == 3 ? ed->pw : ed->tool == 4 ? 2 : 1, rows = ed->tool == 3 ? ed->ph : ed->tool == 4 ? 2 : 1;
+			ed->draw_piece (ox + hx * 8 * z, oy + hy * 8 * z, z, cols, rows);
+			fl_color (T.sel);
+			fl_line_style (FL_DOT, 1);
+			fl_rect (ox + hx * 8 * z, oy + hy * 8 * z, cols * 8 * z, rows * 8 * z);
+			fl_line_style (0);
+		}
 		/* a rectangle being made */
 		if (drag == NEW) {
 			int x0 = std::min (ax, bx), y0 = std::min (ay, by), x1 = std::max (ax, bx), y1 = std::max (ay, by);
@@ -370,8 +429,10 @@ public:
 		bool inside = X >= ox && Y >= oy && X < ox + 256 * z && Y < oy + 176 * z;
 		switch (e) {
 		case FL_ENTER: return 1;
+		case FL_LEAVE: if (hx >= 0) { hx = -1; redraw (); } return 1;
 		case FL_MOVE: {
-			if (!inside) return 1;
+			if (!inside) { if (hx >= 0) { hx = -1; redraw (); } return 1; }
+			if (ed->layer == 0 && ed->tool > 0 && (cx != hx || cy != hy)) { hx = cx; hy = cy; redraw (); }
 			char b [200];
 			int o = object_at (cx, cy);
 			snprintf (b, sizeof b, "%s %d, %d   %s %d, %d   %s", tr ("room.cell"), cx, cy, tr ("room.pixel"), px, py,
@@ -557,10 +618,11 @@ void RoomEditor::build_panel (int X, int Y, int W, int H) {
 				RoomEditor *e = (RoomEditor *) d;
 				e->pw = (int) e->s_w->value (); e->ph = (int) e->s_h->value ();
 				if (e->tool == 0 && e->sel >= 0) e->from_controls ();
-				e->picker->redraw ();
+				e->panel_redraw ();
 			}, this);
 		}
-		y += 44;
+		preview = new PiecePreview (X + 170, y - 4, W - 176, 58, this);
+		y += 70;
 		c_ink = colour_choice (X + 6, y, 92, 0);
 		c_paper = colour_choice (X + 104, y, 92, 0);
 		k_bright = new Fl_Check_Button (X + 202, y - 12, 124, 20);
@@ -569,7 +631,7 @@ void RoomEditor::build_panel (int X, int Y, int W, int H) {
 			RoomEditor *e = (RoomEditor *) d;
 			e->attr = (e->c_ink->value () & 7) | ((e->c_paper->value () & 7) << 3) | (e->k_bright->value () ? 64 : 0) | (e->k_flash->value () ? 128 : 0);
 			if (e->tool == 0 && e->sel >= 0) e->from_controls ();
-			e->picker->redraw ();
+			e->panel_redraw ();
 		};
 		for (Fl_Widget *w : { (Fl_Widget *) c_ink, (Fl_Widget *) c_paper, (Fl_Widget *) k_bright, (Fl_Widget *) k_flash }) w->callback (cc, this);
 		y += 30;
@@ -740,8 +802,7 @@ void RoomEditor::load_lists () {
 	}
 	max_enemies = 3;
 	for (const std::string &l : read_lines (join (dir, "config.h"))) {
-		auto w = words (l);
-		if (w.size () >= 3 && w [0] == "#define" && w [1] == "MAX_ENEMIES") max_enemies = to_int (w [2]);
+		config_define (l, "MAX_ENEMIES", max_enemies);
 	}
 	sprites.load (join (dir, "gfx/sprites.png"));
 }
@@ -864,7 +925,7 @@ void RoomEditor::set_tool (int t) {
 	tool = t;
 	for (int i = 0; i < 5; i ++) t_btn [i]->value (i == t);
 	if (t != 0) sel = -1, list->deselect ();
-	picker->redraw ();
+	panel_redraw ();
 	canvas->redraw ();
 }
 
@@ -957,7 +1018,7 @@ void RoomEditor::sync_controls () {
 	k_bright->value ((attr & 64) != 0);
 	k_flash->value ((attr & 128) != 0);
 	s_w->value (pw); s_h->value (ph);
-	picker->redraw ();
+	panel_redraw ();
 }
 
 void RoomEditor::from_controls () {

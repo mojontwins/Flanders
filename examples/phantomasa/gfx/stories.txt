@@ -11,21 +11,34 @@ screen title
 end
 
 screen arena
-  strip 1 0 6 64 64 64
-  strip 14 0 6 64 64 64
-  strip 28 0 6 64 64 64
-  strip 0 1 6 64 64 64 64 64
-  strip 13 1 6 64 64 64 64 64
-  strip 27 1 6 64 64 64 64 64
-  strip 0 2 6 64 64 64 64 64
-  strip 13 2 6 64 64 64 64 64
-  strip 27 2 6 64 64 64 64 64
-  strip 0 3 6 64 64 64 64 64
-  strip 13 3 6 64 64 64 64 64
-  strip 27 3 6 64 64 64 64 64
-  strip 0 4 2 64 64 64 64 64
-  strip 13 4 2 64 64 64 64 64
-  strip 27 4 2 64 64 64 64 64
+  strip 1 0 6 239 240 241
+  strip 14 0 6 239 240 241
+  strip 28 0 6 239 240 241
+  strip 0 1 6 239 240 240 240 241
+  strip 13 1 6 239 240 240 240 241
+  strip 27 1 6 239 240 240 240 241
+  strip 0 2 6 240 240 240 240 240
+  strip 13 2 6 240 240 240 240 240
+  strip 27 2 6 240 240 240 240 240
+  strip 0 3 6 240 240 240 240 240
+  strip 13 3 6 240 240 240 240 240
+  strip 27 3 6 240 240 240 240 240
+  strip 0 4 2 242 242 242 242 242
+  strip 13 4 2 242 242 242 242 242
+  strip 27 4 2 242 242 242 242 242
+  strip 0 5 2 112 112 112 112 112
+  strip 13 5 2 112 112 112 112 112
+  strip 27 5 2 112 112 112 112 112
+  strip 0 6 2 112 112 112 112 112
+  strip 13 6 2 112 112 112 112 112
+  strip 27 6 2 112 112 112 112 112
+  strip 0 7 2 158 159 112 112 154
+  strip 13 7 2 158 159 112 112 154
+  strip 27 7 2 158 159 112 112 154
+  strip 1 8 2 158 158 154
+  strip 14 8 2 158 158 154
+  strip 28 8 2 158 158 154
+  strip 29 9 2 0 0
   strip 0 18 68 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96
   strip 0 19 4 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96
   strip 0 20 65 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96
@@ -72,13 +85,13 @@ end
 screen grogui
   strip 10 18 7 103 104
   strip 10 19 7 105 106
-  strip 0 20 4 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96
-  strip 0 21 1 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96 96
+  strip 0 20 68 78 78 78 78 78 78 78 78 78 78 78 78 78 78 78 78 78 78 78 78 78 78 78 78 78 78 78 78 78 78 78 78
+  strip 0 21 4 79 79 79 79 79 79 79 79 79 79 79 79 79 79 79 79 79 79 79 79 79 79 79 79 79 79 79 79 79 79 79 79
 end
 
 screen redfloor
-  strip 0 20 2 64 64 64 64 64 64 64 64 64 64 64 64 64 64 64 64 64 64 64 64 64 64 64 64 64 64 64 64 64 64 64 64
-  strip 0 21 2 64 64 64 64 64 64 64 64 64 64 64 64 64 64 64 64 64 64 64 64 64 64 64 64 64 64 64 64 64 64 64 64
+  strip 0 20 2 78 78 78 78 78 78 78 78 78 78 78 78 78 78 78 78 78 78 78 78 78 78 78 78 78 78 78 78 78 78 78 78
+  strip 0 21 2 79 79 79 79 79 79 79 79 79 79 79 79 79 79 79 79 79 79 79 79 79 79 79 79 79 79 79 79 79 79 79 79
 end
 
 screen ending_ship_flying
@@ -91,6 +104,15 @@ screen ending_ship_cockpit
 end
 
 screen mound
+  strip 15 1 56 232
+  strip 16 1 7 231
+  strip 15 2 7 167 167
+  strip 15 3 7 167
+  strip 16 3 57 24
+  strip 15 4 7 167 167
+  strip 15 5 7 164 164
+  strip 15 6 6 83 83
+  strip 15 7 7 0 0
   strip 7 17 2 164 164 164 164 164 164 164 164 164 164 164 164 164 164 164 164
   strip 3 18 2 164 167 167 167 167 167 167 167 167 167 167 167 167 167 167 167 167 167 167 167 167 167 167 164
   strip 2 19 2 165 167 167 167 167 167 167 167 167 167 167 167 167 167 167 167 167 167 167 167 167 167 167 167 167 166
@@ -103,32 +125,41 @@ screen ending_wizard_room
 end
 
 screen vengare
-  strip 12 20 2 64 64 64 64 64 64 64 64 64 64 64 64 64 64 64 64 64 64 64 64
-  strip 12 21 2 64 64 64 64 64 64 64 64 64 64 64 64 64 64 64 64 64 64 64 64
+  strip 11 20 2 114 94 112 112 113 114 112 112 95 112 112 112 112 112 112 112 112 112 112 112 113
+  strip 11 21 2 115 95 94 113 0 115 95 102 94 114 94 94 114 113 95 94 114 112 113 115 0
+  strip 11 22 2 115 114 113
+  strip 16 22 2 115 113 114 113 115 114 113
+  strip 25 22 2 114 113 115 113
+  strip 12 23 2 115
+  strip 18 23 2 115
+  strip 21 23 2 115
 end
 
-figure portrait 2 4
-86/56 87/56
-88/56 89/56
-90/56 91/56
-92/56 93/56
+figure portrait 3 5
+  116/71 117/71 118/71
+  119/71 120/71 121/71
+  122/71 123/71 0/7
+  124/71 125/71 126/71
+  127/71 128/71 129/71
 end
 
 figure walker 2 2
-103/7 104/7
-105/7 106/7
+  103/7 104/7
+  105/7 106/7
 end
 
 figure ship from ending_ship_flying 26 11 6 3
 
 figure puf 2 1
-86/48 87/48
+  86/48 87/48
 end
 
 figure goer 2 2
-97/7 98/7
-99/7 100/7
+  97/7 98/7
+  99/7 100/7
 end
+
+figure landing from mound 15 1 2 6
 
 story title
   cls
@@ -137,7 +168,7 @@ end
 
 story over
   cls
-  centre 10 7 "GAME OVER"
+  type 10 11 7 "GAME OVER!"
   wait 100
 end
 
@@ -241,26 +272,26 @@ story ending
   type 0 0 7 "LO HAS CONSEGUIDO. AHORA PHANTO-"
   type 1 0 7 "MAS TE HARA PUF-PUF."
   wait 50
-  move portrait 11 28 11 0 6
-  type 4 0 7 "SUPLICAS NO VALEN DE NADA..."
-  type 8 0 7 "NOOOOOOOOOO"
-  wait 200
+  move portrait 4 0 4 28 6
+  type 3 0 7 "SUPLICAS NO VALEN DE NADA..."
+  type 5 0 7 "NOOOOOOOOOO"
   draw ending_4060
-  type 16 0 7 "LO CONSEGUIIII"
+  wait 200
+  type 7 0 7 "LO CONSEGUIIII"
   key
   cls
-  type 1 0 7 "HUMM. NO NOTO NADA..."
-  type 6 0 7 "QUIZAS ESE HECHICERO ME HA MEN- "
-  type 7 0 7 "TIDO."
-  type 12 0 7 "...Y TODO LO HA PAGADO EL POBRE "
-  type 13 0 7 "PHANTOMAS QUE SE HA QUEDAO      "
-  type 14 0 7 "GROGUI..."
   draw grogui
+  type 1 0 7 "HUMM. NO NOTO NADA..."
+  type 3 0 7 "QUIZAS ESE HECHICERO ME HA MEN- "
+  type 4 0 7 "TIDO."
+  type 6 0 7 "...Y TODO LO HA PAGADO EL POBRE "
+  type 7 0 7 "PHANTOMAS QUE SE HA QUEDAO      "
+  type 8 0 7 "GROGUI..."
   key
   cls
-  type 4 0 7 "VERA ESE MALDITO..."
   draw redfloor
-  move walker 18 0 18 29 5
+  type 4 0 7 "VERA ESE MALDITO..."
+  move portrait 15 0 15 29 5
   key
   cls
   stars 100
@@ -270,45 +301,47 @@ story ending
   stripes 1 155 164
   draw ending_ship_cockpit
   type 12 5 7 "PASARE A HIPERVELOCIDAD"
-  wait 250
+  wait 50
   stripes 2 167 0
   draw ending_ship_cockpit
-  type 12 5 7 "IIAAAAAAAAHUU"
+  type 12 5 7 "IIAAAAAAAAHUUUUUUUU"
   key
   cls
   stars 100
   draw mound
+  move landing 0 15 11 15 4
   key
   cls
   draw ending_wizard_room
-  type 7 0 7 "... VEO QUE ESTAS AQUI..."
-  type 9 0 7 "[MALDITO HECHICERO!"
+  type 7 3 7 "... VEO QUE ESTAS AQUI..."
+  type 8 6 7 "[MALDITO HECHICERO!"
   wait 30
   type 10 0 7 "POR TU CULPA EL POBRE PHANTOMAS "
-  type 11 0 7 "TIENE UN ATAQUENERVIO."
+  type 11 5 7 "TIENE UN ATAQUENERVIO."
   key
   text 7 0 7 "                                "
   text 8 0 7 "                                "
-  text 9 0 7 "                                "
   text 10 0 7 "                                "
   text 11 0 7 "                                "
-  text 12 0 7 "                                "
   type 8 0 7 "  [POR EL ATAQUE  PUF - PUF !"
   move puf 19 12 19 20 5
   sound OUCH
+  text 21 0 7 "                                "
+  draw ending_4060
   key
   cls
   draw vengare
   move goer 18 29 18 16 3
-  type 5 5 7 "ME VENGARE!"
+  type 10 10 7 "[ME VENGARE!"
   key
   cls
-  text 2 0 7 "HAS ACABADO CON"
-  lives 4 0 7
-  text 6 0 7 "VIDAS."
-  bylives 8 0 7 "POR LOS PELOS, ]EH?" "POR LOS PELOS, ]EH?" "MEJORALO." "HA ESTADO BIEN" "HA ESTADO BIEN" "ESO HA SIDO EXCELENTE."
-  text 17 8 7 "GRACIAS POR JUGAR"
-  text 18 2 7 "GRAFICOS Y PROGRAMA: JLCG"
-  text 19 9 7 "LOKOSOFT"
+  type 2 8 7 "HAS ACABADO CON"
+  lives 4 15 7
+  type 6 13 7 "VIDAS."
+  bylives 8 6 7 "POR LOS PELOS, ]EH?" "POR LOS PELOS, ]EH?" "MEJORALO." "HA ESTADO BIEN" "HA ESTADO BIEN" "ESO HA SIDO EXCELENTE."
+  type 17 8 7 "GRACIAS POR JUGAR"
+  text 19 2 7 "GRAFICOS Y PROGRAMA: LOKOSOFT"
+  text 20 6 7 "(C) 1993 REMAKE 2026"
+  wait 100
 end
 

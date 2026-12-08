@@ -52,6 +52,8 @@ public:
 	void add_room (int wx, int wy);
 	void delete_room (int i);
 	void rename_room (int i);
+	void copy_as_backdrop (int i);
+	bool do_backdrop (int i, const char *name);      // its drawing -> a new backdrop "bg NAME"
 	void duplicate_room (int i);
 	void set_start (int i);
 	void toggle_fly (int i);

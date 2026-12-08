@@ -139,6 +139,16 @@ static void tiles_read (Project *p) {
 			p->cells [t][y] = b;
 		}
 	stbi_image_free (im.px);
+	/* tiles 152-167: the ROM block graphics, CHR$ (128 + n) (the stories
+	   editor paints with them): say so if they are something else */
+	for (t = 0; t < 16; t ++)
+		for (y = 0; y < 8; y ++) {
+			int b = ((t & (y < 4 ? 2 : 8)) ? 0xF0 : 0) | ((t & (y < 4 ? 1 : 4)) ? 0x0F : 0);
+			if (p->cells [152 + t][y] != b) {
+				warn (path, 0, "tiles 152-167 are not the ROM block graphics (CHR$ 128-143); tile %d differs", 152 + t);
+				return;
+			}
+		}
 }
 
 /* ====================================================================== */

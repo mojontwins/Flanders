@@ -121,6 +121,8 @@ public:
 			fl_draw (tr ("story.click"), x () + 18, y () + h () - 3);
 		}
 	}
+	int qx () const { return std::min (63, std::max (0, (Fl::event_x () - x () - 16) / (4 * z))); }
+	int qy () const { return std::min (47, std::max (0, (Fl::event_y () - y () - 16) / (4 * z))); }
 	int handle (int e) override {
 		int cx = (Fl::event_x () - x () - 16) / (8 * z), cy = (Fl::event_y () - y () - 16) / (8 * z);
 		if (Fl::event_x () < x () + 16 || Fl::event_y () < y () + 16) cx = cy = -1;
@@ -135,12 +137,15 @@ public:
 				return 1;
 			}
 			if (Fl::event_button () != 3) ed->begin_stroke ();
+			if (ed->blocks && ed->items [ed->cur].kind == 1) { ed->paint_block (qx (), qy (), Fl::event_button (), Fl::event_state (FL_SHIFT)); return 1; }
 			ed->paint (cx, cy, Fl::event_button (), Fl::event_state (FL_SHIFT));
 			return 1;
 		case FL_DRAG:
 			if (!in) return 1;
 			if (dragging) { ed->sel_x1 = cx; ed->sel_y1 = cy; redraw (); return 1; }
-			if (ed->cur >= 0 && ed->items [ed->cur].kind != 0 && Fl::event_button () == 1)
+			if (ed->cur >= 0 && ed->blocks && ed->items [ed->cur].kind == 1 && Fl::event_button () == 1)
+				ed->paint_block (qx (), qy (), 1, Fl::event_state (FL_SHIFT));
+			else if (ed->cur >= 0 && ed->items [ed->cur].kind != 0 && Fl::event_button () == 1)
 				ed->paint (cx, cy, 1, Fl::event_state (FL_SHIFT));
 			return 1;
 		case FL_RELEASE:
@@ -187,8 +192,7 @@ StoryEditor::StoryEditor (int x, int y, int w, int h, const std::string &d) : Ed
 	path = join (dir, "gfx/stories.txt");
 	tileset.load_tiles (join (dir, "gfx/tiles.png"));
 	for (const std::string &l : read_lines (join (dir, "config.h"))) {
-		auto ww = st_words (l);
-		if (ww.size () >= 3 && ww [0] == "#define" && ww [1] == "LIVES") lives = atoi (ww [2].c_str ());
+		config_define (l, "LIVES", lives);
 	}
 	int lw = 200, zoom = (w >= 200 + 544 + 300 && h >= 470) ? 2 : 1, cw = 256 * zoom + 32;
 	list = new Fl_Hold_Browser (x + 6, y + 6, lw, h - 200);
@@ -278,6 +282,13 @@ StoryEditor::StoryEditor (int x, int y, int w, int h, const std::string &d) : Ed
 	for (Fl_Widget *wd : { (Fl_Widget *) c_ink, (Fl_Widget *) c_paper, (Fl_Widget *) k_bright, (Fl_Widget *) k_flash }) wd->callback (colcb, this);
 	b_png = new Fl_Button (rx, y + 350, 160, 26);
 	b_png->callback ([] (Fl_Widget *, void *p) { ((StoryEditor *) p)->import_png (); }, this);
+	k_blocks = new Fl_Check_Button (rx + 170, y + 350, 120, 26);
+	k_blocks->callback ([] (Fl_Widget *, void *p) {
+		StoryEditor *e = (StoryEditor *) p;
+		e->blocks = e->k_blocks->value () && e->blocks_ready ();
+		e->k_blocks->value (e->blocks);
+		e->show_item ();
+	}, this);
 	b_fsize = new Fl_Button (rx, y + 350, 130, 26);
 	b_fsize->callback ([] (Fl_Widget *, void *p) { ((StoryEditor *) p)->fig_size (); }, this);
 	b_fown = new Fl_Button (rx + 136, y + 350, 130, 26);
@@ -393,9 +404,10 @@ void StoryEditor::relabel () {
 	m_add->label (tr ("story.add"));
 	b_sdel->label (tr ("story.delete"));
 	b_png->label (tr ("story.png"));
+	k_blocks->label (tr ("story.blocks"));
 	b_fsize->label (tr ("story.fig_size"));
 	b_fown->label (tr ("story.fig_own"));
-	l_dir->label (cur >= 0 && items [cur].kind >= 2 ? tr ("story.fig_help") : tr ("story.paint_help"));
+	l_dir->label (cur >= 0 && items [cur].kind >= 2 ? tr ("story.fig_help") : blocks ? tr ("story.blocks_help") : tr ("story.paint_help"));
 	b_play->label (playing ? tr ("story.stop") : tr ("story.play"));
 	redraw ();
 }
@@ -439,9 +451,12 @@ void StoryEditor::show_item () {
 	for (Fl_Widget *wd : { (Fl_Widget *) picker, (Fl_Widget *) c_ink, (Fl_Widget *) c_paper, (Fl_Widget *) k_bright,
 	                       (Fl_Widget *) k_flash, (Fl_Widget *) l_dir }) screen || fig ? wd->show () : wd->hide ();
 	screen ? b_png->show () : b_png->hide ();
+	screen ? k_blocks->show () : k_blocks->hide ();
+	if (screen && blocks) { picker->hide (); c_paper->hide (); }
+	c_ink->label (screen && blocks ? tr ("story.colour") : "INK");
 	fig ? b_fsize->show () : b_fsize->hide ();
 	fig && items [cur].kind == 3 ? b_fown->show () : b_fown->hide ();
-	l_dir->label (fig ? tr ("story.fig_help") : tr ("story.paint_help"));
+	l_dir->label (fig ? tr ("story.fig_help") : blocks ? tr ("story.blocks_help") : tr ("story.paint_help"));
 	if (story) {
 		fill_steps ();
 		in_step->value (step >= 0 && step < (int) items [cur].lines.size () ? items [cur].lines [step].c_str () : "");
@@ -871,6 +886,90 @@ void StoryEditor::cut_figure () {
 	            std::to_string (w) + " " + std::to_string (h);
 	items.push_back (it);
 	changed (); fill_list ();
+}
+
+/* ---- blocks: 4 x 4 pixels with the ROM block graphics ---- */
+static unsigned char rom_block_row (int n, int y) {
+	return ((n & (y < 4 ? 2 : 8)) ? 0xF0 : 0) | ((n & (y < 4 ? 1 : 4)) ? 0x0F : 0);
+}
+
+bool StoryEditor::blocks_ready () {
+	std::vector<int> bad;
+	bool blank = true;
+	for (int n = 0; n < 16; n ++)
+		for (int y = 0; y < 8; y ++)
+			if (tileset.tile_row (152 + n, y) != rom_block_row (n, y)) {
+				bad.push_back (152 + n);
+				for (int yy = 0; yy < 8; yy ++) if (tileset.tile_row (152 + n, yy)) blank = false;
+				break;
+			}
+	if (bad.empty ()) return true;
+	if (!blank) { fl_alert ("%s", tr ("story.blocks_taken")); return false; }
+	if (fl_choice ("%s", tr ("button.cancel"), tr ("story.png_add"), 0, tr ("story.blocks_ask")) != 1) return false;
+	Sheet sh;
+	std::string tp = join (dir, "gfx/tiles.png");
+	if (!sh.load (tp, false)) return false;
+	for (int t : bad)
+		for (int y = 0; y < 8; y ++)
+			for (int x = 0; x < 8; x ++) sh.set_tile_px (t, x, y, rom_block_row (t - 152, y) & (128 >> x));
+	if (!sh.save (tp)) { fl_alert ("%s", trf ("msg.cant_write", tp).c_str ()); return false; }
+	tileset.load_tiles (tp);
+	if (g_file_changed) g_file_changed (tp);
+	return true;
+}
+
+/* how far apart two Spectrum colours look */
+static int colour_dist (int a, int b) {
+	unsigned char r1, g1, b1, r2, g2, b2;
+	zx_colour (a, r1, g1, b1); zx_colour (b, r2, g2, b2);
+	return (r1 - r2) * (r1 - r2) + (g1 - g2) * (g1 - g2) + (b1 - b2) * (b1 - b2);
+}
+
+/* a quarter of a cell: bit 1 top left, 0 top right, 3 bottom left, 2
+   bottom right (as CHR$ 128-143). A colour the cell has: just the quarter.
+   A third one replaces the colour fewer of the other quarters have (a tie:
+   the one that looks more like it); BRIGHT is the cell's */
+void StoryEditor::paint_block (int qx, int qy, int button, bool shift) {
+	if (cur < 0 || items [cur].kind != 1) return;
+	int cx = qx / 2, cy = qy / 2;
+	int bit = ((qy & 1) ? 4 : 1) << ((qx & 1) ? 0 : 1);
+	int t = scr.tile [cy][cx], a = scr.attr [cy][cx];
+	int pat = (t >= 152 && t < 168) ? t - 152 : 0;
+	if (t < 0) a = 7;                   // nothing yet: black paper
+	int ink = a & 7, paper = (a >> 3) & 7, br = a & 64, fl = a & 128;
+	if (button == 3) {                  // take the colour
+		int c = (pat & bit) ? ink : paper;
+		c_ink->value (c); k_bright->value (br ? 1 : 0);
+		attr = c + (attr & 0x38) + br + (attr & 128);
+		return;
+	}
+	if (shift) pat &= ~bit;
+	else {
+		int c = attr & 7;
+		if (c != 0) br = attr & 64;
+		fl = attr & 128;
+		if ((pat & bit) && c == ink) {}
+		else if (!(pat & bit) && c == paper) {}
+		else if (c == ink) pat |= bit;
+		else if (c == paper) pat &= ~bit;
+		else {
+			int ni = 0, np = 0;
+			for (int b = 1; b < 16; b <<= 1) if (b != bit) ((pat & b) ? ni : np) ++;
+			bool repl_ink = ni < np || (ni == np && colour_dist (c, ink) < colour_dist (c, paper));
+			if (repl_ink) { ink = c; pat |= bit; }
+			else { paper = c; pat &= ~bit; }
+		}
+	}
+	if (pat == 15) { pat = 0; paper = ink; }        // all ink: the empty block in paper
+	scr.tile [cy][cx] = 152 + pat;
+	scr.attr [cy][cx] = ink + 8 * paper + br + fl;
+	store_screen ();
+	canvas->redraw ();
+}
+
+void StoryEditor::test_block (int qx, int qy, int c, int bright) {
+	blocks = true; k_blocks->value (1); attr = c + (bright ? 64 : 0);
+	begin_stroke (); paint_block (qx, qy, 1, false); show_item ();
 }
 
 /* ---- undo ---- */

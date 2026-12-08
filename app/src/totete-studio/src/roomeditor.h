@@ -13,7 +13,8 @@
  *   behaviour's shape (list.txt), the handles of their parameters; drag
  *   them. Add, Delete, and the numbers in the panel. The player's start,
  *   in the start room, is dragged too.
- * Grid (G), solid cells (K), Ctrl+Z / Ctrl+Y undo / redo.
+ * Grid (G), solid cells (K), Ctrl+Z / Ctrl+Y undo / redo. The panel
+ *   previews the piece the tool draws; on the room it follows the mouse.
  */
 #pragma once
 #include "editors.h"
@@ -23,6 +24,7 @@
 
 class RoomCanvas;
 class TilePicker;
+class PiecePreview;
 class Fl_Choice;
 class Fl_Spinner;
 class Fl_Check_Button;
@@ -51,6 +53,7 @@ struct Baddie {
 class RoomEditor : public Editor {
 	friend class RoomCanvas;
 	friend class TilePicker;
+	friend class PiecePreview;
 	std::string dir, map_path, rooms_path, room_name;
 	RoomSet rooms;
 	MapFile map;
@@ -69,6 +72,7 @@ class RoomEditor : public Editor {
 	Fl_Button *l_tiles, *l_bad;
 	Fl_Button *t_btn [5];
 	TilePicker *picker;
+	PiecePreview *preview;           // the piece the tool draws
 	Fl_Spinner *s_w, *s_h, *s_hdr1;
 	Fl_Choice *c_ink, *c_paper, *c_bg;
 	Fl_Check_Button *k_bright, *k_flash;
@@ -132,6 +136,10 @@ public:
 	void set_start_here ();
 	bool is_start () const;
 	void status_text (const std::string &s);
+	void panel_redraw ();               // the tiles and the preview
+	/* the piece of the tool (char / rect: the tile; pattern: W x H; zigzag:
+	   the pair), cols x rows cells at X, Y, z pixels a Spectrum pixel */
+	void draw_piece (int X, int Y, int z, int cols, int rows) const;
 	/* for tests */
 	void test_rect (int x, int y, int x2, int y2);
 	void test_baddie (const std::string &beh);
