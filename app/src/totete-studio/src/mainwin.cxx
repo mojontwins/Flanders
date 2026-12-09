@@ -76,7 +76,8 @@ MainWindow::MainWindow (int w, int h) : Fl_Double_Window (w, h) {
 		for (int i = 0; i < tabs->children (); i ++) {
 			Editor *e = dynamic_cast<Editor *> (tabs->child (i));
 			if (e && !e->dirty () && e->file () == path) e->reload ();
-			if (e && path.size () > 4 && path.compare (path.size () - 4, 4, ".png") == 0) e->gfx_changed ();
+			if (e && ((path.size () > 4 && path.compare (path.size () - 4, 4, ".png") == 0) ||
+			          base_name (path) == "sprites.txt")) e->gfx_changed ();
 		}
 		refresh_tree ();
 	};

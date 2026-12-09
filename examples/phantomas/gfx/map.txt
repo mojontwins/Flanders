@@ -53,51 +53,35 @@ linear    220 24 16 24 2 witch 0
 room 15 bru_12 bru_11 - - -
 item      224 112 255 0 0 witch 4
 
-# ---- 2 PHANTOMAS EN LA LUNA
+# ---- 2 PHANTOMAS EN LA LUNA (the original rooms, 1992)
 room 16 luna_01 - luna_02 - -
-random    64 144 150 0 1 alien 5
 room 17 luna_02 luna_01 luna_03 - -
-random    24 144 208 0 1 alien 5
-linear    40 40 200 40 2 bat 3
+random    88 104 192 0 1 android 1
 room 18 luna_03 luna_02 luna_04 - -
-chaser    32 144 150 0 1 alien 5
-bouncer   176 80 224 120 1 ball 6
+random    56 144 104 0 1 android 1
 room 19 luna_04 luna_03 luna_05 - -
-random    32 144 120 0 1 alien 5
-linear    200 40 64 40 2 bat 3
+random    0 144 40 0 1 android 1
 room 20 luna_05 luna_04 luna_06 - -
-hopper    120 152 172 24 1 blob 4
-drop      140 64 0 144 0 drop 5
-room 21 luna_06 luna_05 - - luna_07
-random    32 144 120 0 1 alien 5
-chaser    176 144 224 0 1 alien 3
-room 22 luna_07 - - luna_06 luna_08
-linear    16 144 184 144 1 alien 2
-drop      88 8 40 144 0 drop 5
-bouncer   24 64 112 120 1 bat 6
-room 23 luna_08 - luna_09 luna_07 -
-chaser    16 144 208 0 1 alien 2
-bouncer   24 16 160 100 2 bat 6
-room 24 luna_09 luna_08 luna_10 - -
-item      192 64 1 0 0 rocket 7
-random    32 144 100 0 1 alien 5
-room 25 luna_10 luna_09 luna_11 - - fly
-bouncer   32 8 208 160 2 ball 6
-bouncer   60 40 200 120 1 ball 2
-linear    208 80 32 80 2 bat 3
+random    96 144 136 0 1 android 1
+room 21 luna_06 luna_05 luna_07 - -
+random    0 144 112 0 1 android 1
+room 22 luna_07 luna_06 - - luna_08
+room 23 luna_08 - - luna_07 luna_09
+linear    120 144 208 144 1 android 1
+room 24 luna_09 - luna_10 luna_08 -
+random    64 56 120 0 1 blob 4
+random    88 96 176 0 1 blob 4
+random    64 152 240 0 1 blob 4
+room 25 luna_10 - luna_11 - -
+random    72 136 88 0 1 android 1
 room 26 luna_11 luna_10 luna_12 - -
-random    32 144 110 0 1 astronaut 6
-bouncer   0 8 180 80 1 ball 2
-room 27 luna_12 luna_11 luna_13 - -
-random    32 80 64 0 1 astronaut 6
-bouncer   100 8 208 80 2 ball 6
-room 28 luna_13 luna_12 luna_14 - -
-chaser    32 144 208 0 1 alien 2
-linear    40 24 200 24 2 astronaut 6
-room 29 luna_14 luna_13 - - -
-item      176 56 255 0 0 computer 5
-random    32 144 220 0 1 astronaut 6
-linear    24 88 216 88 2 bat 3
+random    0 64 224 0 1 android 1
+room 27 luna_12 - - luna_13 -
+item      32 72 255 0 0 computer 6
+room 28 luna_13 - - luna_14 luna_12
+item      64 32 255 0 0 computer 3
+room 29 luna_14 - - - luna_13
+item      64 152 255 0 0 computer 5
 
 # ---- 3 PHANTOMAS V: EL PAJARO BLANCO
 room 30 v1_01 - v1_02 - -

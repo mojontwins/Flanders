@@ -236,7 +236,10 @@ END</pre></td></tr>
 is BRIGHT); toggle: <tt>toggle X1 Y1 X2 Y2 SPEED TILE ATTR</tt> (characters).
 Figures are named in <tt>gfx/sprites.txt</tt>: <tt>FIRST NAME [face]</tt>, two
 frames from FIRST; <tt>face</tt> if they look right and should be mirrored when
-going left.</p>
+going left (the sprite editor's <b>mirrored</b> check box, under the preview,
+sets it for the figure of the selected frame). Only baddies that move across
+turn (linear, random, bouncer, hopper, platform, chaser, ghost); the rest
+always show the frames facing right.</p>
 
 <p>A new behaviour: a line in <tt>engine/behaviours/list.txt</tt> and a file
 <tt>engine/behaviours/NAME.h</tt> with two assembly routines, <tt>ei_NAME</tt>

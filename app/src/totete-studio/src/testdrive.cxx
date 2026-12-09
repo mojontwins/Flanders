@@ -122,6 +122,7 @@ static void step (void *) {
 		else if (c == "pxsize") { PixelEditor *x = dynamic_cast<PixelEditor *> (W->current ()); int a1, b1; if (x && sscanf (a.c_str (), "%d,%d", &a1, &b1) == 2) x->set_size (a1, b1); }
 		else if (c == "pxpaint") { PixelEditor *x = dynamic_cast<PixelEditor *> (W->current ()); int a1, b1, c1; if (x && sscanf (a.c_str (), "%d,%d,%d", &a1, &b1, &c1) == 3) x->test_paint (a1, b1, c1); }
 		else if (c == "pxop") { PixelEditor *x = dynamic_cast<PixelEditor *> (W->current ()); if (x) x->op (atoi (a.c_str ())); }
+		else if (c == "pxface") { PixelEditor *x = dynamic_cast<PixelEditor *> (W->current ()); if (x) x->set_face (atoi (a.c_str ()) != 0); }
 		else if (c == "pxaddrow") { PixelEditor *x = dynamic_cast<PixelEditor *> (W->current ()); if (x) x->add_row (); }
 		else if (c == "pxmask") { PixelEditor *x = dynamic_cast<PixelEditor *> (W->current ()); if (x) x->toggle_mask (); }
 		else if (c == "help") W->manual ();

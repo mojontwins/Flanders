@@ -299,6 +299,12 @@ void CodeEditor::restyle () {
 void CodeEditor::reload () {
 	std::string s;
 	read_file (path, s);
+	if (hooked && !modified) {          /* the same text (it saved it): keep the cursor */
+		char *t = buf->text ();
+		bool same = s == t;
+		free (t);
+		if (same) return;
+	}
 	if (hooked) buf->remove_modify_callback (modify_cb, this);
 	buf->text (s.c_str ());
 	buf->add_modify_callback (modify_cb, this);
@@ -320,6 +326,7 @@ bool CodeEditor::save () {
 	build_errors ().erase (path);
 	errors_changed ();
 	if (on_change) on_change (this);
+	if (g_file_changed) g_file_changed (path);     /* others that read it (sprites.txt...) */
 	return true;
 }
 

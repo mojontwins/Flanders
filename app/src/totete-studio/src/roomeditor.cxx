@@ -808,6 +808,7 @@ void RoomEditor::load_lists () {
 }
 
 void RoomEditor::gfx_changed () {
+	load_lists ();                      /* the figures (sprites.txt) too */
 	sprites.load (join (dir, "gfx/sprites.png"));
 	rooms.load_tiles (join (dir, "gfx/tiles.png"));
 	redraw ();

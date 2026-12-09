@@ -6,7 +6,7 @@ Open this folder in TOTETE Studio (flanders.exe) and build.
 | key | game | rooms |
 |---|---|---|
 | 1 | En el país brujil | bru_01 … bru_12 |
-| 2 | En la luna | luna_01 … luna_14 |
+| 2 | En la luna | luna_01 … luna_14 (the original 1992 rooms) |
 | 3 | Cinco (versión 1) | v1_* |
 | 4 | Cinco (versión 2) | v2_* |
 | 5 | Infinito (versión 1) | i1_* |
@@ -27,6 +27,29 @@ Open this folder in TOTETE Studio (flanders.exe) and build.
 | `ink` of each game | `hud.h` (`ph_inks`), given to the player by `extern.h` (EXTERN 0 in ENTERING GAME, which also sets `%GAME`) |
 | hit box \|dx\| < 12, \|dy\| < 13 | `config.h`: PLAYER_HIT 12x12 @ 4,4 and BADDIE_HIT 11x13 @ 5,4 (the same) |
 | sprites (4 frames: left, right) | TOTETE's layout: 2 frames facing right, mirrored (`face`) when they were mirrors |
+
+## Luna: the original rooms
+
+`design/luna/luna_rooms.py` replaced the luna section with the rooms of the
+original tape (Phantomas en la luna, LOKO SOFT 1992), taken cell for cell
+from the running game (`design/luna/cells.json`; `luna_new.bas.txt` is the
+decompiled program):
+
+- rooms 1-7 on the backdrop `bg luna` (the sky with the mountains, the
+  grass); solid cells (in the original, any cell that isn't white on black)
+  are BRIGHT, the water of room 6 FLASH. The rooms are as the original drew
+  them: some need platforms moved to work with these jumps.
+- 7 → 8 → 9 down (the hole, the cave), 9 → 10 the rocket takes off (story
+  `luna_launch`, once: `%LAUNCH`), 11 → 12 the door at column 27 (ON EVERY
+  FRAME), 12 → 13 → 14 up (falling back down).
+- the patrollers are `android` (ink 1, as the original's blue), the green
+  aliens of room 9 `blob`, the three computers `item` (PLAYER HIT shows
+  their part of the password: OSCO, PIO, ESTET).
+- the white square of room 14 asks for the password (EXTERN 1 in
+  `extern.h`): ESTETOSCOPIO plays `end_luna` (stars, the ship, Phantomas,
+  the original's text, "LEGO" sic) and wins; a wrong one sends you back.
+
+Run once (it edits the files in place).
 
 `design/to_totete.py` made this project from `phcomp` (run once; running
 it again overwrites everything). `design/orig/` has the BASIC listings.

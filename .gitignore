@@ -4,3 +4,4 @@ app/src/totete-studio/deps/
 app/src/totete/totete
 app/src/totete/totete.exe
 examples/*/build/
+examples/*/design/

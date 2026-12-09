@@ -427,3 +427,4 @@ story.png_ask = La imagen necesita %1 tiles nuevos: van a los tiles %2 de tiles.
 story.png_add = Añadirlos
 spv.none = La pantalla aparece aquí cuando el cursor está en una sección ENTERING SCREEN o PRESS FIRE AT, o en una cláusula con IF PANT = (el número o el nombre de una pantalla).
 spv.hint = Clic: el X, Y de la celda en el cursor (el del píxel en una línea con WARP TO, IN_X o IN_Y). Mayúsculas + clic: el otro.
+pixel.face = %1: reflejado cuando va a la izquierda (face)

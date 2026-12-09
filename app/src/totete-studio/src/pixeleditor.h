@@ -21,6 +21,7 @@
  * (Delete), Ctrl+C / Ctrl+V, Ctrl+Z / Ctrl+Y.
  */
 #pragma once
+#include <FL/Fl_Check_Button.H>
 #include "editors.h"
 #include "pixels.h"
 #include "tileprops.h"
@@ -50,6 +51,7 @@ class PixelEditor : public Editor {
 	Fl_Box *l_does;
 	Fl_Choice *ch_does;
 	Fl_Input *in_frames;
+	Fl_Check_Button *k_face;            // sprites: the figure has mirrored frames (sprites.txt "face")
 	void show_tprops ();
 	void set_tprops ();
 	std::string warning;                // shown once in the note
@@ -70,6 +72,7 @@ class PixelEditor : public Editor {
 	Fl_Button *b_addrow, *b_mask;
 	void build (int x, int y, int w, int h);
 	void load_figures ();
+	void gfx_changed () override { load_figures (); update_labels (); redraw (); }
 	void layout_sheet ();
 public:
 	bool sprites = false;
@@ -81,6 +84,7 @@ public:
 	bool dirty () const override { return modified || tprops_dirty; }
 	bool save () override;
 	void reload () override;
+	void set_face (bool on);            // the selected frame's figure: face or not
 	void relabel () override;
 	void theme_changed () override;
 	const std::string &file () const override { return path; }

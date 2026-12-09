@@ -244,7 +244,11 @@ END</pre></td></tr>
 (píxeles; TINTA + 64 es BRIGHT); toggle: <tt>toggle X1 Y1 X2 Y2 SPEED TILE ATTR</tt>
 (caracteres). Las figuras se nombran en <tt>gfx/sprites.txt</tt>:
 <tt>PRIMERO NOMBRE [face]</tt>, dos fotogramas desde PRIMERO; <tt>face</tt> si miran
-a la derecha y hay que reflejarlos cuando va a la izquierda.</p>
+a la derecha y hay que reflejarlos cuando va a la izquierda (la casilla
+<b>reflejado</b> del editor de sprites, bajo la vista previa, lo pone para la
+figura del fotograma elegido). Solo se dan la vuelta los enemigos que se
+mueven de lado (linear, random, bouncer, hopper, platform, chaser, ghost); los
+demás muestran siempre los fotogramas que miran a la derecha.</p>
 
 <p>Un comportamiento nuevo: una línea en <tt>engine/behaviours/list.txt</tt> y un
 fichero <tt>engine/behaviours/NOMBRE.h</tt> con dos rutinas en ensamblador,

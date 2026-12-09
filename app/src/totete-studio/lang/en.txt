@@ -422,3 +422,4 @@ story.png_ask = The picture needs %1 new tiles: they go into tiles %2 of tiles.p
 story.png_add = Add them
 spv.none = The room appears here when the cursor is in an ENTERING SCREEN or PRESS FIRE AT section, or in a clause with IF PANT = (a room's number or name).
 spv.hint = Click: the cell's X, Y at the cursor (the pixel's on a WARP TO, IN_X or IN_Y line). Shift + click: the other one.
+pixel.face = %1: mirrored when it goes left (face)

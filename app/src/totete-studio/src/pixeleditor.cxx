@@ -409,6 +409,10 @@ void PixelEditor::build (int x, int y, int w, int h) {
 	ch_does = new Fl_Choice (px, py, PW, 24);
 	ch_does->textsize (12);
 	ch_does->callback ([] (Fl_Widget *, void *d) { ((PixelEditor *) d)->set_tprops (); }, this);
+	k_face = new Fl_Check_Button (px, py + 28, PW, 24);   /* (where in_frames is: tiles only) */
+	k_face->labelsize (12);
+	k_face->callback ([] (Fl_Widget *w, void *d) { ((PixelEditor *) d)->set_face (((Fl_Check_Button *) w)->value ()); }, this);
+	k_face->hide ();
 	py += 28;
 	in_frames = new Fl_Input (px + 70, py, PW - 70, 24);
 	in_frames->align (FL_ALIGN_LEFT); in_frames->labelsize (12); in_frames->textsize (12);
@@ -428,6 +432,40 @@ void PixelEditor::load_figures () {
 		auto w = words (l);
 		if (w.size () >= 2 && isdigit ((unsigned char) w [0][0])) figs.push_back ({ atoi (w [0].c_str ()), w [1], w.size () > 2 && w [2] == "face" });
 	}
+}
+
+/* sprites.txt: "face" on the line of the selected frame's figure, or not
+   (the rest of the line, and the file, as they were) */
+void PixelEditor::set_face (bool on) {
+	int f0 = -1;
+	for (auto &f : figs) if (sel >= f.first && sel <= f.first + 1) f0 = f.first;
+	if (f0 < 0) return;
+	std::vector<std::string> ls = read_lines (figures_path);
+	bool done = false;
+	for (std::string &l : ls) {
+		std::string code = l.substr (0, l.find ('#')), rest = l.substr (code.size ());
+		auto w = words (code);
+		if (w.size () < 2 || !isdigit ((unsigned char) w [0][0]) || atoi (w [0].c_str ()) != f0) continue;
+		std::string n = w [0];
+		while (n.size () < 2) n += ' ';
+		std::string nm = w [1];
+		while (nm.size () < 9) nm += ' ';
+		std::string out = n + " " + nm + (on ? " face" : "");     /* "6  devil     face" */
+		for (size_t j = 2; j < w.size (); j ++) if (w [j] != "face") out += " " + w [j];   /* anything after */
+		while (!out.empty () && out.back () == ' ') out.pop_back ();
+		if (!rest.empty ()) out += "  " + rest;
+		l = out;
+		done = true;
+		break;
+	}
+	if (!done) return;
+	std::string text;
+	for (auto &l : ls) text += l + "\n";
+	if (!write_file (figures_path, text)) { fl_alert ("%s", trf ("msg.cant_write", figures_path).c_str ()); return; }
+	load_figures ();
+	update_labels ();
+	redraw ();
+	if (g_file_changed) g_file_changed (figures_path);
 }
 
 void PixelEditor::layout_sheet () {
@@ -717,7 +755,16 @@ void PixelEditor::update_labels () {
 	if (sprites) {
 		std::string what;
 		if (sel < 6) what = tr (("pixel.player" + std::to_string (sel)).c_str ());
-		for (auto &f : figs) if (sel >= f.first && sel <= f.first + 1) what = f.name + (f.face ? " (face)" : "") + " " + std::to_string (sel - f.first + 1) + "/2";
+		int fi = -1;
+		for (size_t i = 0; i < figs.size (); i ++) if (sel >= figs [i].first && sel <= figs [i].first + 1) fi = (int) i;
+		if (fi >= 0) what = figs [fi].name + " " + std::to_string (sel - figs [fi].first + 1) + "/2";
+		if (fi >= 0) {
+			static std::string fl;
+			fl = trf ("pixel.face", figs [fi].name);
+			k_face->copy_label (fl.c_str ());
+			k_face->value (figs [fi].face);
+			k_face->show ();
+		} else k_face->hide ();
 		snprintf (b, sizeof b, "%s %d%s%s", tr ("pixel.frame"), sel, what.empty () ? "" : ": ", what.c_str ());
 		sl = b;
 		sl += "\n";

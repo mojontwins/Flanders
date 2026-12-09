@@ -7,6 +7,8 @@
 
 ALIAS %GAME = 0
 ALIAS %ITEM = 1
+ALIAS %LAUNCH = 2
+ALIAS %PASSWORD = 3
 
 ENTERING GAME
 	IF TRUE
@@ -19,7 +21,7 @@ ENTERING GAME
 	END
 	IF %GAME = 1
 	THEN
-		WARP TO luna_01, 16, 144
+		WARP TO luna_01, 8, 144
 	END
 	IF %GAME = 2
 	THEN
@@ -59,34 +61,6 @@ ENTERING SCREEN bru_fly1
 	IF TRUE
 	THEN
 		TEXT 6, 4, 31, "VUELA CON LA ESCOBA"
-	END
-END
-
-ENTERING SCREEN luna_01
-	IF TRUE
-	THEN
-		TEXT 10, 7, 7, "LA TIERRA, 1992"
-	END
-END
-
-ENTERING SCREEN luna_09
-	IF TRUE
-	THEN
-		TEXT 2, 4, 6, "SUBE AL COHETE"
-	END
-END
-
-ENTERING SCREEN luna_10
-	IF TRUE
-	THEN
-		TEXT 8, 2, 5, "RUMBO A LA LUNA"
-	END
-END
-
-ENTERING SCREEN luna_14
-	IF TRUE
-	THEN
-		TEXT 11, 2, 71, "BASE LUNAR"
 	END
 END
 
@@ -241,14 +215,34 @@ END
 # ---- touching an item (EN_T = item): take it, or the goal
 PLAYER HIT
 	IF EN_T = item
-	IF PANT = bru_08
+	IF PANT = luna_12
 	THEN
 		OVERRIDE HIT
-		%ITEM = 1
+		TEXT 12, 10, 7, "        "
+		TEXT 12, 11, 6, " Clave: "
+		TEXT 12, 12, 4, "  OSCO  "
 		SOUND STAR
 	END
 	IF EN_T = item
-	IF PANT = luna_09
+	IF PANT = luna_13
+	THEN
+		OVERRIDE HIT
+		TEXT 12, 10, 7, "        "
+		TEXT 12, 11, 6, " Clave: "
+		TEXT 12, 12, 6, "  PIO   "
+		SOUND STAR
+	END
+	IF EN_T = item
+	IF PANT = luna_14
+	THEN
+		OVERRIDE HIT
+		TEXT 12, 10, 7, "        "
+		TEXT 12, 11, 6, " Clave: "
+		TEXT 12, 12, 4, " ESTET  "
+		SOUND STAR
+	END
+	IF EN_T = item
+	IF PANT = bru_08
 	THEN
 		OVERRIDE HIT
 		%ITEM = 1
@@ -266,14 +260,6 @@ PLAYER HIT
 	THEN
 		OVERRIDE HIT
 		STORY end_brujas
-		WIN GAME
-	END
-	IF EN_T = item
-	IF PANT = luna_14
-	IF %ITEM = 1
-	THEN
-		OVERRIDE HIT
-		STORY end_luna
 		WIN GAME
 	END
 	IF EN_T = item
@@ -308,5 +294,42 @@ PLAYER HIT
 	IF EN_T = item
 	THEN
 		OVERRIDE HIT
+	END
+END
+
+# ---- Phantomas en la luna
+# The rocket takes off once, on the way from room 9 to the moon.
+ENTERING SCREEN luna_10
+	IF %LAUNCH = 0
+	THEN
+		%LAUNCH = 1
+		STORY luna_launch
+	END
+END
+
+ON EVERY FRAME
+	# room 11: column 27 is the door into the base
+	IF PANT = luna_11
+	IF PLAYER IN_X (216, 240)
+	THEN
+		WARP TO luna_12, 128, 144
+	END
+	# room 14: the white square asks for the password (ESTET OSCO PIO)
+	IF PANT = luna_14
+	IF PLAYER AT (23, 20)
+	THEN
+		EXTERN 1
+	END
+	IF PANT = luna_14
+	IF %PASSWORD = 1
+	THEN
+		STORY end_luna
+		WIN GAME
+	END
+	IF PANT = luna_14
+	IF %PASSWORD = 2
+	THEN
+		%PASSWORD = 0
+		WARP TO luna_14, 120, 144
 	END
 END
