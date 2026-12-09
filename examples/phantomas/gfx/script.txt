@@ -308,6 +308,27 @@ ENTERING SCREEN luna_10
 END
 
 ON EVERY FRAME
+	# Infinito 3: the right of the empty blue room: down the stairs
+	IF PANT = i3_blue
+	IF PLAYER IN_X (224, 240)
+	THEN
+		STORY i3_stairs
+		WARP TO i3_07, 8, 112
+	END
+	# Infinito 3: the right of the robots: the fall
+	IF PANT = i3_09
+	IF PLAYER IN_X (224, 240)
+	THEN
+		STORY i3_falling
+		WARP TO i3_matrix, 8, 112
+	END
+	# Infinito 3: the vehicle: the ride
+	IF PANT = i3_vehicle
+	IF PLAYER IN_X (192, 240)
+	THEN
+		STORY i3_ride
+		WARP TO i3_15, 8, 112
+	END
 	# room 11: column 27 is the door into the base
 	IF PANT = luna_11
 	IF PLAYER IN_X (216, 240)
@@ -331,5 +352,13 @@ ON EVERY FRAME
 	THEN
 		%PASSWORD = 0
 		WARP TO luna_14, 120, 144
+	END
+END
+
+# ---- Phantomas Infinito 3
+ENTERING SCREEN i3_matrix
+	IF TRUE
+	THEN
+		TEXT 7, 1, 5, "THE ANDROID MATRIX"
 	END
 END

@@ -10,7 +10,7 @@ Open this folder in TOTETE Studio (flanders.exe) and build.
 | 3 | Cinco (versión 1) | v1_* |
 | 4 | Cinco (versión 2) | v2_* |
 | 5 | Infinito (versión 1) | i1_* |
-| 6 | Infinito (versión 3) | i3_* |
+| 6 | Infinito (versión 3) | i3_* (plus i3_blue, i3_matrix, i3_vehicle from the original) |
 
 ## Where things are now
 
@@ -48,6 +48,25 @@ decompiled program):
 - the white square of room 14 asks for the password (EXTERN 1 in
   `extern.h`): ESTETOSCOPIO plays `end_luna` (stars, the ship, Phantomas,
   the original's text, "LEGO" sic) and wins; a wrong one sends you back.
+
+Run once (it edits the files in place).
+
+## Infinito 3: the original's missing rooms and cutscenes
+
+`design/inf3/inf3_scenes.py` added what the remake lacked from the original
+(`design/inf3/inf3.bas.txt`, the decompiled program):
+
+- `i3_blue` (the empty blue room) after i3_06; leaving it to the right plays
+  `i3_stairs` (Phantomas down the stairs) and goes on to i3_07.
+- leaving `i3_09` (the robots) to the right plays `i3_falling` and lands in
+  `i3_matrix` ("THE ANDROID MATRIX", the blinking figure: an `item` with a
+  blank frame), which leads to i3_10.
+- `i3_vehicle` after i3_14: walking up to the vehicle plays `i3_ride`
+  (across one screen, into the hole on the next, and off) and goes on to
+  the final room, i3_15.
+- `bg andromeda` now has the red floor: the Infinito rooms that had it don't
+  draw it again, the ones with a hole cut it out, the blue and green ones
+  draw theirs over it.
 
 Run once (it edits the files in place).
 

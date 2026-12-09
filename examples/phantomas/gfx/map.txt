@@ -10,249 +10,345 @@ start bru_01 24 112
 # ---- 1 PHANTOMAS EN EL PAIS BRUJIL
 room 0 bru_01 - bru_02 - -
 bouncer   40 40 200 96 1 bubble 5
+
 room 1 bru_02 bru_01 bru_03 - -
 hopper    64 112 208 24 2 witch 0
+
 room 2 bru_03 bru_02 bru_04 - -
 hopper    48 128 200 24 2 witch 0
 linear    136 64 136 104 1 bat 1
+
 room 3 bru_04 bru_03 bru_05 - -
 toggle    15 7 16 19 3 168 30
 linear    16 64 224 64 2 witch 0
+
 room 4 bru_05 bru_04 bru_06 - -
 bouncer   24 48 208 120 1 bat 1
+
 room 5 bru_06 bru_05 bru_07 - -
 platform  64 152 208 152 1 platform 6
 hopper    120 152 180 24 1 blob 4
+
 room 6 bru_07 bru_06 - bru_07b -
 hopper    160 144 232 24 2 witch 0
+
 room 7 bru_07b - bru_07c - bru_07
 bouncer   16 16 208 120 2 bat 1
 linear    200 56 80 56 2 witch 0
+
 room 8 bru_07c bru_07b bru_08 - -
 linear    40 40 200 40 2 witch 0
 bouncer   40 64 200 136 1 bubble 5
+
 room 9 bru_08 bru_07c bru_fly1 - -
 item      200 144 1 0 0 broom 6
 hopper    32 144 160 16 2 witch 0
+
 room 10 bru_fly1 bru_08 bru_fly2 - - fly
 linear    206 40 32 40 3 witch 0
 linear    32 96 208 96 2 witch 0
 bouncer   40 16 200 120 2 bat 1
+
 room 11 bru_fly2 bru_fly1 bru_09 - - fly
 chaser    32 64 208 0 2 witch 0
 linear    120 8 120 120 2 bat 1
 linear    206 112 32 112 3 witch 0
+
 room 12 bru_09 bru_fly2 bru_10 - -
 hopper    32 144 208 24 2 witch 0
+
 room 13 bru_10 bru_09 bru_11 - -
 hopper    32 144 208 24 2 witch 0
 bouncer   32 24 200 64 1 bubble 5
+
 room 14 bru_11 bru_10 bru_12 - -
 bouncer   16 40 220 96 2 bat 1
 linear    220 24 16 24 2 witch 0
+
 room 15 bru_12 bru_11 - - -
 item      224 112 255 0 0 witch 4
 
 # ---- 2 PHANTOMAS EN LA LUNA (the original rooms, 1992)
+
 room 16 luna_01 - luna_02 - -
+
 room 17 luna_02 luna_01 luna_03 - -
 random    88 104 192 0 1 android 1
+
 room 18 luna_03 luna_02 luna_04 - -
 random    56 144 104 0 1 android 1
+drop      88 32 30 144 1 drop 6
+
 room 19 luna_04 luna_03 luna_05 - -
-random    0 144 40 0 1 android 1
+chaser    104 80 144 0 1 android 1
+linear    132 48 206 48 1 bird 6
+
 room 20 luna_05 luna_04 luna_06 - -
 random    96 144 136 0 1 android 1
+chaser    174 96 182 80 1 android 6
+
 room 21 luna_06 luna_05 luna_07 - -
-random    0 144 112 0 1 android 1
+chaser    136 40 142 0 1 android 1
+platform  64 96 142 96 1 platform 6
+platform  48 116 48 144 1 platform 6
+
 room 22 luna_07 luna_06 - - luna_08
+
 room 23 luna_08 - - luna_07 luna_09
 linear    120 144 208 144 1 android 1
+
 room 24 luna_09 - luna_10 luna_08 -
 random    64 56 120 0 1 blob 4
 random    88 96 176 0 1 blob 4
 random    64 152 240 0 1 blob 4
+
 room 25 luna_10 - luna_11 - -
 random    72 136 88 0 1 android 1
+
 room 26 luna_11 luna_10 luna_12 - -
 random    0 64 224 0 1 android 1
+
 room 27 luna_12 - - luna_13 -
 item      32 72 255 0 0 computer 6
+
 room 28 luna_13 - - luna_14 luna_12
 item      64 32 255 0 0 computer 3
+
 room 29 luna_14 - - - luna_13
 item      64 152 255 0 0 computer 5
 
 # ---- 3 PHANTOMAS V: EL PAJARO BLANCO
+
 room 30 v1_01 - v1_02 - -
 drop      144 112 50 144 0 drop 5
+
 room 31 v1_02 v1_01 v1_03 - -
 drop      176 120 40 152 0 drop 5
 linear    16 40 224 40 2 bat 2
+
 room 32 v1_03 v1_02 v1_04 - -
 linear    0 32 240 32 2 bat 2
 drop      96 96 30 152 0 drop 5
+
 room 33 v1_04 v1_03 v1_05 - -
 linear    120 144 208 144 1 cop 5
 linear    208 144 120 144 1 cop 3
+
 room 34 v1_05 v1_04 - - v1_06
 bouncer   80 40 200 120 1 bat 2
+
 room 35 v1_06 v1_07 - v1_05 -
 linear    32 64 200 64 2 cop 3
 linear    216 120 64 120 1 cop 5
+
 room 36 v1_07 v1_08 v1_06 - -
 linear    32 144 208 144 2 ball 2
 drop      184 8 30 144 0 drop 5
+
 room 37 v1_08 v1_09 v1_07 - -
 bouncer   16 24 208 120 2 bat 3
+
 room 38 v1_09 v1_10 v1_08 - -
 chaser    32 144 208 0 2 cop 7
+
 room 39 v1_10 v1_11 v1_09 - -
 random    32 144 208 0 1 cop 2
 random    32 144 208 0 2 cop 4
+
 room 40 v1_11 v1_12 v1_10 - -
 chaser    32 144 100 0 1 cop 5
 chaser    80 144 180 0 1 cop 3
 chaser    140 144 208 0 2 cop 7
+
 room 41 v1_12 v1_13 v1_11 - -
 drop      200 24 20 136 0 drop 5
 linear    40 40 200 40 2 bat 3
+
 room 42 v1_13 v1_14 v1_12 - -
 bouncer   32 24 208 140 2 bat 3
 ghost     32 144 208 0 4 cop 7
+
 room 43 v1_14 - v1_13 - -
 item      40 144 255 0 0 bird 7
 
 # ---- 4 PHANTOMAS V: EL PAJARO BLANCO
+
 room 44 v2_01 - v2_02 - -
 drop      144 112 50 144 0 drop 5
 hopper    120 144 208 16 1 hopper 4
+
 room 45 v2_02 v2_01 v2_03 - -
 hopper    48 144 200 24 2 hopper 4
 drop      200 96 30 152 0 drop 5
+
 room 46 v2_03 v2_02 v2_04 - -
 linear    0 32 240 32 2 bat 3
 hopper    120 144 200 24 1 hopper 4
+
 room 47 v2_04 v2_03 v2_05 - -
 linear    120 144 208 144 1 cop 5
 linear    208 144 120 144 1 cop 1
 bouncer   40 24 200 96 1 ball 2
+
 room 48 v2_05 v2_04 - - v2_06
 bouncer   80 40 200 120 2 ball 2
+
 room 49 v2_06 v2_07 - v2_05 -
 hopper    32 144 200 24 2 hopper 4
 random    40 144 200 0 1 cop 3
+
 room 50 v2_07 v2_08 v2_06 - -
 random    32 144 208 0 1 cop 5
 drop      112 88 40 144 0 drop 5
+
 room 51 v2_08 v2_09 v2_07 - -
 drop      120 120 20 144 0 drop 5
 chaser    32 144 150 0 1 cop 3
+
 room 52 v2_09 v2_10 v2_08 - -
 hopper    32 144 208 24 2 hopper 4
 linear    0 120 240 120 2 bat 3
+
 room 53 v2_10 v2_11 v2_09 - -
 hopper    96 152 128 24 1 blob 5
 bouncer   16 16 220 72 2 bat 3
+
 room 54 v2_11 v2_12 v2_10 - -
 random    32 144 208 0 2 hopper 4
 linear    24 56 200 56 2 bat 3
+
 room 55 v2_12 v2_13 v2_11 - -
 item      88 32 1 0 0 key 6
 ghost     16 144 200 0 4 cop 7
 bouncer   100 16 220 120 1 ball 2
+
 room 56 v2_13 - v2_12 - -
 item      216 112 255 0 0 bird 7
 chaser    0 144 190 0 2 cop 5
 
 # ---- 5 PHANTOMAS INFINITO
+
 room 57 i1_01 - i1_02 - -
+
 room 58 i1_02 i1_01 i1_03 - -
 linear    80 112 160 112 1 android 5
+
 room 59 i1_03 i1_02 i1_04 - -
 ghost     32 112 208 0 3 android 6
+
 room 60 i1_04 i1_03 i1_05 - -
 linear    40 112 184 112 1 android 4
 linear    56 112 200 112 1 android 4
+
 room 61 i1_05 i1_04 i1_06 - -
 linear    40 112 184 112 2 android 4
 linear    56 112 200 112 2 android 4
+
 room 62 i1_06 i1_05 i1_07 - -
 linear    184 112 40 112 2 android 4
 linear    200 112 56 112 2 android 4
 ghost     32 112 208 0 4 android 6
+
 room 63 i1_07 i1_06 - - i1_08
 random    40 112 180 0 1 android 5
+
 room 64 i1_08 i1_09 - i1_07 -
 linear    136 112 176 112 1 android 3
+
 room 65 i1_09 i1_10 i1_08 - -
 linear    40 112 136 112 1 android 6
 linear    56 112 152 112 1 android 5
 linear    72 112 168 112 1 android 4
 linear    88 112 184 112 1 android 2
+
 room 66 i1_10 i1_11 i1_09 - -
 linear    80 112 160 112 1 android 5
 linear    160 112 80 112 1 android 3
+
 room 67 i1_11 i1_12 i1_10 - -
 random    32 112 208 0 1 android 6
 random    32 112 208 0 2 android 4
+
 room 68 i1_12 i1_13 i1_11 - -
 faller    32 0 200 112 1 android 2
 faller    40 0 208 112 1 android 6
+
 room 69 i1_13 - i1_12 - -
 item      72 112 255 0 0 computer 5
 random    96 112 208 0 2 android 2
 
 # ---- 6 PHANTOMAS INFINITO 3
+
 room 70 i3_01 - i3_02 - -
+
 room 71 i3_02 i3_01 i3_03 - -
 linear    80 112 176 112 1 android 5
 linear    96 64 160 64 1 devil 2
+
 room 72 i3_03 i3_02 i3_04 - -
 ghost     48 112 208 0 3 android 6
 ghost     32 112 200 0 2 android 6
+
 room 73 i3_04 i3_03 i3_05 - -
 linear    40 112 184 112 1 android 4
 linear    56 112 200 112 1 android 4
 linear    48 56 168 56 2 devil 2
+
 room 74 i3_05 i3_04 i3_06 - -
 linear    40 112 184 112 2 android 4
 linear    56 112 200 112 2 android 4
 bouncer   16 8 224 56 1 devil 6
-room 75 i3_06 i3_05 i3_07 - -
+
+room 75 i3_06 i3_05 i3_blue - -
 linear    184 112 40 112 2 android 4
 linear    200 112 56 112 2 android 4
 linear    32 64 200 64 2 devil 2
-room 76 i3_07 i3_06 - - i3_08
+
+room 76 i3_07 i3_blue - - i3_08
 random    72 112 180 0 1 android 5
 ghost     32 112 200 0 3 android 6
+
 room 77 i3_08 i3_09 - i3_07 -
 linear    136 112 176 112 1 android 3
 linear    16 64 64 64 1 devil 2
-room 78 i3_09 i3_10 i3_08 - -
+
+room 78 i3_09 i3_08 - - -
 linear    40 112 136 112 1 android 6
 linear    56 112 152 112 1 android 5
 linear    72 112 168 112 1 android 4
 linear    88 112 184 112 1 android 2
-room 79 i3_10 i3_11 i3_09 - -
+
+room 79 i3_10 i3_matrix i3_11 - -
 linear    80 112 160 112 1 android 5
 linear    160 112 80 112 1 android 3
 linear    80 72 160 72 1 devil 2
+
 room 80 i3_11 i3_12 i3_10 - -
 random    32 112 208 0 1 android 6
 random    32 112 208 0 2 android 4
+
 room 81 i3_12 i3_13 i3_11 - -
 random    32 112 208 0 2 android 6
 faller    40 0 200 112 1 android 2
 linear    100 64 200 64 2 devil 6
+
 room 82 i3_13 i3_14 i3_12 - -
 faller    32 0 200 112 1 android 2
 faller    40 0 208 112 2 android 6
-room 83 i3_14 i3_15 i3_13 - -
+
+room 83 i3_14 i3_13 i3_vehicle - -
 faller    32 0 120 112 1 android 2
 faller    100 0 208 112 1 android 4
 faller    40 0 208 112 2 android 6
-room 84 i3_15 - i3_14 - -
+
+room 84 i3_15 - - - -
 item      72 112 255 0 0 computer 5
 random    96 112 208 0 2 android 2
 linear    120 24 220 24 2 devil 2
+
+room 85 i3_blue i3_06 - - -
+
+room 86 i3_matrix - i3_10 - -
+item      240 112 255 0 0 matrix 6
+
+room 87 i3_vehicle i3_14 - - -

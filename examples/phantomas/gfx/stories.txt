@@ -181,3 +181,86 @@ story end_luna
   sound WIN
 end
 
+# ---- Phantomas Infinito 3: the original cutscenes
+figure i3_ph 2 2
+  197/7 198/7
+  199/7 200/7
+end
+
+# Phantomas on the vehicle: his head, the seat, the wheel
+figure i3_rider 2 6
+  197/7 198/7
+  199/7 200/7
+  159/6 155/6
+  157/6 0/7
+  201/5 202/5
+  203/5 204/5
+end
+
+screen i3_steps
+  rect 0 0 176 87 1 0
+  rect 0 1 176 87 1 1
+  rect 0 2 176 87 3 2
+  rect 0 3 176 87 3 3
+  rect 0 4 176 87 5 4
+  rect 0 5 176 87 5 5
+  rect 0 6 176 87 7 6
+  rect 0 7 176 87 7 7
+  rect 0 8 176 87 9 8
+  rect 0 9 176 87 9 9
+  rect 0 10 176 87 11 10
+  rect 0 11 176 87 11 11
+  rect 0 12 176 87 13 12
+  rect 0 13 176 87 13 13
+  rect 0 14 176 87 15 14
+  rect 0 15 176 87 15 15
+  rect 0 16 176 87 17 16
+  rect 0 17 176 87 17 17
+  rect 0 18 176 87 19 18
+  rect 0 19 176 87 19 19
+  rect 0 20 176 87 21 20
+  rect 0 21 176 87 21 21
+end
+
+screen i3_road
+  rect 0 16 176 87 31 17
+end
+
+screen i3_hole
+  rect 0 16 176 87 19 17
+  rect 22 16 176 87 31 17
+end
+
+# after i3_blue: down the stairs
+story i3_stairs
+  cls
+  draw i3_steps
+  move i3_ph 0 2 20 22 5
+  sound LAND
+  wait 15
+end
+
+# after i3_09: the fall
+story i3_falling
+  cls
+  move i3_ph 0 15 20 15 2
+  sound LAND
+  wait 15
+end
+
+# after i3_vehicle: the ride, the hole, and off he goes
+story i3_ride
+  cls
+  draw i3_road
+  move i3_rider 10 0 10 28 3
+  cls
+  draw i3_hole
+  move i3_rider 10 0 10 20 3
+  move i3_rider 10 20 14 20 4
+  sound LAND
+  text 14 20 7 "  "
+  text 15 20 7 "  "
+  move i3_ph 14 23 14 29 3
+  wait 15
+end
+

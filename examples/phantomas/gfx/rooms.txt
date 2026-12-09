@@ -630,6 +630,7 @@ end
 
 room bg andromeda
 header 0 0
+zigzag 0 16 176 87 31 21
 char 6 1 68 1
 char 25 1 68 1
 char 2 3 68 1
@@ -650,17 +651,14 @@ end
 
 room i1_01
 header 5 0
-zigzag 0 16 176 87 31 21
 end
 
 room i1_02
 header 5 0
-zigzag 0 16 176 87 31 21
 end
 
 room i1_03
 header 5 0
-zigzag 0 16 176 87 31 21
 end
 
 room i1_04
@@ -684,33 +682,28 @@ end
 room i1_07
 header 5 0
 zigzag 6 10 176 87 9 10
-zigzag 0 16 176 87 25 21
-zigzag 30 16 176 87 31 21
+rect 26 16 0 7 29 21
 end
 
 room i1_08
 header 5 0
 zigzag 0 0 176 87 25 1
 zigzag 30 0 176 87 31 1
-zigzag 0 16 176 87 11 21
-zigzag 16 16 176 87 31 21
+rect 12 16 0 7 15 21
 end
 
 room i1_09
 header 5 0
 zigzag 30 0 176 87 31 1
-zigzag 0 16 176 87 31 21
 end
 
 room i1_10
 header 5 0
 zigzag 2 0 176 87 29 5
-zigzag 0 16 176 87 31 21
 end
 
 room i1_11
 header 5 0
-zigzag 0 16 176 87 31 21
 end
 
 room i1_12
@@ -728,23 +721,19 @@ rect 7 10 167 70 7 15
 rect 3 12 141 68 4 13
 rect 5 12 142 69 6 13
 pattern 3 14 172 79 6 15 2 1
-zigzag 0 16 176 87 31 21
 end
 
 room i3_01
 header 5 0
-zigzag 0 16 176 87 31 21
 end
 
 room i3_02
 header 5 0
 zigzag 12 12 176 87 15 12
-zigzag 0 16 176 87 31 21
 end
 
 room i3_03
 header 5 0
-zigzag 0 16 176 87 31 21
 end
 
 room i3_04
@@ -773,8 +762,7 @@ end
 room i3_07
 header 5 0
 zigzag 6 10 176 87 9 10
-zigzag 0 16 176 87 25 21
-zigzag 30 16 176 87 31 21
+rect 26 16 0 7 29 21
 end
 
 room i3_08
@@ -783,35 +771,30 @@ zigzag 0 0 176 87 25 1
 zigzag 30 0 176 87 31 1
 zigzag 2 12 176 87 5 12
 zigzag 20 12 176 87 23 12
-zigzag 0 16 176 87 11 21
-zigzag 16 16 176 87 31 21
+rect 12 16 0 7 15 21
 end
 
 room i3_09
 header 5 0
 zigzag 30 0 176 87 31 1
 zigzag 18 10 176 87 23 10
-zigzag 0 16 176 87 31 21
 end
 
 room i3_10
 header 5 0
 zigzag 2 0 176 87 29 5
 rect 10 11 169 198 19 11
-zigzag 0 16 176 87 31 21
 end
 
 room i3_11
 header 5 0
 zigzag 3 11 176 87 6 11
 zigzag 25 11 176 87 28 11
-zigzag 0 16 176 87 31 21
 end
 
 room i3_12
 header 5 0
 zigzag 12 12 176 87 17 12
-zigzag 0 16 176 87 31 21
 end
 
 room i3_13
@@ -838,12 +821,12 @@ rect 7 10 167 70 7 15
 rect 3 12 141 68 4 13
 rect 5 12 142 69 6 13
 pattern 3 14 172 79 6 15 2 1
-zigzag 0 16 176 87 31 21
 end
+
 room bg luna
 header 0 0
-rect 0 0 0 79 31 2
-zigzag 0 3 178 72 31 3
+rect 0 0 0 15 31 2
+zigzag 0 3 178 8 31 3
 pattern 0 20 84 96 31 21 1 2
 end
 
@@ -855,6 +838,8 @@ end
 room luna_02
 header 6 0
 rect 12 15 180 112 24 19
+pattern 8 18 87 80 9 19 2 1
+pattern 27 18 87 104 28 19 2 1
 end
 
 room luna_03
@@ -870,6 +855,7 @@ char 4 18 90 87
 zigzag 5 18 89 87 6 19
 char 3 19 90 87
 char 4 19 89 87
+zigzag 9 12 89 23 10 13
 end
 
 room luna_04
@@ -926,9 +912,7 @@ end
 room luna_06
 header 6 0
 zigzag 14 7 89 87 22 7
-pattern 15 20 84 143 22 21 1 2
-char 23 20 84 143
-rect 14 21 85 143 22 21
+pattern 14 20 84 143 22 21 1 2
 end
 
 room luna_07
@@ -1159,3 +1143,19 @@ rect 26 20 180 120 26 21
 rect 5 21 180 120 27 21
 end
 
+room i3_blue
+header 5 0
+zigzag 0 16 176 77 31 21
+end
+
+room i3_matrix
+header 5 0
+end
+
+room i3_vehicle
+header 5 0
+char 27 12 159 6
+char 28 12 155 6
+char 27 13 157 6
+pattern 27 14 201 5 28 15 2 2
+end
