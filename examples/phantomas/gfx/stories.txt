@@ -4,74 +4,7 @@
 won pressakey
 over over
 
-story end_brujas
-  cls
-  centre 2 70 "PHANTOMAS EN EL PAIS BRUJIL"
-  type 5 1 7 "GRACIAS, GRAN HOMBRE DEL"
-  type 7 1 7 "ESPACIO, POR SALVARME A MI, EL"
-  type 9 1 7 "BRUJO REY. HAS VENCIDO A LAS"
-  type 11 1 7 "BRUJAS MALAS. REINARA LA PAZ."
-  sound WIN
-end
-
-
-story end_cinco1
-  cls
-  centre 2 70 "PHANTOMAS V: EL PAJARO BLANCO"
-  type 5 1 7 "HA! HA! HAAA... POR FIN HAS"
-  type 7 1 7 "ENCONTRADO EL PAJARO... PUEDES"
-  type 9 1 7 "DESCANSAR... POR EL MOMENTO."
-  sound WIN
-end
-
-story end_cinco2
-  cls
-  centre 2 70 "PHANTOMAS V: EL PAJARO BLANCO"
-  type 5 1 7 "HA! HA! HAAA... POR FIN HAS"
-  type 7 1 7 "ENCONTRADO EL PAJARO... PUEDES"
-  type 9 1 7 "DESCANSAR... POR EL MOMENTO."
-  type 11 1 7 "EN TU PROXIMA AVENTURA..."
-  type 13 1 7 "TENDRAS QUE ESCAPAR DEL"
-  type 15 1 7 "PLANETA! NOS VEMOS EN"
-  type 17 1 7 "PHANTOMAS EN LA LUNA!!"
-  sound WIN
-end
-
-story end_infinito1
-  cls
-  centre 2 70 "PHANTOMAS INFINITO"
-  type 5 1 7 "MIS ENHORABUENAS! LO HAS"
-  type 7 1 7 "CONSEGUIDO! DESTRUISTE LA"
-  type 9 1 7 "COMPUTADORA FABRICA-LADRONES."
-  type 11 1 7 "BIEN HECHO. NOS VEREMOS EN"
-  type 13 1 7 "PROXIMAS AVENTURAS. (FINAL DE"
-  type 15 1 7 "SMCG)"
-  sound WIN
-end
-
-story end_infinito3
-  cls
-  centre 2 70 "PHANTOMAS INFINITO 3"
-  type 5 1 7 "MIS ENHORABUENAS! LO HAS"
-  type 7 1 7 "CONSEGUIDO! DESTRUYO LA"
-  type 9 1 7 "COMPUTADORA HACE-LADRONES."
-  type 11 1 7 "BIEN HECHO! NOS VEREMOS EN"
-  type 13 1 7 "PROXIMAS AVENTURAS! (SECUENCIA"
-  type 15 1 7 "FINAL POR SMCG)"
-  sound WIN
-end
-
-story pressakey
-  centre 23 69 "PULSA UNA TECLA"
-end
-
-story over
-  text 10 10 15 "            "
-  centre 10 15 "GAME OVER"
-  wait 50
-end
 # ---- Phantomas en la luna: the original cutscenes
-
 screen luna_launch
   strip 0 0 10 0 0 0 0 0 0 0 0 0 0 0 0
   strip 12 0 48 180 180 180 77 78 180 180 180
@@ -136,67 +69,6 @@ screen luna_launch
   strip 20 21 10 0 0 0 0 0 0 0 0 0 0 0 0
 end
 
-figure luna_rocket 8 5
-  180/48 180/48 180/48 180/48 180/48 180/48 180/48 180/48
-  0/7 147/1 147/1 147/1 147/1 147/1 147/1 0/7
-  161/1 0/7 0/7 189/7 190/7 0/7 0/7 158/1
-  78/1 0/7 0/7 191/7 192/7 0/7 0/7 77/1
-  146/1 146/1 146/1 146/1 146/1 146/1 146/1 146/1
-end
-
-story luna_launch
-  cls
-  draw luna_launch
-  wait 25
-  move luna_rocket 17 12 0 12 5
-  sound WIN
-  wait 25
-end
-
-figure luna_ship 12 3
-  0/7 0/56 0/56 0/56 0/56 0/56 0/56 0/56 0/56 0/56 0/56 0/7
-  0/7 0/56 166/7 147/7 166/7 147/7 166/7 147/7 166/7 147/7 0/56 0/7
-  0/7 0/56 153/7 78/7 78/7 160/7 0/56 154/7 0/56 0/56 0/56 0/56
-end
-
-figure luna_phantomas 2 2
-  193/7 194/7
-  195/7 196/7
-end
-
-story end_luna
-  cls
-  stars 100
-  move luna_ship 16 0 16 10 5
-  move luna_phantomas 13 15 8 20 4
-  move luna_phantomas 8 20 17 29 4
-  type 0 0 4 "DE NUEVO, PHANTOMAS HA TERMINADO"
-  type 1 0 4 "SU MISION. AHORA IRA AL PLANETA"
-  type 2 0 4 "ROSA PARA CUMPLIR DOS MISIONES:"
-  type 3 0 4 "LA PRIMERA: COGER UN TESORO DE"
-  type 4 0 4 "LA TORRE DE NAMOK, Y LEGO RESCA-"
-  type 5 0 4 "TAR UNA PRINCESA DEL PAIS DE LAS"
-  type 6 0 4 "NUBES GIRATORIAS. PERO ESO SON"
-  type 7 0 4 "OTROS DOS JUEGOS..."
-  sound WIN
-end
-
-# ---- Phantomas Infinito 3: the original cutscenes
-figure i3_ph 2 2
-  197/7 198/7
-  199/7 200/7
-end
-
-# Phantomas on the vehicle: his head, the seat, the wheel
-figure i3_rider 2 6
-  197/7 198/7
-  199/7 200/7
-  159/6 155/6
-  157/6 0/7
-  201/5 202/5
-  203/5 204/5
-end
-
 screen i3_steps
   rect 0 0 176 87 1 0
   rect 0 1 176 87 1 1
@@ -231,6 +103,133 @@ screen i3_hole
   rect 22 16 176 87 31 17
 end
 
+figure luna_rocket 8 5
+  180/48 180/48 180/48 180/48 180/48 180/48 180/48 180/48
+  0/7 147/1 147/1 147/1 147/1 147/1 147/1 0/7
+  161/1 0/7 0/7 189/7 190/7 0/7 0/7 158/1
+  78/1 0/7 0/7 191/7 192/7 0/7 0/7 77/1
+  146/1 146/1 146/1 146/1 146/1 146/1 146/1 146/1
+end
+
+figure luna_ship 12 3
+  0/7 0/56 0/56 0/56 0/56 0/56 0/56 0/56 0/56 0/56 0/56 0/7
+  0/7 0/56 166/7 147/7 166/7 147/7 166/7 147/7 166/7 147/7 0/56 0/7
+  0/7 0/56 153/7 78/7 78/7 160/7 0/56 154/7 0/56 0/56 0/56 0/56
+end
+
+figure luna_phantomas 2 2
+  193/7 194/7
+  195/7 196/7
+end
+
+# ---- Phantomas Infinito 3: the original cutscenes
+figure i3_ph 2 2
+  197/7 198/7
+  199/7 200/7
+end
+
+# Phantomas on the vehicle: his head, the seat, the wheel
+figure i3_rider 2 6
+  197/7 198/7
+  199/7 200/7
+  159/6 155/6
+  157/6 0/7
+  201/5 202/5
+  203/5 204/5
+end
+
+story end_brujas
+  cls
+  centre 2 70 "PHANTOMAS EN EL PAIS BRUJIL"
+  type 5 1 7 "GRACIAS, GRAN HOMBRE DEL"
+  type 7 1 7 "ESPACIO, POR SALVARME A MI, EL"
+  type 9 1 7 "BRUJO REY. HAS VENCIDO A LAS"
+  type 11 1 7 "BRUJAS MALAS. REINARA LA PAZ."
+  sound WIN
+end
+
+story end_cinco1
+  cls
+  centre 2 70 "PHANTOMAS V: EL PAJARO BLANCO"
+  type 5 1 7 "HA! HA! HAAA... POR FIN HAS"
+  type 7 1 7 "ENCONTRADO EL PAJARO... PUEDES"
+  type 9 1 7 "DESCANSAR... POR EL MOMENTO."
+  sound WIN
+end
+
+story end_cinco2
+  cls
+  centre 2 70 "PHANTOMAS V: EL PAJARO BLANCO"
+  type 5 1 7 "HA! HA! HAAA... POR FIN HAS"
+  type 7 1 7 "ENCONTRADO EL PAJARO... PUEDES"
+  type 9 1 7 "DESCANSAR... POR EL MOMENTO."
+  type 11 1 7 "EN TU PROXIMA AVENTURA..."
+  type 13 1 7 "TENDRAS QUE ESCAPAR DEL"
+  type 15 1 7 "PLANETA! NOS VEMOS EN"
+  type 17 1 7 "PHANTOMAS EN LA LUNA!!"
+  sound WIN
+end
+
+story end_infinito1
+  cls
+  centre 2 70 "PHANTOMAS INFINITO"
+  type 5 1 7 "MIS ENHORABUENAS! LO HAS"
+  type 7 1 7 "CONSEGUIDO! DESTRUISTE LA"
+  type 9 1 7 "COMPUTADORA FABRICA-LADRONES."
+  type 11 1 7 "BIEN HECHO. NOS VEREMOS EN"
+  type 13 1 7 "PROXIMAS AVENTURAS. (FINAL DE"
+  type 15 1 7 "SMCG)"
+  sound WIN
+end
+
+story end_infinito3
+  cls
+  centre 2 70 "PHANTOMAS INFINITO 3"
+  type 5 1 7 "MIS ENHORABUENAS! LO HAS"
+  type 7 1 7 "CONSEGUIDO! DESTRUYO LA"
+  type 9 1 7 "COMPUTADORA HACE-LADRONES."
+  type 11 1 7 "BIEN HECHO! NOS VEREMOS EN"
+  type 13 1 7 "PROXIMAS AVENTURAS! (SECUENCIA"
+  type 15 1 7 "FINAL POR SMCG)"
+  sound WIN
+end
+
+story pressakey
+  centre 23 69 "PULSA UNA TECLA"
+end
+
+story over
+  text 10 10 15 "            "
+  centre 10 15 "GAME OVER"
+  wait 50
+end
+
+story luna_launch
+  cls
+  draw luna_launch
+  wait 25
+  move luna_rocket 17 12 0 12 5
+  sound WIN
+  wait 25
+end
+
+story end_luna
+  cls
+  stars 100
+  move luna_ship 16 0 16 10 5
+  move luna_phantomas 13 15 8 20 4
+  move luna_phantomas 8 20 17 29 4
+  type 0 0 4 "DE NUEVO, PHANTOMAS HA TERMINADO"
+  type 1 0 4 "SU MISION. AHORA IRA AL PLANETA"
+  type 2 0 4 "ROSA PARA CUMPLIR DOS MISIONES:"
+  type 3 0 4 "LA PRIMERA: COGER UN TESORO DE"
+  type 4 0 4 "LA TORRE DE NAMOK, Y LEGO RESCA-"
+  type 5 0 4 "TAR UNA PRINCESA DEL PAIS DE LAS"
+  type 6 0 4 "NUBES GIRATORIAS. PERO ESO SON"
+  type 7 0 4 "OTROS DOS JUEGOS..."
+  sound WIN
+end
+
 # after i3_blue: down the stairs
 story i3_stairs
   cls
@@ -238,6 +237,7 @@ story i3_stairs
   move i3_ph 0 2 20 22 5
   sound LAND
   wait 15
+  hud
 end
 
 # after i3_09: the fall
@@ -246,6 +246,7 @@ story i3_falling
   move i3_ph 0 15 20 15 2
   sound LAND
   wait 15
+  hud
 end
 
 # after i3_vehicle: the ride, the hole, and off he goes
@@ -260,7 +261,8 @@ story i3_ride
   sound LAND
   text 14 20 7 "  "
   text 15 20 7 "  "
-  move i3_ph 14 23 14 29 3
+  move i3_ph 14 20 14 29 3
   wait 15
+  hud
 end
 

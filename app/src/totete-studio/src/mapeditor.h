@@ -44,6 +44,10 @@ public:
 	bool dirty () const override { return modified; }
 	bool save () override;
 	void reload () override;
+	bool autosave () const override { return true; }
+	void activated () override;
+	long long st_map = 0, st_rooms = 0;  // the files as last read or written
+	bool fitted = false;
 	void gfx_changed () override;
 	void relabel () override;
 	void theme_changed () override;
@@ -53,6 +57,7 @@ public:
 	void delete_room (int i);
 	void rename_room (int i);
 	void copy_as_backdrop (int i);
+	void test_move (const std::string &room, int gx, int gy);
 	void optimise_all ();               // every drawing in fewer bytes
 	int do_optimise_all ();             // how many it changed (last_optimised: bytes saved)
 	int last_optimised = 0;

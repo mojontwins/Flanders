@@ -8,6 +8,7 @@
 
 std::string exe_dir ();                                 // the program's folder
 bool file_exists (const std::string &path);
+long long file_stamp (const std::string &path);   // changes when the file does (0: none)
 bool dir_exists (const std::string &path);
 bool read_file (const std::string &path, std::string &out);
 bool write_file (const std::string &path, const std::string &text);

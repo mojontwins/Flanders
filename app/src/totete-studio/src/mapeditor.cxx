@@ -138,10 +138,16 @@ public:
 		return false;
 	}
 
-	void arrow (double x0, double y0, double x1, double y1) {
-		double a = atan2 (y1 - y0, x1 - x0), l = 9;
-		fl_polygon ((int) x1, (int) y1, (int) (x1 - l * cos (a - 0.4)), (int) (y1 - l * sin (a - 0.4)),
-		            (int) (x1 - l * cos (a + 0.4)), (int) (y1 - l * sin (a + 0.4)));
+	/* an arrow tip at (x1, y1), pointing from (x0, y0); outlined, so it
+	   shows over a room's picture too */
+	void arrow (double x0, double y0, double x1, double y1, Fl_Color c) {
+		double a = atan2 (y1 - y0, x1 - x0), l = std::clamp (16 * zoom, 11.0, 22.0);
+		int ax = (int) lround (x1 - l * cos (a - 0.45)), ay = (int) lround (y1 - l * sin (a - 0.45));
+		int bx = (int) lround (x1 - l * cos (a + 0.45)), by = (int) lround (y1 - l * sin (a + 0.45));
+		fl_color (c);
+		fl_polygon ((int) lround (x1), (int) lround (y1), ax, ay, bx, by);
+		fl_color (theme ().dark ? FL_BLACK : FL_WHITE);
+		fl_loop ((int) lround (x1), (int) lround (y1), ax, ay, bx, by);
 	}
 
 	void draw () override {
@@ -159,6 +165,8 @@ public:
 		Fl_Color link_c = T.dark ? fl_rgb_color (200, 200, 200) : fl_rgb_color (40, 40, 40);
 		Fl_Color one_c = T.dark ? fl_rgb_color (240, 170, 80) : fl_rgb_color (200, 110, 0);
 		std::vector<std::pair<double, double>> pts;
+		struct Tip { double x0, y0, x1, y1; Fl_Color c; };
+		std::vector<Tip> tips;              /* one-way links: drawn over the rooms */
 		for (int i = 0; i < (int) v.size (); i ++)
 			for (int s = 0; s < 4; s ++) {
 				int k = v [i].ex [s];
@@ -175,7 +183,12 @@ public:
 				for (auto &p : pts) fl_vertex (p.first, p.second);
 				fl_end_line ();
 				fl_line_style (0);
-				if (!both) arrow (pts [pts.size () - 3].first, pts [pts.size () - 3].second, pts.back ().first, pts.back ().second);
+				if (!both) {                /* a tip halfway and one at the end */
+					Fl_Color c = selected ? T.sel : one_c;
+					size_t m = pts.size () / 2, n = pts.size ();
+					tips.push_back ({ pts [m - 1].first, pts [m - 1].second, pts [m + 1].first, pts [m + 1].second, c });
+					tips.push_back ({ pts [n - 3].first, pts [n - 3].second, pts [n - 1].first, pts [n - 1].second, c });
+				}
 			}
 		/* the link being made */
 		if (drag == LINK && link_room >= 0) {
@@ -236,6 +249,7 @@ public:
 			fl_font (FL_HELVETICA, 14);
 			fl_draw (tr ("map.empty"), x (), y (), w (), h (), FL_ALIGN_CENTER | FL_ALIGN_WRAP);
 		}
+		for (const Tip &t : tips) arrow (t.x0, t.y0, t.x1, t.y1, t.c);
 		fl_pop_clip ();
 	}
 
@@ -437,8 +451,14 @@ void MapEditor::reload () {
 	modified = rooms_modified = false;
 	canvas->clear_pics ();
 	canvas->forget ();
-	canvas->fit ();
+	if (!fitted) { canvas->fit (); fitted = true; }   // (later: the view stays)
+	canvas->redraw ();
+	st_map = file_stamp (map_path); st_rooms = file_stamp (rooms_path);
 	if (on_change) on_change (this);
+}
+
+void MapEditor::activated () {
+	if (!modified && (file_stamp (map_path) != st_map || file_stamp (rooms_path) != st_rooms)) reload ();
 }
 
 void MapEditor::relabel () {
@@ -685,10 +705,20 @@ bool MapEditor::save () {
 	for (auto &r : map.rooms) loaded_names.push_back (r.name);
 	renamed.clear ();
 	modified = rooms_modified = false;
+	st_map = file_stamp (map_path); st_rooms = file_stamp (rooms_path);
 	if (on_change) on_change (this);
 	return true;
 }
 
 void MapEditor::test_link (const std::string &a, int side, const std::string &b, bool both) {
 	link (map.find (a), side, map.find (b), both);
+}
+
+void MapEditor::test_move (const std::string &room, int gx, int gy) {
+	int i = map.find (room);
+	if (i < 0) return;
+	snapshot ();
+	map.rooms [i].gx = gx; map.rooms [i].gy = gy; map.rooms [i].has_pos = true;
+	touch ();
+	canvas->redraw ();
 }

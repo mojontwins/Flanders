@@ -303,7 +303,15 @@ void MainWindow::mark_tree (Editor *e) {
 	}
 }
 
+/* the map and room editors share map.txt and rooms.txt: leaving one saves
+   it, and the one shown catches up with what the others saved */
 void MainWindow::show_editor (Editor *e) {
+	Editor *old = current ();
+	if (old && old != e && old->autosave () && old->dirty ()) {
+		if (old->save ()) { saved (old); refresh_tree (); }
+		label_tab (old);
+	}
+	e->activated ();
 	tabs->show_view (e);
 	label_tab (e);
 }

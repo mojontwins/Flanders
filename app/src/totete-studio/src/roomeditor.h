@@ -113,6 +113,10 @@ public:
 	bool dirty () const override { return modified; }
 	bool save () override;
 	void reload () override;
+	bool autosave () const override { return true; }
+	void activated () override;
+	long long st_map = 0, st_rooms = 0;  // the files as last read or written
+	std::string o_start; int o_sx = 0, o_sy = 0;   // the start as read
 	void gfx_changed () override;
 	void relabel () override;
 	void theme_changed () override;

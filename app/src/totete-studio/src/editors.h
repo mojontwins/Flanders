@@ -29,6 +29,8 @@ public:
 	virtual void relabel () {}
 	virtual void goto_line (int) {}
 	virtual void gfx_changed () {}      // tiles.png or sprites.png was saved
+	virtual bool autosave () const { return false; }   // saved on leaving it (shares files with others)
+	virtual void activated () {}        // shown again: catch up with the files
 	virtual const std::string &file () const { static std::string none; return none; }
 };
 

@@ -828,6 +828,8 @@ void RoomEditor::reload () {
 		if (di < 0) { di = rooms.add (room_name, -1); }
 	}
 	objs = rooms.rooms [di].objects ();
+	st_map = file_stamp (map_path); st_rooms = file_stamp (rooms_path);
+	o_start = map.start; o_sx = map.start_x; o_sy = map.start_y;
 	bads.clear ();
 	if (mi >= 0)
 		for (const std::string &l : map.rooms [mi].lines) {
@@ -1228,8 +1230,32 @@ int RoomEditor::handle (int e) {
 bool RoomEditor::save () {
 	if (!modified) return true;
 	rooms.rooms [di].set_objects (objs);
+	/* only this room goes in: the rest of each file as it is now on disk
+	   (the map editor or another room may have saved since) */
+	if (file_stamp (rooms_path) != st_rooms) {
+		RoomSet fresh;
+		fresh.load (rooms_path, join (dir, "gfx/tiles.png"));
+		int f = fresh.find (rooms.rooms [di].name);
+		if (f < 0) f = fresh.add (rooms.rooms [di].name, -1);
+		fresh.rooms [f] = rooms.rooms [di];
+		rooms = fresh; di = f;
+	}
+	if (mi >= 0 && file_stamp (map_path) != st_map) {
+		MapFile fresh;
+		fresh.load (map_path);
+		int f = fresh.find (room_name);
+		if (f >= 0) {
+			fresh.rooms [f].lines = map.rooms [mi].lines;
+			if (map.start != o_start || map.start_x != o_sx || map.start_y != o_sy) {
+				fresh.start = map.start; fresh.start_x = map.start_x; fresh.start_y = map.start_y;
+			}
+			map = fresh; mi = f;
+		}
+	}
 	if (!rooms.save ()) { fl_alert ("%s", trf ("msg.cant_write", rooms_path).c_str ()); return false; }
 	if (mi >= 0 && !map.save ()) { fl_alert ("%s", trf ("msg.cant_write", map_path).c_str ()); return false; }
+	st_map = file_stamp (map_path); st_rooms = file_stamp (rooms_path);
+	o_start = map.start; o_sx = map.start_x; o_sy = map.start_y;
 	modified = false;
 	if (g_file_changed) { g_file_changed (rooms_path); if (mi >= 0) g_file_changed (map_path); }
 	if (on_change) on_change (this);
@@ -1259,4 +1285,11 @@ void RoomEditor::optimise () {
 	sel = -1;
 	apply_objects ();
 	status_text (trf ("room.optimised", std::to_string (before), std::to_string (room_objects_bytes (objs))));
+}
+
+/* shown again: if the map editor (or another room) saved map.txt or
+   rooms.txt meanwhile, read them again (nothing here is unsaved: leaving
+   this editor saved it) */
+void RoomEditor::activated () {
+	if (!modified && (file_stamp (map_path) != st_map || file_stamp (rooms_path) != st_rooms)) reload ();
 }

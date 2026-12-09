@@ -100,6 +100,7 @@ static void step (void *) {
 			if (m && q != std::string::npos) m->do_rename (m->find (a.substr (0, q)), a.substr (q + 1).c_str ());
 		}
 		else if (c == "mapbackdrop") { MapEditor *m = dynamic_cast<MapEditor *> (W->current ()); char a1 [64], b1 [64]; if (m && sscanf (a.c_str (), "%63[^,],%63s", a1, b1) == 2) m->do_backdrop (m->find (a1), b1); }
+		else if (c == "mapmove") { MapEditor *m = dynamic_cast<MapEditor *> (W->current ()); char nm [64]; int gx, gy; if (m && sscanf (a.c_str (), "%63[^,],%d,%d", nm, &gx, &gy) == 3) m->test_move (nm, gx, gy); }
 		else if (c == "mapoptimise") { MapEditor *m = dynamic_cast<MapEditor *> (W->current ()); if (m) { int n = m->do_optimise_all (); printf ("optimised %d drawings, %d bytes\n", n, m->last_optimised); fflush (stdout); } }
 		else if (c == "roomoptimise") { RoomEditor *r = dynamic_cast<RoomEditor *> (W->current ()); if (r) r->optimise (); }
 		else if (c == "mapdelete") { MapEditor *m = dynamic_cast<MapEditor *> (W->current ()); if (m) m->do_delete (m->find (a)); }

@@ -315,38 +315,44 @@ ON EVERY FRAME
 		STORY i3_stairs
 		WARP TO i3_07, 8, 112
 	END
+
 	# Infinito 3: the right of the robots: the fall
-	IF PANT = i3_09
-	IF PLAYER IN_X (224, 240)
+	IF PANT = i3_08
+	IF PLAYER IN_Y (162, 175)
 	THEN
 		STORY i3_falling
-		WARP TO i3_matrix, 8, 112
+		WARP TO i3_matrix, 16, 2
 	END
+	
 	# Infinito 3: the vehicle: the ride
 	IF PANT = i3_vehicle
 	IF PLAYER IN_X (192, 240)
 	THEN
 		STORY i3_ride
-		WARP TO i3_15, 8, 112
+		WARP TO i3_15, 240, 112
 	END
+	
 	# room 11: column 27 is the door into the base
 	IF PANT = luna_11
 	IF PLAYER IN_X (216, 240)
 	THEN
 		WARP TO luna_12, 128, 144
 	END
+	
 	# room 14: the white square asks for the password (ESTET OSCO PIO)
 	IF PANT = luna_14
 	IF PLAYER AT (23, 20)
 	THEN
 		EXTERN 1
 	END
+	
 	IF PANT = luna_14
 	IF %PASSWORD = 1
 	THEN
 		STORY end_luna
 		WIN GAME
 	END
+	
 	IF PANT = luna_14
 	IF %PASSWORD = 2
 	THEN

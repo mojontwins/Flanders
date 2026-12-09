@@ -644,7 +644,7 @@ end
 room i1_08
 header 5 0
 zigzag 0 0 176 87 25 1
-zigzag 30 0 176 87 31 1
+zigzag 30 0 176 87 31 15
 rect 12 16 0 7 15 21
 end
 
@@ -724,15 +724,17 @@ room i3_08
 header 5 0
 zigzag 0 0 176 87 25 1
 zigzag 30 0 176 87 31 1
-zigzag 2 12 176 87 5 12
+zigzag 0 12 176 87 7 12
 zigzag 20 12 176 87 23 12
 rect 12 16 0 7 15 21
+zigzag 24 2 176 87 25 15
+rect 7 13 176 87 7 15
 end
 
 room i3_09
 header 5 0
 zigzag 30 0 176 87 31 1
-zigzag 18 10 176 87 23 10
+zigzag 26 12 176 87 31 12
 end
 
 room i3_10

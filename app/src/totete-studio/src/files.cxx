@@ -30,6 +30,13 @@ std::string exe_dir () {
 }
 
 bool file_exists (const std::string &p) { std::error_code e; return fs::is_regular_file (p, e); }
+long long file_stamp (const std::string &p) {
+	std::error_code e;
+	auto t = fs::last_write_time (p, e);
+	if (e) return 0;
+	auto sz = fs::file_size (p, e);
+	return (long long) t.time_since_epoch ().count () * 31 + (e ? 0 : (long long) sz);
+}
 bool dir_exists (const std::string &p) { std::error_code e; return fs::is_directory (p, e); }
 
 bool read_file (const std::string &path, std::string &out) {
