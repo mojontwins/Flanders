@@ -15,27 +15,33 @@ ENTERING GAME
 	THEN
 		EXTERN 0
 	END
+	
 	IF %GAME = 0
 	THEN
 		WARP TO bru_01, 24, 112
 	END
+	
 	IF %GAME = 1
 	THEN
 		WARP TO luna_01, 8, 144
 	END
+	
 	IF %GAME = 2
 	THEN
 		WARP TO v1_01, 16, 144
 	END
+	
 	IF %GAME = 3
 	THEN
 		WARP TO v2_01, 24, 144
 	END
+	
 	IF %GAME = 4
 	THEN
 		WARP TO i1_01, 0, 112
 		LIFE = 3
 	END
+	
 	IF %GAME = 5
 	THEN
 		WARP TO i3_01, 0, 112
@@ -223,6 +229,7 @@ PLAYER HIT
 		TEXT 12, 12, 4, "  OSCO  "
 		SOUND STAR
 	END
+	
 	IF EN_T = item
 	IF PANT = luna_13
 	THEN
@@ -232,6 +239,7 @@ PLAYER HIT
 		TEXT 12, 12, 6, "  PIO   "
 		SOUND STAR
 	END
+	
 	IF EN_T = item
 	IF PANT = luna_14
 	THEN
@@ -241,6 +249,7 @@ PLAYER HIT
 		TEXT 12, 12, 4, " ESTET  "
 		SOUND STAR
 	END
+	
 	IF EN_T = item
 	IF PANT = bru_08
 	THEN
@@ -248,6 +257,7 @@ PLAYER HIT
 		%ITEM = 1
 		SOUND STAR
 	END
+	
 	IF EN_T = item
 	IF PANT = v2_12
 	THEN
@@ -255,6 +265,7 @@ PLAYER HIT
 		%ITEM = 1
 		SOUND STAR
 	END
+	
 	IF EN_T = item
 	IF PANT = bru_12
 	THEN
@@ -262,6 +273,7 @@ PLAYER HIT
 		STORY end_brujas
 		WIN GAME
 	END
+	
 	IF EN_T = item
 	IF PANT = v1_14
 	THEN
@@ -269,6 +281,7 @@ PLAYER HIT
 		STORY end_cinco1
 		WIN GAME
 	END
+	
 	IF EN_T = item
 	IF PANT = v2_13
 	IF %ITEM = 1
@@ -277,6 +290,7 @@ PLAYER HIT
 		STORY end_cinco2
 		WIN GAME
 	END
+	
 	IF EN_T = item
 	IF PANT = i1_13
 	THEN
@@ -284,6 +298,7 @@ PLAYER HIT
 		STORY end_infinito1
 		WIN GAME
 	END
+	
 	IF EN_T = item
 	IF PANT = i3_15
 	THEN

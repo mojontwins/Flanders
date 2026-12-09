@@ -700,10 +700,11 @@ end
 
 room i3_05
 header 5 0
-zigzag 13 9 176 77 20 9
+zigzag 12 10 176 77 19 10
 zigzag 3 13 176 77 5 13
 zigzag 25 13 176 77 27 13
 zigzag 0 16 176 77 31 21
+pattern 9 11 92 77 22 11 6 1
 end
 
 room i3_06
@@ -747,6 +748,7 @@ room i3_11
 header 5 0
 zigzag 3 11 176 87 6 11
 zigzag 25 11 176 87 28 11
+char 7 11 205 78
 end
 
 room i3_12
@@ -756,15 +758,20 @@ end
 
 room i3_13
 header 5 0
-rect 2 11 115 98 5 11
-rect 24 11 115 98 27 11
+rect 2 11 65 96 5 11
+rect 24 11 65 96 27 11
 rect 0 16 115 98 31 21
+char 23 11 205 78
+rect 14 13 74 5 14 14
+pattern 13 11 69 6 14 12 2 2
+pattern 13 15 69 4 14 15 2 2
 end
 
 room i3_14
 header 5 0
 rect 11 10 115 98 18 10
 rect 0 16 115 98 31 21
+char 15 10 206 78
 end
 
 room i3_15

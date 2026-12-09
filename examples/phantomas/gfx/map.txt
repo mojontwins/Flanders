@@ -257,7 +257,7 @@ ghost     32 112 208 0 4 android 6
 room 63 i1_07 i1_06 - - i1_08 at 8312 176
 random    40 112 180 0 1 android 5
 
-room 64 i1_08 i1_09 - i1_07 i1_08 at 8904 368
+room 64 i1_08 i1_09 - i1_07 i1_07 at 8904 368
 linear    136 112 176 112 1 android 3
 
 room 65 i1_09 i1_10 i1_08 - - at 8752 368
@@ -278,7 +278,7 @@ room 68 i1_12 i1_13 i1_11 - i1_12 at 8232 368
 faller    32 0 200 112 1 android 2
 faller    40 0 208 112 1 android 6
 
-room 69 i1_13 - i1_12 - - at 8072 368
+room 69 i1_13 - i1_12 - - at 8040 368
 item      72 112 255 0 0 computer 5
 random    96 112 208 0 2 android 2
 
@@ -302,7 +302,7 @@ linear    48 56 168 56 2 devil 2
 room 74 i3_05 i3_04 i3_06 - - at 10248 176
 linear    40 112 184 112 2 android 4
 linear    56 112 200 112 2 android 4
-bouncer   16 8 224 56 1 devil 6
+walker    20 8 206 56 1 devil 6
 
 room 75 i3_06 i3_05 i3_blue - - at 10424 176
 linear    184 112 40 112 2 android 4
@@ -313,11 +313,11 @@ room 76 i3_07 i3_blue - - i3_08 at 10784 176
 random    72 112 180 0 1 android 5
 ghost     32 112 200 0 3 android 6
 
-room 77 i3_08 i3_09 - i3_07 - at 10784 496
+room 77 i3_08 i3_09 - i3_07 - at 10784 320
 linear    74 112 136 112 1 android 3
 linear    16 80 64 80 1 devil 2
 
-room 78 i3_09 i3_08 - - - at 10600 336
+room 78 i3_09 i3_08 - - - at 10784 568
 linear    40 112 136 112 1 android 6
 linear    56 112 152 112 1 android 5
 linear    72 112 168 112 1 android 4
@@ -341,17 +341,17 @@ room 82 i3_13 i3_14 i3_12 - - at 11080 336
 faller    32 0 200 112 1 android 2
 faller    40 0 208 112 2 android 6
 
-room 83 i3_14 i3_13 i3_vehicle - - at 11080 216
+room 83 i3_14 i3_13 i3_vehicle - - at 11072 64
 faller    32 0 120 112 1 android 2
 faller    100 0 208 112 1 android 4
 faller    40 0 208 112 2 android 6
 
-room 84 i3_15 - - - - at 10744 -48
+room 84 i3_15 - - - - at 10784 8
 item      72 112 255 0 0 computer 5
 random    96 112 208 0 2 android 2
 linear    120 24 220 24 2 devil 2
 
-room 85 i3_blue i3_06 - - - at 10584 176
+room 85 i3_blue i3_06 - - - at 10600 96
 
 room 86 i3_matrix - i3_10 - - at 11304 64
 item      240 112 255 0 0 matrix 6
