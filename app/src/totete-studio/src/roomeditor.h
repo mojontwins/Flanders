@@ -13,6 +13,7 @@
  *   behaviour's shape (list.txt), the handles of their parameters; drag
  *   them. Add, Delete, and the numbers in the panel. The player's start,
  *   in the start room, is dragged too.
+ * Optimise: the same drawing in fewer bytes (roomopt.h).
  * Grid (G), solid cells (K), Ctrl+Z / Ctrl+Y undo / redo. The panel
  *   previews the piece the tool draws; on the room it follows the mouse.
  */
@@ -77,7 +78,7 @@ class RoomEditor : public Editor {
 	Fl_Choice *c_ink, *c_paper, *c_bg;
 	Fl_Check_Button *k_bright, *k_flash;
 	Fl_Hold_Browser *list;
-	Fl_Button *b_up, *b_down, *b_del, *b_apply;
+	Fl_Button *b_up, *b_down, *b_del, *b_apply, *b_opt;
 	Fl_Box *note, *status;
 	/* baddies */
 	Fl_Hold_Browser *blist;
@@ -131,6 +132,7 @@ public:
 	void paint_char (int cx, int cy);
 	void move_selected (int dx, int dy);
 	void delete_selected ();
+	void optimise ();                   // the same drawing in fewer bytes
 	void add_baddie ();
 	void delete_baddie ();
 	void set_start_here ();

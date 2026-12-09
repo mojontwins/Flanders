@@ -31,6 +31,10 @@
 #             (RAIN counts them; RESPAWN in PLAYER HIT makes it a catch)
 #   item      stands at (X1,Y1); touching it runs PLAYER HIT (EN_T 14) for
 #             the script; gone while flag X2 isn't 0 (255: always there)
+#   walker    goes after the player on foot within X1..X2: stands on solid
+#             cells and platforms, stopped by walls, falls off edges; jumps
+#             if Y2 isn't 0 (Y2: strength, 6 about 2 chars, 8 about 4);
+#             starts at (X2,Y1), back there if it falls out of the room
 linear    1  sprite                     shape path
 chaser    2  sprite                     shape span
 random    3  sprite                     shape span
@@ -45,3 +49,4 @@ vent      11 sprite                     shape fall  X2 "wait (frames)"  Y2 "top"
 flood     12 tiles                      shape cells  SPEED "time a row (x 4 frames)"
 rain      13 sprite                     shape box
 item      14 sprite                     shape point X2 "flag: gone when set (255 none)"
+walker    15 sprite                     shape span  Y2 "jump (0: none, 6-8)"

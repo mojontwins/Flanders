@@ -428,3 +428,10 @@ story.png_add = Añadirlos
 spv.none = La pantalla aparece aquí cuando el cursor está en una sección ENTERING SCREEN o PRESS FIRE AT, o en una cláusula con IF PANT = (el número o el nombre de una pantalla).
 spv.hint = Clic: el X, Y de la celda en el cursor (el del píxel en una línea con WARP TO, IN_X o IN_Y). Mayúsculas + clic: el otro.
 pixel.face = %1: reflejado cuando va a la izquierda (face)
+room.optimise = Optimizar
+room.optimise_tip = El mismo dibujo (sobre el fondo) con objetos que ocupan menos bytes en el juego. Ctrl+Z lo deshace
+room.optimised = Optimizado: %1 bytes de objetos, ahora %2
+room.optimised_not = Ya es lo más pequeño que sé hacerlo: %1 bytes de objetos
+map.optimise_all = Optimizar todos los dibujos
+map.optimised = %1 dibujos optimizados (pantallas y fondos): %2 bytes menos, se ven igual. Ctrl+Z lo deshace; se guardan al guardar el mapa.
+map.optimised_none = Todos los dibujos son ya lo más pequeños que sé hacerlos.

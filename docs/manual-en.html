@@ -151,6 +151,11 @@ make one (a name has no spaces): right click the room whose drawing you want
 and choose <b>Copy as a backdrop</b>; it is saved with the map and appears under
 Backdrops in the tree, where it opens in the room editor like any room.</p>
 
+<p>Right click an empty place: <b>Optimise every drawing</b> does what the room
+editor's <a href="#rooms">Optimise</a> does to every room and backdrop of
+rooms.txt (they look the same, in fewer bytes); Ctrl+Z takes it back, and
+saving the map saves them.</p>
+
 <p>The file: <tt>start ROOM X Y</tt>, then for each room
 <tt>room N NAME LEFT RIGHT UP DOWN [fly] [uses DESIGN] [at X Y]</tt> (exits
 are room names, <tt>-</tt> none) followed by its baddies.</p>
@@ -181,6 +186,16 @@ mouse where a click would put it.</li>
 <b>K</b> shows the solid cells; <b>G</b> the grid. Right click takes the tile
 and colour of a cell. The backdrop is a room called <tt>bg ...</tt>; HDR1 is a
 number the script can read.</p>
+<p><b>Optimise</b> makes the room's drawing take fewer bytes in the game
+without changing a cell: it rebuilds the object list, drawing big shapes
+first and the details over them (each char takes 5 bytes, each rect or
+zigzag 7, a pattern 7, or 5 if it is a single copy), with the tiles,
+zigzags and patterns the room and its backdrop already use. The status line
+says the bytes before and after; Ctrl+Z takes it back. The objects come out
+different from the ones you drew (a big rect with holes painted over it,
+say), so keep drawing as you like and optimise at the end. To optimise
+every room and backdrop at once: right click an empty place of the
+<a href="#map">map</a>, <b>Optimise every drawing</b>.</p>
 
 <h3>Baddies</h3>
 <p>Each baddie is drawn with its figure and the handles of its parameters
@@ -230,6 +245,7 @@ wide from the player's left + 4, from its top + 2 to the bottom.</p>
         %KEY = 1
     END
 END</pre></td></tr>
+<tr><td>walker</td><td>goes after the player on foot, within X1..X2: it stands on what is solid and on platforms, walls stop it, and it falls off edges to the floor below (out of the room: back to the start). Y2 not 0: it jumps, at a wall in its way or when the player is above it; Y2 is the strength (6: about 2 characters high, 7: 3, 8: 4). SPEED pixels a frame; starts at (X2, Y1), standing on row Y1.</td></tr>
 </table>
 
 <p>A map line: <tt>BEHAVIOUR X1 Y1 X2 Y2 SPEED FIGURE INK</tt> (pixels; INK + 64
@@ -238,7 +254,7 @@ Figures are named in <tt>gfx/sprites.txt</tt>: <tt>FIRST NAME [face]</tt>, two
 frames from FIRST; <tt>face</tt> if they look right and should be mirrored when
 going left (the sprite editor's <b>mirrored</b> check box, under the preview,
 sets it for the figure of the selected frame). Only baddies that move across
-turn (linear, random, bouncer, hopper, platform, chaser, ghost); the rest
+turn (linear, random, bouncer, hopper, platform, chaser, walker, ghost); the rest
 always show the frames facing right.</p>
 
 <p>A new behaviour: a line in <tt>engine/behaviours/list.txt</tt> and a file

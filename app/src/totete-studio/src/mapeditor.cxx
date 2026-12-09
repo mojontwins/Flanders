@@ -2,6 +2,7 @@
  * TOTETE Studio - mapeditor.cxx
  */
 #include "mapeditor.h"
+#include "roomopt.h"
 #include "i18n.h"
 #include "theme.h"
 #include "files.h"
@@ -266,9 +267,10 @@ public:
 	void context (int X, int Y) {
 		int i = room_at (X, Y);
 		if (i < 0) {
-			Fl_Menu_Item m [] = { { tr ("map.add_here") }, { 0 } };
+			Fl_Menu_Item m [] = { { tr ("map.add_here"), 0, 0, 0, FL_MENU_DIVIDER }, { tr ("map.optimise_all") }, { 0 } };
 			const Fl_Menu_Item *r = m->popup (X, Y);
-			if (r) ed->add_room ((int) wx (X), (int) wy (Y));
+			if (r == m) ed->add_room ((int) wx (X), (int) wy (Y));
+			else if (r == m + 1) ed->optimise_all ();
 			return;
 		}
 		select_room (i);
@@ -590,6 +592,36 @@ bool MapEditor::do_backdrop (int i, const char *n) {
 	rooms_modified = true;
 	touch ();
 	return true;
+}
+
+/* every drawing of rooms.txt (rooms and backdrops) the same in fewer
+   bytes (roomopt.h); Ctrl+Z takes it back */
+void MapEditor::optimise_all () {
+	int n = do_optimise_all ();
+	if (n <= 0) fl_message ("%s", tr ("map.optimised_none"));
+	else fl_message ("%s", trf ("map.optimised", std::to_string (n), std::to_string (last_optimised)).c_str ());
+}
+
+int MapEditor::do_optimise_all () {
+	int saved = 0, rooms_n = 0;
+	std::vector<std::vector<RoomObj>> res (rooms.rooms.size ());
+	std::vector<bool> got (rooms.rooms.size (), false);
+	for (size_t i = 0; i < rooms.rooms.size (); i ++) {
+		int before = room_objects_bytes (rooms.rooms [i].objects ());
+		if (room_optimise (rooms, (int) i, res [i])) {
+			got [i] = true; rooms_n ++;
+			saved += before - room_objects_bytes (res [i]);
+		}
+	}
+	last_optimised = saved;
+	if (!rooms_n) return 0;
+	snapshot ();
+	for (size_t i = 0; i < rooms.rooms.size (); i ++)
+		if (got [i]) rooms.rooms [i].set_objects (res [i]);
+	rooms_modified = true;
+	canvas->clear_pics ();
+	touch ();
+	return rooms_n;
 }
 
 void MapEditor::set_start (int i) {

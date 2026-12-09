@@ -53,6 +53,9 @@ public:
 	void delete_room (int i);
 	void rename_room (int i);
 	void copy_as_backdrop (int i);
+	void optimise_all ();               // every drawing in fewer bytes
+	int do_optimise_all ();             // how many it changed (last_optimised: bytes saved)
+	int last_optimised = 0;
 	bool do_backdrop (int i, const char *name);      // its drawing -> a new backdrop "bg NAME"
 	void duplicate_room (int i);
 	void set_start (int i);

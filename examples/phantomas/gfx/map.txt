@@ -5,9 +5,11 @@
 # says what touching it does (PLAYER HIT). The script's ENTERING GAME
 # chooses where each game starts.
 
-start bru_01 24 112
 
 # ---- 1 PHANTOMAS EN EL PAIS BRUJIL
+
+start bru_01 24 112
+
 room 0 bru_01 - bru_02 - -
 bouncer   40 40 200 96 1 bubble 5
 
@@ -50,7 +52,7 @@ linear    32 96 208 96 2 witch 0
 bouncer   40 16 200 120 2 bat 1
 
 room 11 bru_fly2 bru_fly1 bru_09 - - fly
-chaser    32 64 208 0 2 witch 0
+linear    32 64 208 64 2 witch 0
 linear    120 8 120 120 2 bat 1
 linear    206 112 32 112 3 witch 0
 
@@ -80,27 +82,30 @@ random    56 144 104 0 1 android 1
 drop      88 32 30 144 1 drop 6
 
 room 19 luna_04 luna_03 luna_05 - -
-chaser    104 80 144 0 1 android 1
+walker    0 32 240 6 1 android 1
 linear    132 48 206 48 1 bird 6
 
 room 20 luna_05 luna_04 luna_06 - -
 random    96 144 136 0 1 android 1
-chaser    174 96 182 80 1 android 6
+walker    0 96 240 6 1 android 6
 
 room 21 luna_06 luna_05 luna_07 - -
-chaser    136 40 142 0 1 android 1
+walker    0 40 240 6 1 android 1
 platform  64 96 142 96 1 platform 6
 platform  48 116 48 144 1 platform 6
 
 room 22 luna_07 luna_06 - - luna_08
+linear    76 152 124 152 1 hopper 6
 
 room 23 luna_08 - - luna_07 luna_09
-linear    120 144 208 144 1 android 1
+random    48 48 136 48 1 android 1
+walker    0 144 240 6 1 android 5
+faller    174 8 232 88 1 blob 4
 
 room 24 luna_09 - luna_10 luna_08 -
-random    64 56 120 0 1 blob 4
-random    88 96 176 0 1 blob 4
-random    64 152 240 0 1 blob 4
+faller    62 0 118 0 1 blob 4
+faller    176 46 240 0 1 blob 4
+faller    86 96 240 0 1 blob 4
 
 room 25 luna_10 - luna_11 - -
 random    72 136 88 0 1 android 1
@@ -149,16 +154,16 @@ room 37 v1_08 v1_09 v1_07 - -
 bouncer   16 24 208 120 2 bat 3
 
 room 38 v1_09 v1_10 v1_08 - -
-chaser    32 144 208 0 2 cop 7
+walker    32 144 208 0 2 cop 7
 
 room 39 v1_10 v1_11 v1_09 - -
 random    32 144 208 0 1 cop 2
 random    32 144 208 0 2 cop 4
 
 room 40 v1_11 v1_12 v1_10 - -
-chaser    32 144 100 0 1 cop 5
-chaser    80 144 180 0 1 cop 3
-chaser    140 144 208 0 2 cop 7
+walker    32 144 100 0 1 cop 5
+walker    80 144 180 0 1 cop 3
+walker    140 144 208 0 2 cop 7
 
 room 41 v1_12 v1_13 v1_11 - -
 drop      200 24 20 136 0 drop 5
@@ -203,7 +208,7 @@ drop      112 88 40 144 0 drop 5
 
 room 51 v2_08 v2_09 v2_07 - -
 drop      120 120 20 144 0 drop 5
-chaser    32 144 150 0 1 cop 3
+walker    32 144 150 0 1 cop 3
 
 room 52 v2_09 v2_10 v2_08 - -
 hopper    32 144 208 24 2 hopper 4
@@ -224,7 +229,7 @@ bouncer   100 16 220 120 1 ball 2
 
 room 56 v2_13 - v2_12 - -
 item      216 112 255 0 0 bird 7
-chaser    0 144 190 0 2 cop 5
+walker    0 144 190 0 2 cop 5
 
 # ---- 5 PHANTOMAS INFINITO
 

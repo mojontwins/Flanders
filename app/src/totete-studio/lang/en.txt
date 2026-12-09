@@ -423,3 +423,10 @@ story.png_add = Add them
 spv.none = The room appears here when the cursor is in an ENTERING SCREEN or PRESS FIRE AT section, or in a clause with IF PANT = (a room's number or name).
 spv.hint = Click: the cell's X, Y at the cursor (the pixel's on a WARP TO, IN_X or IN_Y line). Shift + click: the other one.
 pixel.face = %1: mirrored when it goes left (face)
+room.optimise = Optimise
+room.optimise_tip = The same drawing (over the backdrop) with objects that take fewer bytes in the game. Ctrl+Z takes it back
+room.optimised = Optimised: %1 bytes of objects, now %2
+room.optimised_not = Already as small as I can make it: %1 bytes of objects
+map.optimise_all = Optimise every drawing
+map.optimised = %1 drawings optimised (rooms and backdrops): %2 bytes saved, they look the same. Ctrl+Z takes it back; saving the map saves them.
+map.optimised_none = Every drawing is already as small as I can make it.

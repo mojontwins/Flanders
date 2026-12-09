@@ -2,6 +2,7 @@
  * TOTETE Studio - roomeditor.cxx
  */
 #include "roomeditor.h"
+#include "roomopt.h"
 #include "tileprops.h"
 #include "i18n.h"
 #include "theme.h"
@@ -667,11 +668,12 @@ void RoomEditor::build_panel (int X, int Y, int W, int H) {
 			e->select (e->list->value () - 1);
 		}, this);
 		y += lh + 4;
-		int b4 = (W - 8) / 4;
+		int b4 = (W - 8) / 5;
 		b_up = new Fl_Button (X + 4, y, b4 - 2, 24);
 		b_down = new Fl_Button (X + 4 + b4, y, b4 - 2, 24);
 		b_del = new Fl_Button (X + 4 + 2 * b4, y, b4 - 2, 24);
 		b_apply = new Fl_Button (X + 4 + 3 * b4, y, b4 - 2, 24);
+		b_opt = new Fl_Button (X + 4 + 4 * b4, y, W - 8 - 4 * b4 - 2, 24);
 		b_up->callback ([] (Fl_Widget *, void *d) {
 			RoomEditor *e = (RoomEditor *) d;
 			if (e->sel > 0) { e->snapshot (); std::swap (e->objs [e->sel], e->objs [e->sel - 1]); e->sel --; e->apply_objects (); }
@@ -682,7 +684,8 @@ void RoomEditor::build_panel (int X, int Y, int W, int H) {
 		}, this);
 		b_del->callback ([] (Fl_Widget *, void *d) { ((RoomEditor *) d)->delete_selected (); }, this);
 		b_apply->callback ([] (Fl_Widget *, void *d) { RoomEditor *e = (RoomEditor *) d; if (e->sel >= 0) e->from_controls (); }, this);
-		for (Fl_Button *b : { b_up, b_down, b_del, b_apply }) b->labelsize (12);
+		b_opt->callback ([] (Fl_Widget *, void *d) { ((RoomEditor *) d)->optimise (); }, this);
+		for (Fl_Button *b : { b_up, b_down, b_del, b_apply, b_opt }) b->labelsize (12);
 		p_tiles->resizable (list);
 	}
 	p_tiles->end ();
@@ -879,6 +882,8 @@ void RoomEditor::relabel () {
 	b_up->label (tr ("room.up")); b_down->label (tr ("room.down"));
 	b_del->label (tr ("room.delete")); b_apply->label (tr ("room.apply"));
 	b_apply->tooltip (tr ("room.apply_tip"));
+	b_opt->label (tr ("room.optimise"));
+	b_opt->tooltip (tr ("room.optimise_tip"));
 	b_badd->label (tr ("room.add")); b_bdel->label (tr ("room.delete"));
 	b_start->label (tr ("room.start_here"));
 	c_fig->label (tr ("room.figure"));
@@ -1240,4 +1245,18 @@ void RoomEditor::test_rect (int x, int y, int x2, int y2) {
 void RoomEditor::test_baddie (const std::string &beh) {
 	for (size_t i = 0; i < behs.size (); i ++) if (behs [i].name == beh) c_beh->value ((int) i);
 	add_baddie ();
+}
+
+/* the same drawing in fewer bytes (roomopt.h); Ctrl+Z takes it back */
+void RoomEditor::optimise () {
+	if (di < 0) return;
+	rooms.rooms [di].set_objects (objs);
+	int before = room_objects_bytes (objs);
+	std::vector<RoomObj> o;
+	if (!room_optimise (rooms, di, o)) { status_text (trf ("room.optimised_not", std::to_string (before))); return; }
+	snapshot ();
+	objs = o;
+	sel = -1;
+	apply_objects ();
+	status_text (trf ("room.optimised", std::to_string (before), std::to_string (room_objects_bytes (objs))));
 }

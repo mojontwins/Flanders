@@ -17,6 +17,7 @@ the current editor's section).
 | `configform` | config.h as a form, made from the engine's `config.def` |
 | `mapeditor`, `mapfile` | the room graph of map.txt: drag exits between sides, rooms, zoom, rename / duplicate / delete (the script follows) |
 | `roomeditor`, `rooms` | a room: roomed's tools (char, rect, pattern, zigzag, select) and the baddies with handles from the behaviour's shape (list.txt) |
+| `roomopt` | Optimise: a drawing redone with fewer bytes, the same cells |
 | `sfxeditor` | sound/sfx.txt: effects, steps, priority, the pitch graph, the exact preview (the tools' `sfx_render`) |
 | `musiceditor` | sound/title.txt: Beeptune's tracker built in (`song_render` for the sound) |
 | `pixeleditor`, `pixels` | tiles.png (W x H patterns as the Pattern tool lays them) and sprites.png (ink, paper, see-through in place; automatic or own mask) |

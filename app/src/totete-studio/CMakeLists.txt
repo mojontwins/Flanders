@@ -34,7 +34,7 @@ add_executable (totete-studio WIN32 ${STUDIO_RC}
 	src/main.cxx src/i18n.cxx src/theme.cxx src/settings.cxx src/files.cxx
 	src/mainwin.cxx src/projtree.cxx src/editors.cxx src/builder.cxx src/newproject.cxx src/testdrive.cxx
 	src/highlight.cxx src/symbols.cxx src/codeeditor.cxx src/configform.cxx
-	src/rooms.cxx src/mapfile.cxx src/mapeditor.cxx src/roomeditor.cxx
+	src/rooms.cxx src/roomopt.cxx src/mapfile.cxx src/mapeditor.cxx src/roomeditor.cxx
 	src/sfxeditor.cxx src/storyeditor.cxx src/scriptpreview.cxx src/musiceditor.cxx src/pixels.cxx src/tileprops.cxx src/pixeleditor.cxx src/cpcpixeleditor.cxx src/wyzeditor.cxx src/helpwin.cxx src/vendor/audio.c
 	${LANG_H})
 target_include_directories (totete-studio PRIVATE ${CMAKE_CURRENT_BINARY_DIR} src)
@@ -52,7 +52,7 @@ add_executable (flanders WIN32 ${STUDIO_RC}
 	src/main.cxx src/i18n.cxx src/theme.cxx src/settings.cxx src/files.cxx
 	src/mainwin.cxx src/projtree.cxx src/editors.cxx src/builder.cxx src/newproject.cxx src/testdrive.cxx
 	src/highlight.cxx src/symbols.cxx src/codeeditor.cxx src/configform.cxx
-	src/rooms.cxx src/mapfile.cxx src/mapeditor.cxx src/roomeditor.cxx
+	src/rooms.cxx src/roomopt.cxx src/mapfile.cxx src/mapeditor.cxx src/roomeditor.cxx
 	src/sfxeditor.cxx src/storyeditor.cxx src/scriptpreview.cxx src/musiceditor.cxx src/pixels.cxx src/tileprops.cxx src/pixeleditor.cxx src/cpcpixeleditor.cxx src/wyzeditor.cxx src/helpwin.cxx src/vendor/audio.c
 	${LANG_H})
 target_include_directories (flanders PRIVATE ${CMAKE_CURRENT_BINARY_DIR} src)
