@@ -809,7 +809,7 @@ char 4 18 90 87
 zigzag 5 18 89 87 5 19
 char 3 19 90 87
 char 4 19 89 87
-zigzag 9 12 89 87 10 13
+zigzag 9 12 89 87 11 12
 end
 
 room luna_04

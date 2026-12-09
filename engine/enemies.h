@@ -346,7 +346,8 @@ void enemies_move (void) {
 
 #ifdef USE_CARRY
 /* p_plat = the baddie the player stands on (one that carries; 255: none).
-   Not while rising. Landing on one stops a fall. The behaviour moves the
+   Not while going up (a jump's arc: only once it comes down). Landing on
+   one stops a fall or a jump. The behaviour moves the
    player with it (see platform.h). */
 void enemies_plat (void) {
 	#asm
@@ -355,7 +356,21 @@ void enemies_plat (void) {
 			ld  (_p_plat), a
 			ld  a, (_pstate)
 			cp  P_RISE
+			jr  nz, emp_go
+			ld  a, (_pjt)               ; jumping: only once the arc goes
+			or  a                       ; down (the step it took: 1..127)
 			ret z
+			dec a
+			ld  e, a
+			ld  d, 0
+			ld  hl, (_ptab)
+			add hl, de
+			add hl, de
+			ld  a, (hl)
+			dec a
+			cp  127
+			ret nc
+		.emp_go
 			ld  a, (_en_count)
 			or  a
 			ret z
@@ -394,9 +409,9 @@ void enemies_plat (void) {
 			sub 16
 			ld  (_py), a
 			ld  a, (_pstate)
-			cp  P_FALL
-			ret nz
-			xor a                       ; landed on it
+			or  a
+			ret z
+			xor a                       ; landed on it (falling or jumping)
 			ld  (_pstate), a
 			ld  (_pvx), a
 			ld  (_pfall), a

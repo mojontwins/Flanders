@@ -78,7 +78,7 @@ room 17 luna_02 luna_01 luna_03 - -
 random    88 104 192 0 1 android 1
 
 room 18 luna_03 luna_02 luna_04 - -
-random    56 144 104 0 1 android 1
+walker    104 144 48 0 1 android 1
 drop      88 32 30 144 1 drop 6
 
 room 19 luna_04 luna_03 luna_05 - -
