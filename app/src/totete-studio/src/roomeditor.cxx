@@ -666,6 +666,10 @@ void RoomEditor::build_panel (int X, int Y, int W, int H) {
 			RoomEditor *e = (RoomEditor *) d;
 			e->set_tool (0);
 			e->select (e->list->value () - 1);
+			if (Fl::event_clicks () && Fl::event () == FL_RELEASE) {   /* double click: type it */
+				Fl::event_clicks (0);
+				e->edit_line (e->list->value () - 1);
+			}
 		}, this);
 		y += lh + 4;
 		int b4 = (W - 8) / 5;
@@ -981,6 +985,50 @@ void RoomEditor::apply_baddies () {
 	map.rooms [mi].lines = l;
 	fill_baddie_list ();
 	touch ();
+}
+
+/* object i as a line of rooms.txt, typed by hand: so its kind can change
+   too (a rect into a pattern...); Ctrl+Z takes it back */
+void RoomEditor::edit_line (int i) {
+	if (i < 0 || i >= (int) objs.size ()) return;
+	std::string cur = objs [i].kind.empty () ? objs [i].raw : objs [i].line ();
+	for (;;) {
+		const char *r = fl_input ("%s", cur.c_str (), tr ("room.edit_line"));
+		if (!r) return;
+		std::string t = r;
+		while (!t.empty () && isspace ((unsigned char) t.back ())) t.pop_back ();
+		while (!t.empty () && isspace ((unsigned char) t [0])) t.erase (0, 1);
+		if (t == cur || apply_line (i, t)) return;
+		fl_alert ("%s", tr ("room.bad_line"));
+		cur = t;
+	}
+}
+
+/* object i becomes the object of line t; false (nothing changed) if t
+   isn't one */
+bool RoomEditor::apply_line (int i, const std::string &t) {
+	if (i < 0 || i >= (int) objs.size ()) return false;
+	{
+		RoomDesign tmp;
+		tmp.lines.push_back (t);
+		std::vector<RoomObj> v = tmp.objects ();
+		RoomObj o = v.empty () ? RoomObj () : v [0];
+		bool ok;
+		if (o.kind.empty ()) ok = !t.empty () && t [0] == '#';        /* a comment */
+		else {
+			int x2 = o.kind == "char" ? o.x : o.x2, y2 = o.kind == "char" ? o.y : o.y2;
+			ok = o.x >= 0 && o.y >= 0 && x2 >= o.x && y2 >= o.y && x2 < 32 && y2 < 24
+			  && o.code >= 0 && o.code < 256 && o.attr >= 0 && o.attr < 256
+			  && (o.kind != "pattern" || (o.w >= 1 && o.w <= 8 && o.h >= 1 && o.h <= 8));
+		}
+		if (!ok) return false;
+		snapshot ();
+		objs [i] = o;
+		sel = i;
+		apply_objects ();
+		select (i);
+		return true;
+	}
 }
 
 void RoomEditor::fill_object_list () {

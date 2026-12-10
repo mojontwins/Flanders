@@ -256,13 +256,10 @@ rect 0 3 0 9 31 3
 rect 0 4 107 8 31 4
 end
 
-
 room v1_01
 header 2 0
-rect 23 10 64 87 24 12
-rect 8 10 64 87 9 12
-rect 8 13 64 87 24 13
-rect 8 10 64 87 24 10
+zigzag 8 10 89 87 24 13
+rect 10 11 0 71 22 12
 end
 
 room v1_02
@@ -497,11 +494,6 @@ pattern 0 20 92 112 19 21 2 2
 pattern 24 20 92 112 31 21 2 2
 rect 20 21 116 135 23 21
 end
-
-
-
-
-
 
 room bg andromeda
 header 0 0
@@ -1010,3 +1002,4 @@ end
 room bq
 header 0 7
 end
+

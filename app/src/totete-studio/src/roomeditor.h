@@ -128,6 +128,8 @@ public:
 	void redo ();
 	void touch ();                      // the drawing or the baddies changed
 	void select (int i);
+	void edit_line (int i);            // double click on the list: type the object
+	bool apply_line (int i, const std::string &t);
 	void bselect (int i);
 	void set_tool (int t);
 	void set_layer (int l);

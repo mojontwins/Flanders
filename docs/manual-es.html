@@ -198,6 +198,12 @@ juego no la hace parpadear), <b>las dos</b> una plataforma (sólida solo desde
 arriba). <b>K</b> muestra las celdas sólidas; <b>G</b> la rejilla. El botón
 derecho toma el tile y el color de una celda. El fondo es una pantalla llamada
 <tt>bg ...</tt>; HDR1 es un número que el script puede leer.</p>
+<p>Doble clic en un objeto de la lista para escribirlo como una línea de
+rooms.txt (<tt>char X Y TILE ATTR</tt>, <tt>rect</tt> o <tt>zigzag X Y TILE
+ATTR X2 Y2</tt>, <tt>pattern X Y TILE ATTR X2 Y2 W H</tt>, o un comentario
+con <tt>#</tt>): así cambia un objeto de tipo, un rect en un pattern, por
+ejemplo. Una línea que no es un objeto se rechaza (y puedes corregirla);
+Ctrl+Z lo deshace.</p>
 <p><b>Optimizar</b> hace que el dibujo de la pantalla ocupe menos bytes en el
 juego sin cambiar ni una celda: rehace la lista de objetos, dibujando primero
 las formas grandes y encima los detalles (cada carácter ocupa 5 bytes, cada

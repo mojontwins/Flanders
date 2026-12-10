@@ -124,56 +124,56 @@ item      64 152 255 0 0 computer 5
 
 # ---- 3 PHANTOMAS V: EL PAJARO BLANCO
 
-room 30 v1_01 - v1_02 - - at 2504 176
+room 30 v1_01 - v1_02 - - at 3200 -24
 drop      144 112 50 144 0 drop 5
 
-room 31 v1_02 v1_01 v1_03 - - at 2680 176
+room 31 v1_02 v1_01 v1_03 - - at 3344 -24
 drop      176 120 40 152 0 drop 5
 linear    16 40 224 40 2 bat 2
 
-room 32 v1_03 v1_02 v1_04 - - at 2856 176
+room 32 v1_03 v1_02 v1_04 - - at 3488 -24
 linear    0 32 240 32 2 bat 2
 drop      96 96 30 152 0 drop 5
 
-room 33 v1_04 v1_03 v1_05 - - at 3032 176
+room 33 v1_04 v1_03 v1_05 - - at 3632 -24
 linear    120 144 208 144 1 cop 5
 linear    208 144 120 144 1 cop 3
 
-room 34 v1_05 v1_04 - - v1_06 at 3208 176
+room 34 v1_05 v1_04 - - v1_06 at 3776 -24
 bouncer   80 40 200 120 1 bat 2
 
-room 35 v1_06 v1_07 - v1_05 - at 3384 176
+room 35 v1_06 v1_07 - v1_05 - at 3776 104
 linear    32 64 200 64 2 cop 3
 linear    216 120 64 120 1 cop 5
 
-room 36 v1_07 v1_08 v1_06 - - at 3560 176
+room 36 v1_07 v1_08 v1_06 - - at 3632 104
 linear    32 144 208 144 2 ball 2
 drop      184 8 30 144 0 drop 5
 
-room 37 v1_08 v1_09 v1_07 - - at 3736 176
+room 37 v1_08 v1_09 v1_07 - - at 3488 104
 bouncer   16 24 208 120 2 bat 3
 
-room 38 v1_09 v1_10 v1_08 - - at 3912 176
+room 38 v1_09 v1_10 v1_08 - - at 3344 104
 walker    32 144 208 0 2 cop 7
 
-room 39 v1_10 v1_11 v1_09 - - at 4088 176
+room 39 v1_10 v1_11 v1_09 - - at 3200 104
 random    32 144 208 0 1 cop 2
 random    32 144 208 0 2 cop 4
 
-room 40 v1_11 v1_12 v1_10 - - at 4264 176
+room 40 v1_11 v1_12 v1_10 - - at 3056 104
 walker    32 144 100 0 1 cop 5
 walker    80 144 180 0 1 cop 3
 walker    140 144 208 0 2 cop 7
 
-room 41 v1_12 v1_13 v1_11 - - at 4440 176
+room 41 v1_12 v1_13 v1_11 - - at 2912 104
 drop      200 24 20 136 0 drop 5
 linear    40 40 200 40 2 bat 3
 
-room 42 v1_13 v1_14 v1_12 - - at 4616 176
+room 42 v1_13 v1_14 v1_12 - - at 2768 104
 bouncer   32 24 208 140 2 bat 3
 ghost     32 144 208 0 4 cop 7
 
-room 43 v1_14 - v1_13 - - at 4792 176
+room 43 v1_14 - v1_13 - - at 2624 104
 item      40 144 255 0 0 bird 7
 
 # ---- 4 PHANTOMAS V: EL PAJARO BLANCO

@@ -102,6 +102,7 @@ static void step (void *) {
 		else if (c == "mapbackdrop") { MapEditor *m = dynamic_cast<MapEditor *> (W->current ()); char a1 [64], b1 [64]; if (m && sscanf (a.c_str (), "%63[^,],%63s", a1, b1) == 2) m->do_backdrop (m->find (a1), b1); }
 		else if (c == "mapmove") { MapEditor *m = dynamic_cast<MapEditor *> (W->current ()); char nm [64]; int gx, gy; if (m && sscanf (a.c_str (), "%63[^,],%d,%d", nm, &gx, &gy) == 3) m->test_move (nm, gx, gy); }
 		else if (c == "mapoptimise") { MapEditor *m = dynamic_cast<MapEditor *> (W->current ()); if (m) { int n = m->do_optimise_all (); printf ("optimised %d drawings, %d bytes\n", n, m->last_optimised); fflush (stdout); } }
+		else if (c == "roomline") { RoomEditor *r = dynamic_cast<RoomEditor *> (W->current ()); int i; char t [200]; if (r && sscanf (a.c_str (), "%d,%199[^\n]", &i, t) == 2) { printf ("roomline %d: %s\n", i, r->apply_line (i, t) ? "ok" : "refused"); fflush (stdout); } }
 		else if (c == "roomoptimise") { RoomEditor *r = dynamic_cast<RoomEditor *> (W->current ()); if (r) r->optimise (); }
 		else if (c == "mapdelete") { MapEditor *m = dynamic_cast<MapEditor *> (W->current ()); if (m) m->do_delete (m->find (a)); }
 		else if (c == "roomrect") { RoomEditor *r = dynamic_cast<RoomEditor *> (W->current ()); int a1, b1, c1, d1; if (r && sscanf (a.c_str (), "%d,%d,%d,%d", &a1, &b1, &c1, &d1) == 4) r->test_rect (a1, b1, c1, d1); }

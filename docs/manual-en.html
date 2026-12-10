@@ -191,6 +191,12 @@ mouse where a click would put it.</li>
 <b>K</b> shows the solid cells; <b>G</b> the grid. Right click takes the tile
 and colour of a cell. The backdrop is a room called <tt>bg ...</tt>; HDR1 is a
 number the script can read.</p>
+<p>Double click an object in the list to type it as a line of rooms.txt
+(<tt>char X Y TILE ATTR</tt>, <tt>rect</tt> or <tt>zigzag X Y TILE ATTR X2
+Y2</tt>, <tt>pattern X Y TILE ATTR X2 Y2 W H</tt>, or a <tt>#</tt> comment):
+that is how an object changes kind, a rect into a pattern, say. A line
+that isn't an object is refused (and you can fix it); Ctrl+Z takes it
+back.</p>
 <p><b>Optimise</b> makes the room's drawing take fewer bytes in the game
 without changing a cell: it rebuilds the object list, drawing big shapes
 first and the details over them (each char takes 5 bytes, each rect or
