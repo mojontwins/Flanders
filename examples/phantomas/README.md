@@ -72,3 +72,27 @@ Run once (it edits the files in place).
 
 `design/to_totete.py` made this project from `phcomp` (run once; running
 it again overwrites everything). `design/orig/` has the BASIC listings.
+
+## Cinco 2: el bosque de los canutos
+
+The original's forest (16 screens, 8x2, built from 10 fixed pieces per
+screen on or off: `design/bosque/bosque_16.png`) is redesigned as a 4x4
+maze that works with these jumps (`design/bosque/PLAN.md`,
+`design/bosque/bosque_4x4.png`): rooms `bq_00` … `bq_15` (they replace
+v2_09 … v2_13, and the backdrop `bg mountains` they used).
+
+- all 16 use one room design, `bq` (HDR1 7): draw its background in the
+  room editor (decoration only: no BRIGHT or FLASH colours).
+- `ENTERING ANY: IF HDR1 = 7 THEN EXTERN 2` draws each room's pieces
+  (`bq_draw` in `extern.h`) from its word in `bq_words`: middle band and
+  floor (log or 2x2 stone per slot), trunks; the top band is the floor of
+  the room above; stepping stones under the stones; walls on the map's
+  edges; spikes in the floor's gaps on the bottom row; sometimes a pool.
+  Colours and the middle band's heights are random, from ROM bytes picked
+  by the room number, so a room always looks the same. The Studio's map
+  shows only the background: the pieces appear in the game.
+- in from v2_08 at bq_15 (the bottom right, its wall open at rows 18-19);
+  the treasure (`key`, `%ITEM`) in bq_03, the bird and the EXIT in bq_00.
+- the stones and trunks are the original's (tiles 208-219, `gfx/tiles.txt`
+  keeps them and the logs, the water and the spikes the code draws).
+- COMPRESS_ROOMS is on (config.h) to make room for it.

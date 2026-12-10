@@ -1,0 +1,5 @@
+# Phantomas: la coleccion - tile properties
+# keep: tiles drawn by C code (extern.h, the bosque de los canutos), so
+# they are in the game even if no room uses them: the logs (96-103), the
+# water (81), the spikes (118), the stones and trunks (208-219).
+keep 81 96-103 118 208-219

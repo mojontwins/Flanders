@@ -206,154 +206,181 @@ room 50 v2_07 v2_08 v2_06 - - at 6024 176
 random    32 144 208 0 1 cop 5
 drop      112 88 40 144 0 drop 5
 
-room 51 v2_08 v2_09 v2_07 - - at 6200 176
+room 51 v2_08 bq_15 v2_07 - - at 6200 176
 drop      120 120 20 144 0 drop 5
 walker    32 144 150 0 1 cop 3
 
-room 52 v2_09 v2_10 v2_08 - - at 6376 176
-hopper    32 144 208 24 2 hopper 4
-linear    0 120 240 120 2 bat 3
+room 52 bq_00 - bq_01 - bq_04 uses bq at 6376 -232
+random    72 24 168 56 1 bat 3
+item      40 56 255 0 0 bird 7
 
-room 53 v2_10 v2_11 v2_09 - - at 6552 176
-hopper    96 152 128 24 1 blob 5
-bouncer   16 16 220 72 2 bat 3
+room 53 bq_01 bq_00 bq_02 - bq_05 uses bq at 6552 -232
+random    72 104 168 136 1 bat 5
 
-room 54 v2_11 v2_12 v2_10 - - at 6728 176
-random    32 144 208 0 2 hopper 4
-linear    24 56 200 56 2 bat 3
+room 54 bq_02 bq_01 bq_03 - bq_06 uses bq at 6728 -232
+random    72 24 168 56 1 bat 3
 
-room 55 v2_12 v2_13 v2_11 - - at 6904 176
-item      88 32 1 0 0 key 6
-ghost     16 144 200 0 4 cop 7
-bouncer   100 16 220 120 1 ball 2
+room 55 bq_03 bq_02 - - bq_07 uses bq at 6904 -232
+random    72 104 168 136 1 bat 5
+item      24 56 1 0 0 key 6
 
-room 56 v2_13 - v2_12 - - at 7080 176
-item      216 112 255 0 0 bird 7
-walker    0 144 190 0 2 cop 5
+room 56 bq_04 - bq_05 bq_00 bq_08 uses bq at 6376 -96
+random    72 104 168 136 1 bat 5
 
-# ---- 5 PHANTOMAS INFINITO
+room 57 bq_05 bq_04 bq_06 bq_01 bq_09 uses bq at 6552 -96
+random    72 24 168 56 1 bat 3
 
-room 57 i1_01 - i1_02 - - at 7256 176
+room 58 bq_06 bq_05 bq_07 bq_02 bq_10 uses bq at 6728 -96
+random    72 104 168 136 1 bat 5
 
-room 58 i1_02 i1_01 i1_03 - - at 7432 176
+room 59 bq_07 bq_06 - bq_03 bq_11 uses bq at 6904 -96
+random    72 24 168 56 1 bat 3
+
+room 60 bq_08 - bq_09 bq_04 bq_12 uses bq at 6376 40
+random    72 24 168 56 1 bat 3
+
+room 61 bq_09 bq_08 bq_10 bq_05 bq_13 uses bq at 6552 40
+random    72 104 168 136 1 bat 5
+
+room 62 bq_10 bq_09 bq_11 bq_06 bq_14 uses bq at 6728 40
+random    72 24 168 56 1 bat 3
+
+room 63 bq_11 bq_10 - bq_07 bq_15 uses bq at 6904 40
+random    72 104 168 136 1 bat 5
+
+room 64 bq_12 - bq_13 bq_08 - uses bq at 6376 176
+random    72 104 168 136 1 bat 5
+
+room 65 bq_13 bq_12 bq_14 bq_09 - uses bq at 6552 176
+random    72 24 168 56 1 bat 3
+
+room 66 bq_14 bq_13 bq_15 bq_10 - uses bq at 6728 176
+random    72 104 168 136 1 bat 5
+
+room 67 bq_15 bq_14 v2_08 bq_11 - uses bq at 6904 176
+random    72 24 168 56 1 bat 3
+
+room 68 i1_01 - i1_02 - - at 7256 176
+
+room 69 i1_02 i1_01 i1_03 - - at 7432 176
 linear    80 112 160 112 1 android 5
 
-room 59 i1_03 i1_02 i1_04 - - at 7608 176
+room 70 i1_03 i1_02 i1_04 - - at 7608 176
 ghost     32 112 208 0 3 android 6
 
-room 60 i1_04 i1_03 i1_05 - - at 7784 176
+room 71 i1_04 i1_03 i1_05 - - at 7784 176
 linear    40 112 184 112 1 android 4
 linear    56 112 200 112 1 android 4
 
-room 61 i1_05 i1_04 i1_06 - - at 7960 176
+room 72 i1_05 i1_04 i1_06 - - at 7960 176
 linear    40 112 184 112 2 android 4
 linear    56 112 200 112 2 android 4
 
-room 62 i1_06 i1_05 i1_07 - - at 8136 176
+room 73 i1_06 i1_05 i1_07 - - at 8136 176
 linear    184 112 40 112 2 android 4
 linear    200 112 56 112 2 android 4
 ghost     32 112 208 0 4 android 6
 
-room 63 i1_07 i1_06 - - i1_08 at 8312 176
+room 74 i1_07 i1_06 - - i1_08 at 8312 176
 random    40 112 180 0 1 android 5
 
-room 64 i1_08 i1_09 - i1_07 i1_07 at 8904 368
+room 75 i1_08 i1_09 - i1_07 i1_07 at 8904 368
 linear    136 112 176 112 1 android 3
 
-room 65 i1_09 i1_10 i1_08 - - at 8752 368
+room 76 i1_09 i1_10 i1_08 - - at 8752 368
 linear    40 112 136 112 1 android 6
 linear    56 112 152 112 1 android 5
 linear    72 112 168 112 1 android 4
 linear    88 112 184 112 1 android 2
 
-room 66 i1_10 i1_11 i1_09 - - at 8584 368
+room 77 i1_10 i1_11 i1_09 - - at 8584 368
 linear    80 112 160 112 1 android 5
 linear    160 112 80 112 1 android 3
 
-room 67 i1_11 i1_12 i1_10 - - at 8408 368
+room 78 i1_11 i1_12 i1_10 - - at 8408 368
 random    32 112 208 0 1 android 6
 random    32 112 208 0 2 android 4
 
-room 68 i1_12 i1_13 i1_11 - i1_12 at 8232 368
+room 79 i1_12 i1_13 i1_11 - i1_12 at 8232 368
 faller    32 0 200 112 1 android 2
 faller    40 0 208 112 1 android 6
 
-room 69 i1_13 - i1_12 - - at 8040 368
+room 80 i1_13 - i1_12 - - at 8040 368
 item      72 112 255 0 0 computer 5
 random    96 112 208 0 2 android 2
 
 # ---- 6 PHANTOMAS INFINITO 3
 
-room 70 i3_01 - i3_02 - - at 9544 176
+room 81 i3_01 - i3_02 - - at 9544 176
 
-room 71 i3_02 i3_01 i3_03 - - at 9720 176
+room 82 i3_02 i3_01 i3_03 - - at 9720 176
 linear    80 112 176 112 1 android 5
 linear    96 64 160 64 1 devil 2
 
-room 72 i3_03 i3_02 i3_04 - - at 9896 176
+room 83 i3_03 i3_02 i3_04 - - at 9896 176
 ghost     48 112 208 0 3 android 6
 ghost     32 112 200 0 2 android 6
 
-room 73 i3_04 i3_03 i3_05 - - at 10072 176
+room 84 i3_04 i3_03 i3_05 - - at 10072 176
 linear    40 112 184 112 1 android 4
 linear    56 112 200 112 1 android 4
 linear    48 56 168 56 2 devil 2
 
-room 74 i3_05 i3_04 i3_06 - - at 10248 176
+room 85 i3_05 i3_04 i3_06 - - at 10248 176
 linear    40 112 184 112 2 android 4
 linear    56 112 200 112 2 android 4
 walker    20 8 206 56 1 devil 6
 
-room 75 i3_06 i3_05 i3_blue - - at 10424 176
+room 86 i3_06 i3_05 i3_blue - - at 10424 176
 linear    184 112 40 112 2 android 4
 linear    200 112 56 112 2 android 4
 linear    32 64 200 64 2 devil 2
 
-room 76 i3_07 i3_blue - - i3_08 at 10784 176
+room 87 i3_07 i3_blue - - i3_08 at 10784 176
 random    72 112 180 0 1 android 5
 ghost     32 112 200 0 3 android 6
 
-room 77 i3_08 i3_09 - i3_07 - at 10784 320
+room 88 i3_08 i3_09 - i3_07 - at 10784 320
 linear    74 112 136 112 1 android 3
 linear    16 80 64 80 1 devil 2
 
-room 78 i3_09 i3_08 - - - at 10784 568
+room 89 i3_09 i3_08 - - - at 10784 568
 linear    40 112 136 112 1 android 6
 linear    56 112 152 112 1 android 5
 linear    72 112 168 112 1 android 4
 linear    88 112 184 112 1 android 2
 
-room 79 i3_10 i3_matrix i3_11 - - at 11504 64
+room 90 i3_10 i3_matrix i3_11 - - at 11504 64
 linear    80 112 160 112 1 android 5
 linear    160 112 80 112 1 android 3
 linear    80 72 160 72 1 devil 2
 
-room 80 i3_11 i3_12 i3_10 - - at 11512 336
+room 91 i3_11 i3_12 i3_10 - - at 11512 336
 random    32 112 208 0 1 android 6
 random    32 112 208 0 2 android 4
 
-room 81 i3_12 i3_13 i3_11 - - at 11296 336
+room 92 i3_12 i3_13 i3_11 - - at 11296 336
 random    32 112 208 0 2 android 6
 faller    40 0 200 112 1 android 2
 linear    100 64 200 64 2 devil 6
 
-room 82 i3_13 i3_14 i3_12 - - at 11080 336
+room 93 i3_13 i3_14 i3_12 - - at 11080 336
 faller    32 0 200 112 1 android 2
 faller    40 0 208 112 2 android 6
 
-room 83 i3_14 i3_13 i3_vehicle - - at 11072 64
+room 94 i3_14 i3_13 i3_vehicle - - at 11072 64
 faller    32 0 120 112 1 android 2
 faller    100 0 208 112 1 android 4
 faller    40 0 208 112 2 android 6
 
-room 84 i3_15 - - - - at 10784 8
+room 95 i3_15 - - - - at 10784 8
 item      72 112 255 0 0 computer 5
 random    96 112 208 0 2 android 2
 linear    120 24 220 24 2 devil 2
 
-room 85 i3_blue i3_06 - - - at 10600 96
+room 96 i3_blue i3_06 - - - at 10600 96
 
-room 86 i3_matrix - i3_10 - - at 11304 64
+room 97 i3_matrix - i3_10 - - at 11304 64
 item      240 112 255 0 0 matrix 6
 
-room 87 i3_vehicle i3_14 - - - at 11296 216
+room 98 i3_vehicle i3_14 - - - at 11296 216

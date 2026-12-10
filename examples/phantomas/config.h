@@ -49,5 +49,8 @@
 #define KEMPSTON        1
 
 /* looks */
+/* memory: rooms packed (unpacked into a buffer as they are entered) */
+#define COMPRESS_ROOMS  1
+
 #define BORDER_COLOUR   0
 #define TEXT_ATTR       0x47         // TEXT's colour if it doesn't say

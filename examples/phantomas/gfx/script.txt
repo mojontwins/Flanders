@@ -48,6 +48,16 @@ ENTERING GAME
 	END
 END
 
+# ---- el bosque de los canutos: its 16 rooms share the design bq (HDR1 7);
+# extern.h draws each one's logs, stones, trunks and walls (EXTERN 2)
+
+ENTERING ANY
+	IF HDR1 = 7
+	THEN
+		EXTERN 2
+	END
+END
+
 # ---- the rooms' texts
 ENTERING SCREEN bru_01
 	IF TRUE
@@ -107,24 +117,24 @@ ENTERING SCREEN v2_01
 	END
 END
 
-ENTERING SCREEN v2_09
+ENTERING SCREEN bq_15
 	IF TRUE
 	THEN
-		TEXT 3, 6, 5, "PHANTOMAS LLEGA AL BOSQUE"
+		TEXT 3, 4, 5, "PHANTOMAS LLEGA AL BOSQUE"
 	END
 END
 
-ENTERING SCREEN v2_12
+ENTERING SCREEN bq_03
 	IF TRUE
 	THEN
-		TEXT 12, 3, 6, "EL TESORO"
+		TEXT 3, 4, 6, "EL TESORO"
 	END
 END
 
-ENTERING SCREEN v2_13
+ENTERING SCREEN bq_00
 	IF TRUE
 	THEN
-		TEXT 27, 12, 58, "EXIT"
+		TEXT 9, 6, 58, "EXIT"
 	END
 END
 
@@ -259,7 +269,7 @@ PLAYER HIT
 	END
 	
 	IF EN_T = item
-	IF PANT = v2_12
+	IF PANT = bq_03
 	THEN
 		OVERRIDE HIT
 		%ITEM = 1
@@ -283,7 +293,7 @@ PLAYER HIT
 	END
 	
 	IF EN_T = item
-	IF PANT = v2_13
+	IF PANT = bq_00
 	IF %ITEM = 1
 	THEN
 		OVERRIDE HIT
