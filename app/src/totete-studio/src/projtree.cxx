@@ -56,6 +56,20 @@ void ProjectTree::scan (const std::string &d) {
 	for (const std::string &l : read_lines (join (d, "gfx/rooms.txt"))) {
 		if (l.rfind ("room bg ", 0) == 0) add (fBack, IK_BACKDROP, l.substr (5), join (d, "gfx/rooms.txt"), l.substr (5));
 	}
+	{	/* the designs that several rooms draw ("uses NAME" in map.txt) */
+		std::vector<std::pair<std::string, int>> sh;
+		for (const std::string &l : read_lines (join (d, "gfx/map.txt"))) {
+			auto w = words (l);
+			if (w.empty () || w [0] != "room") continue;
+			for (size_t i = 1; i + 1 < w.size (); i ++)
+				if (w [i] == "uses") {
+					auto f = std::find_if (sh.begin (), sh.end (), [&] (auto &p) { return p.first == w [i + 1]; });
+					if (f == sh.end ()) sh.push_back ({ w [i + 1], 1 }); else f->second ++;
+				}
+		}
+		std::string fDes = fMap + "/" + tr ("tree.designs");
+		for (auto &p : sh) add (fDes, IK_BACKDROP, trf ("tree.design", p.first, std::to_string (p.second)), join (d, "gfx/rooms.txt"), p.first);
+	}
 	add (fGfx, IK_IMAGE, "tiles.png", join (d, "gfx/tiles.png"));
 	add (fGfx, IK_IMAGE, "sprites.png", join (d, "gfx/sprites.png"));
 	add (fGfx, IK_TEXT, tr ("tree.figures"), join (d, "gfx/sprites.txt"));

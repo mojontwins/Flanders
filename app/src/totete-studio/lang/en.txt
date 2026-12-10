@@ -432,3 +432,6 @@ map.optimised = %1 drawings optimised (rooms and backdrops): %2 bytes saved, the
 map.optimised_none = Every drawing is already as small as I can make it.
 room.edit_line = The object, as a line of rooms.txt (its kind can change):\n  char X Y TILE ATTR\n  rect X Y TILE ATTR X2 Y2\n  zigzag X Y TILE ATTR X2 Y2\n  pattern X Y TILE ATTR X2 Y2 W H
 room.bad_line = That isn't an object: char X Y TILE ATTR, rect / zigzag X Y TILE ATTR X2 Y2, pattern X Y TILE ATTR X2 Y2 W H (columns 0-31, rows 0-23, X2 Y2 not before X Y, TILE and ATTR 0-255, W and H 1-8), or a # comment.
+tree.designs = Shared designs
+tree.design = %1 (%2 rooms)
+room.shared = (draws %1, shared by %2 rooms: what you draw here shows in all of them)

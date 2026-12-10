@@ -437,3 +437,6 @@ map.optimised = %1 dibujos optimizados (pantallas y fondos): %2 bytes menos, se 
 map.optimised_none = Todos los dibujos son ya lo más pequeños que sé hacerlos.
 room.edit_line = El objeto, como una línea de rooms.txt (puede cambiar de tipo):\n  char X Y TILE ATTR\n  rect X Y TILE ATTR X2 Y2\n  zigzag X Y TILE ATTR X2 Y2\n  pattern X Y TILE ATTR X2 Y2 W H
 room.bad_line = Eso no es un objeto: char X Y TILE ATTR, rect / zigzag X Y TILE ATTR X2 Y2, pattern X Y TILE ATTR X2 Y2 W H (columnas 0-31, filas 0-23, X2 Y2 no antes de X Y, TILE y ATTR 0-255, W y H 1-8), o un comentario con #.
+tree.designs = Diseños compartidos
+tree.design = %1 (%2 pantallas)
+room.shared = (dibuja %1, compartido por %2 pantallas: lo que dibujes aquí sale en todas)

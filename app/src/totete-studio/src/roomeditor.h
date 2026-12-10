@@ -128,6 +128,7 @@ public:
 	void redo ();
 	void touch ();                      // the drawing or the baddies changed
 	void select (int i);
+	std::string design_note () const;  // " (draws X, shared by N rooms)" or ""
 	void edit_line (int i);            // double click on the list: type the object
 	bool apply_line (int i, const std::string &t);
 	void bselect (int i);

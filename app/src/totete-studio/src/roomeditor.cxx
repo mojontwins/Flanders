@@ -1341,3 +1341,13 @@ void RoomEditor::optimise () {
 void RoomEditor::activated () {
 	if (!modified && (file_stamp (map_path) != st_map || file_stamp (rooms_path) != st_rooms)) reload ();
 }
+
+/* a room that draws a shared design ("uses" in map.txt): what is drawn
+   here is drawn in all of them, so the tab says so */
+std::string RoomEditor::design_note () const {
+	if (mi < 0 || map.rooms [mi].design.empty ()) return "";
+	const std::string &d = map.rooms [mi].design;
+	int n = 0;
+	for (auto &r : map.rooms) if (r.draws () == d) n ++;
+	return " " + trf ("room.shared", d, std::to_string (n));
+}

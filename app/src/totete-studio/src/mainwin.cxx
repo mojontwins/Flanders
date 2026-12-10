@@ -239,7 +239,7 @@ void MainWindow::fill_tree () {
 		bool c = false;
 		for (auto &s : closed) if (s == p) c = true;
 		/* at first, the engine and the plain files folded */
-		if (first && i != tree->root () && (std::string (i->label ()) == tr ("tree.engine") || std::string (i->label ()) == tr ("tree.files") || std::string (i->label ()) == tr ("tree.backdrops")))
+		if (first && i != tree->root () && (std::string (i->label ()) == tr ("tree.engine") || std::string (i->label ()) == tr ("tree.files") || std::string (i->label ()) == tr ("tree.backdrops") || std::string (i->label ()) == tr ("tree.designs")))
 			c = true;
 		if (c) i->close (); else i->open ();
 	}
@@ -386,8 +386,9 @@ Editor *MainWindow::open_item (Item *it) {
 		e = m;
 		e->title = it->label;
 	} else if (it->kind == IK_ROOM || it->kind == IK_BACKDROP) {
-		e = new RoomEditor (x, y, w, h, proj.dir, it->arg);
-		e->title = it->label;
+		RoomEditor *r = new RoomEditor (x, y, w, h, proj.dir, it->arg);
+		e = r;
+		e->title = it->label + r->design_note ();
 	} else if (it->kind == IK_IMAGE) {
 		if (project_is_cpc (proj.dir)) e = new CpcPixelEditor (x, y, w, h, it->path, proj.dir);
 		else e = new PixelEditor (x, y, w, h, it->path);
