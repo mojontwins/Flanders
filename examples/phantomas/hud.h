@@ -8,10 +8,10 @@ unsigned char ph_game;                  /* the game chosen in the menu, 0-5 */
 unsigned char *ph_names [] = {
 	"EN EL PAIS BRUJIL",
 	"EN LA LUNA",
-	"CINCO (VERSION 1)",
-	"CINCO (VERSION 2)",
-	"INFINITO (VERSION 1)",
-	"INFINITO (VERSION 3)",
+	"CINCO [VERSION 1]",
+	"CINCO [VERSION 2]",
+	"INFINITO [VERSION 1]",
+	"INFINITO [VERSION 3]",
 };
 unsigned char ph_inks [] = { 1, 7, 5, 7, 7, 7 };
 

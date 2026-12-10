@@ -24,10 +24,10 @@ room 3 bru_04 bru_03 bru_05 - - at 568 40
 toggle    15 7 16 19 3 168 30
 linear    16 64 224 64 2 witch 0
 
-room 4 bru_05 bru_04 bru_06 - - at 744 40
+room 4 bru_05 bru_04 phe_1 - - at 720 40
 bouncer   24 48 208 120 1 bat 1
 
-room 5 bru_06 bru_05 bru_07 - - at 920 40
+room 5 bru_06 phe_5 bru_07 - - at 936 40
 platform  64 152 208 152 1 platform 6
 hopper    120 152 180 24 1 blob 4
 
@@ -97,29 +97,29 @@ platform  48 116 48 144 1 platform 6
 room 22 luna_07 luna_06 - - luna_08 at 1096 176
 linear    76 152 124 152 1 hopper 6
 
-room 23 luna_08 - - luna_07 luna_09 at 1096 296
+room 23 luna_08 - - luna_07 luna_09 at 1096 288
 random    16 48 128 48 1 android 1
 walker    16 144 154 6 1 android 5
 faller    174 8 232 88 1 blob 4
 
-room 24 luna_09 - luna_10 luna_08 - at 1096 416
+room 24 luna_09 - luna_10 luna_08 - at 1096 400
 faller    62 0 118 0 1 blob 4
 faller    176 46 240 0 1 blob 4
 faller    86 96 240 0 1 blob 4
 
-room 25 luna_10 - luna_11 - - at 1272 416
+room 25 luna_10 - luna_11 - - at 1280 400
 random    72 136 88 0 1 android 1
 
-room 26 luna_11 luna_10 luna_12 - - at 1448 416
+room 26 luna_11 luna_10 luna_12 - - at 1448 400
 random    0 64 224 0 1 android 1
 
-room 27 luna_12 - - luna_13 - at 1632 416
+room 27 luna_12 - - luna_13 - at 1608 400
 item      32 72 255 0 0 computer 6
 
-room 28 luna_13 - - luna_14 luna_12 at 1632 304
+room 28 luna_13 - - luna_14 luna_12 at 1608 288
 item      64 32 255 0 0 computer 3
 
-room 29 luna_14 - - - luna_13 at 1632 192
+room 29 luna_14 - - - luna_13 at 1608 184
 item      64 152 255 0 0 computer 5
 
 # ---- 3 PHANTOMAS V: EL PAJARO BLANCO
@@ -184,7 +184,7 @@ item      40 144 255 0 0 bird 7
 
 room 44 v2_01 - v2_02 - - at 4968 176
 drop      144 112 50 144 0 drop 5
-hopper    120 144 208 16 1 hopper 4
+hopper    78 64 166 16 1 hopper 4
 
 room 45 v2_02 v2_01 v2_03 - - at 5144 176
 hopper    76 96 160 24 2 hopper 4
@@ -390,3 +390,36 @@ room 97 i3_matrix - i3_10 - - at 11304 64
 item      240 112 255 0 0 matrix 6
 
 room 98 i3_vehicle i3_14 - - - at 11296 216
+
+# ---- from the Phantomas Engine demo (2013): br003, room02, room03, room05,
+# room06, between bru_05 and bru_06; the sky (its room 4) above each
+
+room 99 phe_1 bru_05 phe_2 phe_1_sky - at 328 -136
+linear    136 80 136 128 1 bat 7
+
+room 100 phe_2 phe_1 phe_3 phe_2_sky - at 464 -136
+linear    96 96 96 160 2 bat 5
+linear    140 128 160 160 1 bat 6
+
+room 101 phe_3 phe_2 phe_4 phe_3_sky - at 600 -136
+linear    88 80 192 80 2 witch 0
+linear    160 112 176 160 1 bat 6
+
+room 102 phe_4 phe_3 phe_5 phe_4_sky - at 736 -136
+linear    96 40 96 72 1 bat 5
+linear    180 80 228 80 1 witch 0
+
+room 103 phe_5 phe_4 bru_06 phe_5_sky - at 872 -136
+linear    120 104 120 148 1 bat 6
+linear    172 100 172 154 1 witch 0
+
+room 104 phe_1_sky - - - phe_1 uses phe_sky at 328 -256
+
+room 105 phe_2_sky - - - phe_2 uses phe_sky at 464 -256
+
+room 106 phe_3_sky - - - phe_3 uses phe_sky at 600 -256
+
+room 107 phe_4_sky - - - phe_4 uses phe_sky at 736 -256
+
+room 108 phe_5_sky - - - phe_5 uses phe_sky at 872 -256
+
