@@ -82,7 +82,8 @@ maze that works with these jumps (`design/bosque/PLAN.md`,
 v2_09 … v2_13, and the backdrop `bg mountains` they used).
 
 - all 16 use one room design, `bq` (HDR1 7): draw its background in the
-  room editor (decoration only: no BRIGHT or FLASH colours).
+  room editor (decoration only: no BRIGHT or FLASH colours): Map, Shared
+  designs, bq in the tree, or any bq_XX room (they all draw it).
 - `ENTERING ANY: IF HDR1 = 7 THEN EXTERN 2` draws each room's pieces
   (`bq_draw` in `extern.h`) from its word in `bq_words`: middle band and
   floor (log or 2x2 stone per slot), trunks; the top band is the floor of

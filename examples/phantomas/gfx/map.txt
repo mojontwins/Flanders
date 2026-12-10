@@ -97,29 +97,29 @@ platform  48 116 48 144 1 platform 6
 room 22 luna_07 luna_06 - - luna_08 at 1096 176
 linear    76 152 124 152 1 hopper 6
 
-room 23 luna_08 - - luna_07 luna_09 at 1272 176
+room 23 luna_08 - - luna_07 luna_09 at 1096 296
 random    16 48 128 48 1 android 1
 walker    16 144 154 6 1 android 5
 faller    174 8 232 88 1 blob 4
 
-room 24 luna_09 - luna_10 luna_08 - at 1448 176
+room 24 luna_09 - luna_10 luna_08 - at 1096 416
 faller    62 0 118 0 1 blob 4
 faller    176 46 240 0 1 blob 4
 faller    86 96 240 0 1 blob 4
 
-room 25 luna_10 - luna_11 - - at 1624 176
+room 25 luna_10 - luna_11 - - at 1272 416
 random    72 136 88 0 1 android 1
 
-room 26 luna_11 luna_10 luna_12 - - at 1800 176
+room 26 luna_11 luna_10 luna_12 - - at 1448 416
 random    0 64 224 0 1 android 1
 
-room 27 luna_12 - - luna_13 - at 1976 176
+room 27 luna_12 - - luna_13 - at 1632 416
 item      32 72 255 0 0 computer 6
 
-room 28 luna_13 - - luna_14 luna_12 at 2152 176
+room 28 luna_13 - - luna_14 luna_12 at 1632 304
 item      64 32 255 0 0 computer 3
 
-room 29 luna_14 - - - luna_13 at 2328 176
+room 29 luna_14 - - - luna_13 at 1632 192
 item      64 152 255 0 0 computer 5
 
 # ---- 3 PHANTOMAS V: EL PAJARO BLANCO

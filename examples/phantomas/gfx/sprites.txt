@@ -8,8 +8,8 @@
 10  bubble     
 12  blob       face
 14  witch      face
-16  alien      
-18  astronaut  
+16  alien      face
+18  astronaut  face
 20  android    face
 22  cop        face
 24  drop       

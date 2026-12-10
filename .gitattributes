@@ -1,0 +1,3 @@
+# z88dk peephole rules: LF (copt on Linux takes a CR as part of the pattern
+# and then never matches; on Windows copt reads either)
+env/z88dk/lib/z80rules.* text eol=lf
