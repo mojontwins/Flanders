@@ -128,37 +128,41 @@ room 30 v1_01 - v1_02 - - at 3200 -24
 drop      144 112 50 144 0 drop 5
 
 room 31 v1_02 v1_01 v1_03 - - at 3344 -24
-drop      176 120 40 152 0 drop 5
-linear    16 40 224 40 2 bat 2
+drop      176 0 40 72 0 drop 5
+linear    20 72 228 72 2 bat 2
 
 room 32 v1_03 v1_02 v1_04 - - at 3488 -24
-linear    0 32 240 32 2 bat 2
-drop      96 96 30 152 0 drop 5
+linear    24 72 200 72 2 bat 2
+drop      120 0 30 72 0 drop 5
 
 room 33 v1_04 v1_03 v1_05 - - at 3632 -24
 linear    120 144 208 144 1 cop 5
 linear    208 144 120 144 1 cop 3
 
 room 34 v1_05 v1_04 - - v1_06 at 3776 -24
-bouncer   80 40 200 120 1 bat 2
+bouncer   56 64 176 144 1 bat 2
+platform  56 112 56 144 1 platform 6
 
 room 35 v1_06 v1_07 - v1_05 - at 3776 104
-linear    32 64 200 64 2 cop 3
-linear    216 120 64 120 1 cop 5
+linear    88 96 200 96 2 cop 3
+linear    198 144 46 144 1 cop 5
+bouncer   32 32 136 40 1 bird 6
 
 room 36 v1_07 v1_08 v1_06 - - at 3632 104
 linear    32 144 208 144 2 ball 2
 drop      184 8 30 144 0 drop 5
 
 room 37 v1_08 v1_09 v1_07 - - at 3488 104
-bouncer   16 24 208 120 2 bat 3
+bouncer   16 48 208 144 2 bat 3
+bouncer   48 80 176 144 2 bird 6
 
 room 38 v1_09 v1_10 v1_08 - - at 3344 104
 walker    32 144 208 0 2 cop 7
+walker    84 112 180 80 1 devil 6
 
 room 39 v1_10 v1_11 v1_09 - - at 3200 104
 random    32 144 208 0 1 cop 2
-random    32 144 208 0 2 cop 4
+random    112 144 130 0 2 cop 4
 
 room 40 v1_11 v1_12 v1_10 - - at 3056 104
 walker    32 144 100 0 1 cop 5
@@ -166,8 +170,8 @@ walker    80 144 180 0 1 cop 3
 walker    140 144 208 0 2 cop 7
 
 room 41 v1_12 v1_13 v1_11 - - at 2912 104
-drop      200 24 20 136 0 drop 5
-linear    40 40 200 40 2 bat 3
+drop      216 96 20 136 0 drop 5
+linear    24 104 114 104 2 bat 3
 
 room 42 v1_13 v1_14 v1_12 - - at 2768 104
 bouncer   32 24 208 140 2 bat 3
@@ -183,32 +187,34 @@ drop      144 112 50 144 0 drop 5
 hopper    120 144 208 16 1 hopper 4
 
 room 45 v2_02 v2_01 v2_03 - - at 5144 176
-hopper    48 144 200 24 2 hopper 4
-drop      200 96 30 152 0 drop 5
+hopper    76 96 160 24 2 hopper 4
+drop      152 40 30 78 0 drop 5
 
 room 46 v2_03 v2_02 v2_04 - - at 5320 176
-linear    0 32 240 32 2 bat 3
+linear    20 64 224 64 2 bat 3
 hopper    120 144 200 24 1 hopper 4
 
 room 47 v2_04 v2_03 v2_05 - - at 5496 176
 linear    120 144 208 144 1 cop 5
 linear    208 144 120 144 1 cop 1
-bouncer   40 24 200 96 1 ball 2
+bouncer   22 56 178 126 1 ball 2
 
-room 48 v2_05 v2_04 - - v2_06 at 5672 176
+room 48 v2_05 v2_04 v2_05 - v2_06 at 5672 176
 bouncer   80 40 200 120 2 ball 2
 
-room 49 v2_06 v2_07 - v2_05 - at 5848 176
-hopper    32 144 200 24 2 hopper 4
-random    40 144 200 0 1 cop 3
+room 49 v2_06 v2_07 - v2_05 - at 5672 280
+hopper    32 144 120 24 2 hopper 4
+random    160 144 216 0 1 cop 3
+bouncer   152 96 176 112 1 devil 6
 
-room 50 v2_07 v2_08 v2_06 - - at 6024 176
+room 50 v2_07 v2_08 v2_06 - - at 5496 280
 random    32 144 208 0 1 cop 5
-drop      112 88 40 144 0 drop 5
+drop      192 48 40 144 0 drop 5
+faller    144 48 224 144 1 devil 6
 
-room 51 v2_08 bq_15 v2_07 - - at 6200 176
+room 51 v2_08 bq_15 v2_07 - - at 5320 280
 drop      120 120 20 144 0 drop 5
-walker    32 144 150 0 1 cop 3
+walker    16 152 134 0 1 cop 3
 
 room 52 bq_00 - bq_01 - bq_04 uses bq at 6376 -232
 random    72 24 168 56 1 bat 3

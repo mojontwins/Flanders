@@ -264,111 +264,115 @@ end
 
 room v1_02
 header 0 0
-rect 5 17 64 87 7 17
-rect 29 11 64 87 31 11
-rect 15 11 64 87 23 11
-rect 10 14 64 87 20 14
+zigzag 5 17 89 87 7 17
+zigzag 29 11 89 87 31 11
+zigzag 15 11 89 87 23 11
+zigzag 10 14 89 87 20 14
 rect 0 21 105 130 31 21
-rect 0 20 64 87 16 21
+zigzag 0 20 89 87 16 21
 end
 
 room v1_03
 header 0 0
-rect 16 16 64 87 17 16
-rect 30 11 64 87 31 11
-rect 14 11 64 87 16 11
-rect 22 11 64 87 26 11
-rect 0 11 64 87 10 11
+zigzag 16 16 89 87 17 16
+zigzag 30 11 89 87 31 11
+zigzag 14 11 89 87 16 11
+zigzag 22 11 89 87 26 11
+zigzag 0 11 89 87 10 11
 rect 0 21 105 130 31 21
 end
 
 room v1_04
 header 0 0
-rect 0 11 64 87 1 11
+zigzag 0 11 89 87 1 11
 rect 0 21 105 130 31 21
-rect 2 20 64 87 31 21
+zigzag 2 20 89 87 31 21
 end
 
 room v1_05
 header 2 0
-rect 17 17 64 87 20 17
-rect 12 14 64 87 15 14
+zigzag 18 17 89 87 19 17
+zigzag 11 14 89 87 14 14
 pattern 20 5 127 4 27 6 2 2
 rect 9 18 0 7 28 21
+pattern 17 3 127 4 30 4 2 2
+pattern 18 1 127 4 29 2 2 2
+pattern 29 18 181 129 30 19 2 2
+zigzag 9 14 89 87 10 19
 end
 
 room v1_06
 header 2 0
-rect 27 18 64 87 31 18
-rect 29 0 64 87 31 1
-rect 21 11 64 87 31 11
-rect 0 11 64 87 10 11
-rect 0 0 64 87 8 1
-rect 8 14 64 87 26 14
-rect 10 7 64 87 31 7
-rect 0 3 64 87 25 3
+zigzag 27 18 89 87 31 18
+zigzag 29 0 89 87 31 1
+zigzag 0 11 89 87 10 11
+zigzag 0 0 89 87 8 1
+zigzag 8 14 89 87 26 14
+zigzag 10 7 89 87 31 7
+zigzag 0 3 89 87 25 3
+zigzag 8 12 89 87 10 13
+zigzag 30 2 89 87 31 19
+pattern 10 18 127 68 17 19 2 2
 end
 
 room v1_07
 header 2 0
-rect 30 11 64 87 31 11
-rect 30 3 64 87 31 3
-rect 30 0 64 87 31 1
-rect 0 14 64 87 15 14
+zigzag 27 11 89 87 31 11
+zigzag 27 3 89 87 31 3
+zigzag 30 0 89 87 31 1
+zigzag 0 14 89 87 15 14
+zigzag 27 4 89 87 27 10
+pattern 0 0 127 4 25 1 2 2
+pattern 3 2 127 4 22 5 2 2
 end
 
 room v1_08
 header 2 0
-rect 30 14 64 87 31 14
-rect 0 20 113 84 29 21
-rect 0 20 112 84 29 20
+rect 30 14 89 87 31 14
+rect 0 20 66 96 29 21
+rect 0 20 65 96 29 20
 pattern 0 0 127 4 29 1 2 2
 end
 
 room v1_09
-header 0 0
-pattern 10 16 65 96 25 17 1 2
-rect 0 20 113 84 31 21
-rect 0 20 112 84 31 20
-pattern 0 0 127 4 31 1 2 2
+header 6 0
+pattern 10 16 115 112 25 17 1 2
+pattern 22 12 208 48 23 13 2 2
+pattern 23 14 208 48 24 15 2 2
 end
 
 room v1_10
-header 0 0
+header 6 0
 rect 22 13 64 87 25 13
 rect 4 13 64 87 7 13
-rect 0 20 113 84 31 21
-rect 0 20 112 84 31 20
-pattern 0 0 127 4 31 1 2 2
+pattern 20 16 208 48 21 17 2 2
+pattern 18 11 208 48 19 12 2 2
+pattern 12 13 208 48 13 14 2 2
+pattern 14 9 208 48 15 10 2 2
 end
 
 room v1_11
-header 0 0
-rect 25 14 64 87 28 14
-rect 3 14 64 87 6 14
-rect 10 8 123 15 21 10
-rect 10 8 64 87 15 10
-rect 12 8 123 15 13 10
-rect 0 19 64 87 1 21
-rect 10 11 64 87 21 11
-rect 10 8 64 87 21 8
-rect 18 8 64 87 21 11
-rect 2 20 113 84 31 21
-rect 2 20 112 84 31 20
-pattern 0 0 127 4 31 1 2 2
+header 6 0
+zigzag 0 19 89 87 1 21
+zigzag 10 8 89 87 21 11
+rect 12 9 123 79 13 10
+rect 18 9 123 79 19 10
+pattern 22 16 208 72 23 17 2 2
+pattern 2 2 208 72 3 13 2 2
+pattern 3 14 208 72 8 15 2 2
+pattern 22 10 208 72 23 11 2 2
+pattern 25 14 208 72 28 15 2 2
 end
 
 room v1_12
-header 0 0
-rect 3 15 64 87 14 15
-rect 27 11 64 87 29 11
-rect 3 15 64 150 11 15
-rect 18 14 64 87 26 14
+header 6 0
+zigzag 3 15 89 87 14 15
+zigzag 27 11 89 87 29 11
+rect 7 15 64 150 10 15
+zigzag 18 14 89 87 26 14
 rect 21 14 64 150 23 14
-rect 2 16 64 87 3 18
-rect 3 15 64 87 8 15
-pattern 0 0 127 4 31 1 2 2
-rect 0 19 64 87 31 21
+zigzag 2 16 89 87 3 18
+zigzag 0 19 89 87 31 19
 end
 
 room v1_13
@@ -390,6 +394,16 @@ rect 30 19 64 87 31 21
 rect 0 20 113 84 29 21
 rect 0 20 112 84 29 20
 pattern 0 0 127 4 31 1 2 2
+pattern 10 18 208 112 11 19 2 2
+pattern 17 15 208 112 18 16 2 2
+pattern 19 11 208 112 20 12 2 2
+pattern 26 18 208 112 27 19 2 2
+pattern 30 9 208 112 31 10 2 2
+pattern 20 9 208 112 21 10 2 2
+pattern 8 7 208 112 9 8 2 2
+pattern 2 3 208 112 3 4 2 2
+pattern 3 1 208 112 4 2 2 2
+pattern 5 10 208 112 6 11 2 2
 end
 
 room v1_14
@@ -403,38 +417,37 @@ end
 
 room v2_01
 header 3 0
-rect 23 10 104 87 24 12
-rect 8 10 104 87 9 12
-pattern 0 6 92 112 1 19 2 2
-pattern 0 16 92 104 1 17 2 2
-pattern 0 12 92 104 1 13 2 2
-pattern 0 6 92 112 1 11 2 2
-pattern 0 8 92 104 1 9 2 2
-rect 8 13 104 87 24 13
-rect 8 10 104 87 24 10
-pattern 0 20 92 112 31 21 2 2
+zigzag 23 10 89 87 24 12
+zigzag 8 10 89 87 9 12
+pattern 0 6 216 112 1 19 2 4
+pattern 0 18 92 104 1 19 2 2
+pattern 0 12 208 104 1 13 2 2
+pattern 0 10 212 112 1 11 2 2
+zigzag 8 13 89 87 24 13
+zigzag 8 10 89 87 24 10
+pattern 0 20 96 112 31 21 4 2
 end
 
 room v2_02
 header 3 0
-rect 15 11 104 87 26 11
-rect 30 11 104 87 31 11
-rect 10 14 104 87 21 14
-rect 5 17 104 87 7 17
-pattern 0 20 92 112 15 21 2 2
+zigzag 15 11 89 87 26 11
+zigzag 30 11 89 87 31 11
+zigzag 10 14 89 87 21 14
+zigzag 5 17 89 87 7 17
+pattern 0 20 96 112 15 21 4 2
 rect 16 21 105 130 31 21
 end
 
 room v2_03
 header 3 0
-rect 14 11 104 87 16 11
-rect 22 11 104 87 26 11
+zigzag 13 10 89 87 15 11
+zigzag 22 11 89 87 26 12
 pattern 26 19 92 112 27 20 2 2
-pattern 26 13 92 104 27 18 2 2
-pattern 26 15 92 112 27 16 2 2
+pattern 26 13 212 104 27 18 2 2
+pattern 26 15 208 112 27 16 2 2
 pattern 30 11 92 112 31 12 2 2
-pattern 30 20 92 112 31 21 2 2
-rect 0 11 104 87 10 11
+pattern 30 20 216 112 31 21 2 2
+zigzag 0 11 89 87 9 11
 pattern 14 20 96 112 17 21 4 2
 rect 18 21 105 130 29 21
 rect 0 21 105 130 13 21
@@ -442,57 +455,84 @@ end
 
 room v2_04
 header 3 0
-pattern 0 11 92 112 1 12 2 2
-pattern 0 20 92 112 31 21 2 2
+pattern 0 11 212 104 1 12 2 2
+pattern 0 20 96 112 31 21 4 2
+pattern 4 20 208 104 7 21 2 2
+pattern 20 20 212 104 23 21 2 2
+pattern 1 15 212 104 2 19 2 2
 end
 
 room v2_05
 header 3 0
-pattern 26 6 92 104 27 7 2 2
-pattern 26 8 92 112 27 9 2 2
-pattern 26 10 92 104 27 11 2 2
 rect 11 14 104 87 14 14
 rect 18 17 104 87 21 17
-pattern 0 20 92 112 9 21 2 2
-pattern 28 20 92 112 31 21 2 2
+pattern 0 20 96 104 3 21 4 2
+pattern 28 20 96 112 31 21 4 2
+pattern 4 20 208 104 7 21 2 2
+pattern 8 20 212 104 9 21 2 2
+pattern 30 14 212 112 31 17 2 2
+pattern 30 4 212 112 31 7 2 2
+pattern 30 8 208 104 31 13 2 2
 end
 
 room v2_06
 header 3 0
-pattern 0 0 92 112 9 1 2 2
-pattern 28 0 92 112 31 1 2 2
-pattern 12 8 92 112 15 11 2 2
-pattern 16 10 92 112 27 11 2 2
-pattern 10 13 92 104 11 14 2 2
-rect 25 15 104 87 28 15
-rect 6 18 104 87 9 18
-pattern 0 20 92 112 31 21 2 2
+pattern 0 20 96 112 31 21 4 2
+pattern 0 0 96 112 7 1 4 2
+pattern 8 0 212 112 9 1 2 2
+pattern 0 2 212 112 1 7 2 2
+pattern 0 8 208 104 1 11 2 2
+pattern 0 12 208 112 1 13 2 2
+pattern 2 11 96 112 17 12 4 2
+pattern 10 11 212 112 11 12 2 2
+pattern 12 11 208 112 13 12 2 2
+pattern 17 13 208 112 18 14 2 2
+pattern 18 16 212 104 19 17 2 2
+pattern 10 5 96 104 13 6 4 2
+pattern 14 6 96 112 21 7 4 2
+pattern 24 6 96 112 27 7 4 2
+pattern 22 6 212 112 23 7 2 2
+pattern 30 0 208 104 31 7 2 2
+pattern 28 7 212 104 29 8 2 2
+pattern 30 16 216 104 31 19 2 4
+pattern 30 8 216 112 31 15 2 4
+pattern 24 12 216 112 25 15 2 4
 end
 
 room v2_07
 header 3 0
-pattern 30 0 92 112 31 1 2 2
-pattern 16 8 92 112 19 9 2 2
-pattern 0 13 92 112 1 14 2 2
-pattern 18 13 92 104 19 14 2 2
-pattern 26 13 92 112 29 14 2 2
-pattern 2 14 92 112 3 15 2 2
-pattern 0 15 92 104 1 16 2 2
-rect 6 15 104 87 9 15
-pattern 0 17 92 112 1 18 2 2
-rect 12 17 104 87 15 17
-rect 22 17 104 87 25 17
-pattern 0 20 92 112 31 21 2 2
+pattern 0 20 96 112 31 21 4 2
+pattern 30 12 208 104 31 17 2 2
+pattern 30 6 208 104 31 7 2 2
+pattern 16 16 216 104 17 19 2 4
+pattern 16 8 216 112 17 15 2 4
+pattern 0 4 96 112 11 5 4 2
+pattern 14 4 96 112 25 5 4 2
+pattern 28 4 96 112 31 5 4 2
+pattern 26 4 212 112 27 5 2 2
+pattern 12 4 208 112 13 5 2 2
+pattern 0 14 212 112 1 15 2 2
+pattern 0 6 212 112 1 7 2 2
+pattern 0 8 212 104 1 11 2 2
+pattern 0 12 208 104 1 13 2 2
+pattern 0 16 208 104 1 17 2 2
+pattern 2 16 212 96 3 17 2 2
+pattern 18 8 208 96 19 9 2 2
+pattern 20 9 208 96 21 10 2 2
+pattern 22 10 212 96 23 11 2 2
+pattern 26 14 96 96 29 15 4 2
+pattern 20 18 96 96 23 19 4 2
+pattern 30 8 212 112 31 11 2 2
 end
 
 room v2_08
 header 3 0
-pattern 0 13 92 112 31 14 2 2
-pattern 30 15 92 104 31 16 2 2
-pattern 30 17 92 112 31 18 2 2
-pattern 0 20 92 112 19 21 2 2
-pattern 24 20 92 112 31 21 2 2
+pattern 0 13 96 112 31 14 4 2
+pattern 30 15 208 104 31 16 2 2
+rect 0 21 84 88 19 21
+pattern 24 20 96 104 31 21 4 2
 rect 20 21 116 135 23 21
+rect 30 17 84 88 31 17
 end
 
 room bg andromeda
@@ -1001,5 +1041,12 @@ end
 
 room bq
 header 0 7
+end
+
+room bg canutos_v1
+header 0 0
+rect 0 20 66 84 31 21
+rect 0 20 65 96 31 20
+pattern 0 0 127 4 31 1 2 2
 end
 
