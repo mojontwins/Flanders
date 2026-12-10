@@ -1041,6 +1041,18 @@ end
 
 room bq
 header 0 7
+char 18 4 131 4
+char 22 7 131 4
+char 25 6 131 4
+char 28 9 131 4
+char 4 8 131 4
+char 9 13 131 4
+char 12 12 131 4
+char 18 17 131 4
+char 27 18 131 4
+pattern 9 3 127 4 10 4 2 2
+pattern 21 12 127 4 22 13 2 2
+pattern 4 18 127 4 5 19 2 2
 end
 
 room bg canutos_v1
