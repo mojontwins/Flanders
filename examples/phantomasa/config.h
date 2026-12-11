@@ -54,6 +54,7 @@
 
 /* memory */
 #define COMPRESS_ROOMS  1
+#define MSPRITES        2            // the fight: the fighters are metasprites (engine/msprite.h)
 
 /* looks */
 #define BORDER_COLOUR   0

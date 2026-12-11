@@ -635,6 +635,9 @@ void room_lp (void) {
    its backdrop: a packed backdrop takes the same buffer. */
 void room_draw (void) {
 	#asm
+	#if MSPRITES
+			call _ms_clear              ; (metasprites: drawn again on it)
+	#endif
 			ld  a, $07                  ; black paper, white ink
 			ld  (_t_attr), a
 			call _cls_area

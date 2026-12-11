@@ -76,5 +76,8 @@ ANIM_MAX        number  default=24 min=1 max=64 label="Animated cells in a room,
 [Memory]
 COMPRESS_ROOMS  bool    default=0 label="Compress the rooms (ZX0)" help="Saves memory in games with many rooms (about 20 or more); the build says how much" label_es="Comprimir las pantallas (ZX0)" help_es="Ahorra memoria en juegos con muchas pantallas (unas 20 o más); la compilación dice cuánto"
 
+[Code]
+MSPRITES        number  default=0 only=zx min=0 max=8 label="Metasprites (for your own code)" help="Big sprites made of tiles that keep what they cover (engine/msprite.h): how many your extern.h / user.h code can move. 0: not in the game" label_es="Metasprites (para tu propio código)" help_es="Sprites grandes hechos de tiles que guardan lo que tapan (engine/msprite.h): cuántos puede mover el código de tu extern.h / user.h. 0: no está en el juego"
+
 [Sound]
 SFX_MIN_SLICE   number  default=0 only=zx min=0 max=3000 label="Minimum sound a frame" help="In units of about 21 T-states; 0: only the frame time left over" label_es="Sonido mínimo por frame" help_es="En unidades de unos 21 T-states; 0: solo el tiempo que sobra del frame"

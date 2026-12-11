@@ -982,6 +982,62 @@ void user_frame (void) {
 </pre>
 <p>(<tt>coins_shown = 255;</tt> in <tt>hud_draw ()</tt> too, so a new game shows 00.)</p>
 
+<a name="msprites"></a>
+<h3>Metasprites: big sprites made of tiles</h3>
+<p>For your own scenes (a boss, a big door that slides, a crane...), the
+engine has an optional minilib, <tt>engine/msprite.h</tt>: "sprites" made of
+background tiles, any size in cells, that keep the cells they cover and put
+them back when they move or go (as splib2's GetTiles / PutTiles). Set
+<tt>#define MSPRITES 2</tt> (how many, 1-8; in the Studio: Configuration, Code) in
+<tt>config.h</tt> and your <tt>user.h</tt> / <tt>extern.h</tt> can use them;
+games that don't set it don't get its code (about 500 bytes, and 18 a
+metasprite). Spectrum only.</p>
+<ul>
+<li>A <b>frame</b> is w x h cells row by row, two bytes a cell: its colour,
+then its tile. Colour 0xFF is see-through. You can also grab one from a drawn
+screen with <tt>ms_cells ()</tt> (<tt>ms_op = 0</tt>).</li>
+<li>For each metasprite n set <tt>ms_w (n)</tt>, <tt>ms_h (n)</tt>, a buffer of
+w * h * 2 bytes in <tt>ms_bg (n)</tt>, and <tt>ms_ink (n) = 1</tt> to draw only
+the ink (keeping the paper and BRIGHT of what is under it). With
+<tt>ms_col (n)</tt> set, its frames are tiles only, one byte a cell, all in
+that colour (tile 0 see-through; the colour may change, as the frame
+does). Then move it with
+<tt>ms_x (n)</tt>, <tt>ms_y (n)</tt> (its top left cell; it must fit on the
+screen), <tt>ms_frame (n)</tt> and <tt>ms_on (n)</tt> (1 shown, 0 hidden), and
+call <tt>ms_update ()</tt>: it redraws only the ones that changed (and any they
+overlap, the higher n on top).</li>
+<li><tt>room_draw ()</tt> forgets what they covered and they are drawn again on
+the new room at the next <tt>ms_update ()</tt>; after a screen of your own
+(a <tt>cls</tt>), call <tt>ms_clear ()</tt>.</li>
+<li>They are only seen: nothing goes into the collision map, and the engine's
+sprites go over them. Their tiles must be in the tileset: tiles that only your
+code draws need a <tt>keep</tt> line in <tt>gfx/tiles.txt</tt>.</li>
+</ul>
+<p>The fight of <tt>examples/phantomasa</tt> uses them: the two fighters
+are metasprites in front of a back wall of block art (its
+<tt>design/FIGHT.md</tt> tells how).</p>
+<pre>
+/* user.h: a 3 x 3 box going right and back across row 7 */
+unsigned char box_bg [3 * 3 * 2];
+unsigned char box [] = {
+	0x42, 167, 0x42, 167, 0x42, 167,
+	0x42, 167, 0xFF, 0,   0x42, 167,       /* the middle: see-through */
+	0x42, 167, 0x42, 167, 0x42, 167 };
+unsigned char box_t, box_d = 1;
+void user_frame (void) {
+	if (!ms_bg (0)) {
+		ms_w (0) = 3; ms_h (0) = 3; ms_bg (0) = box_bg;
+		ms_x (0) = 4; ms_y (0) = 7; ms_frame (0) = box; ms_on (0) = 1;
+	}
+	if (++ box_t == 4) {
+		box_t = 0;
+		ms_x (0) += box_d;
+		if (ms_x (0) == 25 || ms_x (0) == 2) box_d = -box_d;
+	}
+	ms_update ();                      /* the game's frame shows it */
+}
+</pre>
+
 <hr>
 <a name="cpc"></a>
 <h2>Amstrad CPC games</h2>

@@ -1012,6 +1012,62 @@ void user_frame (void) {
 <p>(<tt>coins_shown = 255;</tt> también en <tt>hud_draw ()</tt>, para que una partida
 nueva muestre 00.)</p>
 
+<a name="msprites"></a>
+<h3>Metasprites: sprites grandes hechos de tiles</h3>
+<p>Para tus propias escenas (un jefe, una puerta grande que se desliza, una
+grúa...), el motor tiene una minilib opcional, <tt>engine/msprite.h</tt>:
+"sprites" hechos de tiles del fondo, de cualquier tamaño en celdas, que guardan
+las celdas que tapan y las devuelven al moverse o irse (como GetTiles / PutTiles
+de splib2). Pon <tt>#define MSPRITES 2</tt> (cuántos, 1-8; en el Studio:
+Configuración, Código) en <tt>config.h</tt> y tu <tt>user.h</tt> / <tt>extern.h</tt>
+pueden usarlos; los juegos que no lo ponen no llevan su código (unos 500 bytes,
+y 18 por metasprite). Solo Spectrum.</p>
+<ul>
+<li>Un <b>frame</b> son w x h celdas fila a fila, dos bytes por celda: su color
+y su tile. El color 0xFF es transparente. También puedes sacar uno de una
+pantalla dibujada con <tt>ms_cells ()</tt> (<tt>ms_op = 0</tt>).</li>
+<li>Para cada metasprite n pon <tt>ms_w (n)</tt>, <tt>ms_h (n)</tt>, un buffer
+de w * h * 2 bytes en <tt>ms_bg (n)</tt>, y <tt>ms_ink (n) = 1</tt> para dibujar
+solo la tinta (conservando el papel y el BRIGHT de lo que hay debajo). Con
+<tt>ms_col (n)</tt> puesto, sus frames son solo tiles, un byte por celda,
+todos en ese color (el tile 0 transparente; el color puede cambiar, como el
+frame). Luego muévelo con
+<tt>ms_x (n)</tt>, <tt>ms_y (n)</tt> (su celda de arriba a la izquierda; tiene
+que caber en la pantalla), <tt>ms_frame (n)</tt> y <tt>ms_on (n)</tt> (1 se ve,
+0 no), y llama a <tt>ms_update ()</tt>: redibuja solo los que cambiaron (y los
+que pisan, el de n más alto encima).</li>
+<li><tt>room_draw ()</tt> olvida lo que tapaban y se vuelven a dibujar sobre la
+pantalla nueva en el siguiente <tt>ms_update ()</tt>; tras una pantalla tuya
+(un <tt>cls</tt>), llama a <tt>ms_clear ()</tt>.</li>
+<li>Solo se ven: no van al mapa de colisiones, y los sprites del motor pasan
+por encima. Sus tiles tienen que estar en el tileset: los tiles que solo dibuja
+tu código necesitan una línea <tt>keep</tt> en <tt>gfx/tiles.txt</tt>.</li>
+</ul>
+<p>La pelea de <tt>examples/phantomasa</tt> los usa: los dos luchadores son
+metasprites delante de una pared de fondo de arte de bloques (su
+<tt>design/FIGHT.md</tt> cuenta cómo).</p>
+<pre>
+/* user.h: una caja de 3 x 3 que va y viene por la fila 7 */
+unsigned char box_bg [3 * 3 * 2];
+unsigned char box [] = {
+	0x42, 167, 0x42, 167, 0x42, 167,
+	0x42, 167, 0xFF, 0,   0x42, 167,       /* el centro: transparente */
+	0x42, 167, 0x42, 167, 0x42, 167 };
+unsigned char box_t, box_d = 1;
+void user_frame (void) {
+	if (!ms_bg (0)) {
+		ms_w (0) = 3; ms_h (0) = 3; ms_bg (0) = box_bg;
+		ms_x (0) = 4; ms_y (0) = 7; ms_frame (0) = box; ms_on (0) = 1;
+	}
+	if (++ box_t == 4) {
+		box_t = 0;
+		ms_x (0) += box_d;
+		if (ms_x (0) == 25 || ms_x (0) == 2) box_d = -box_d;
+	}
+	ms_update ();                      /* el frame del juego lo muestra */
+}
+</pre>
+
 <hr>
 <a name="cpc"></a>
 <h2>Juegos de Amstrad CPC</h2>

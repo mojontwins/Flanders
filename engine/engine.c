@@ -324,6 +324,10 @@ void type_text (void) {
 	#include "story.h"                  /* story_play (n): gfx/stories.txt */
 #endif
 
+#if MSPRITES
+	#include "msprite.h"                /* metasprites for the game's code */
+#endif
+
 /* the game's own files */
 #include "hud.h"
 #include "user.h"

@@ -12,6 +12,10 @@
  * other: a jump over him bounces back, hard. Hurt, a fighter blinks red;
  * knocked out, he stays down, crouched, in red.
  *
+ * They are metasprites (engine/msprite.h, MSPRITES 2 in config.h): the
+ * arena's back wall (gfx/art/arena_bg.png, block art) comes back behind
+ * them as they move.
+ *
  * Everything moves a tick every 2 frames. Each fighter is a record (F0
  * Phantomasa, F1 Phantomas); the one moving is copied to C and the other
  * to O, and the moves are assembly on those fixed addresses (sccz80's C
@@ -48,9 +52,7 @@
 #define c_jd C [6]                      /* across: 1, 255 or 0           */
 #define c_ak C [7]                      /* kicking in the air            */
 #define c_hd C [8]                      /* this attack has hit           */
-#define c_dx C [9]                      /* where it is drawn, and the    */
-#define c_dy C [10]                     /* frame (255 none, 254 to draw) */
-#define c_df C [11]
+                                        /* 9-11: (free)                  */
 #define c_wk C [12]                     /* the walk                      */
 #define c_fw C [13]                     /* forward: 1 or 255             */
 #define o_y  O [1]
@@ -61,6 +63,7 @@
 unsigned char F0 [FN], F1 [FN], C [FN], O [FN];
 unsigned char fi, f_tick, f_round, f_pw, f_cw, f_old, f_in, f_dir, f_dist, f_dmg;
 unsigned char ai_wait, ai_act, ai_t;
+unsigned char f_bg0 [FR_W * FR_H * 2], f_bg1 [FR_W * FR_H * 2];    /* what they cover */
 unsigned int ek_m;
 unsigned char f_jdy [] = { 255, 255, 255, 0, 0, 1, 1, 1 };
 unsigned char *f_name0 = "PHANTOMASA";
@@ -129,9 +132,6 @@ void f_save (void) {
 #define CJD _C+6
 #define CAK _C+7
 #define CHD _C+8
-#define CDX _C+9
-#define CDY _C+10
-#define CDF _C+11
 #define CWK _C+12
 #define CFW _C+13
 #define OX  _O+0
@@ -145,8 +145,7 @@ void f_save (void) {
      fgap     f_dist = his column - hers
      fcan     A = a direction (1, 255): carry if C can't go that way
      fattack  A = 1 punch, 2 low punch, 3 flying kick: does C hit O?
-     fframe   A = the frame C shows (+ 8: in red)
-     fcells   C drawn (t_tile 1) or rubbed out (t_tile 0) */
+     fframe   A = the frame C shows (+ 8: in red) */
 void f_asm (void) {
 	#asm
 		.fgap
@@ -263,18 +262,53 @@ void f_asm (void) {
 			ret nz
 			ld  a, 11
 			ret
+	#endasm
+}
 
-		.fcells
-			ld  a, (_fi)                ; HL = fr_tab + (fi * 7 + frame) * 15
+/* both drawn where they are: metasprites 0 (her) and 1 (him) of
+   engine/msprite.h, over the arena's back wall, which comes back behind
+   them. Their frames are fr_tab's 15 tiles (0: see-through) in one colour
+   (her white, his cyan, red when hurt or knocked out), ink only: the
+   paper is the wall's. ms_update redraws only who changed. */
+void f_show (void) {
+	#asm
+			xor a
+			ld  (_fi), a
+		.fsh_1
+			call _f_load
+			call fframe                 ; B = the frame (+ 8: in red)
 			ld  b, a
+			ld  ix, _ms_t
+			ld  a, (_fi)
+			or  a
+			jr  z, fsh_a
+			ld  de, MS_REC
+			add ix, de
+		.fsh_a
+			ld  a, (CX)
+			ld  (ix+MS_X), a
+			ld  a, (CY)
+			ld  (ix+MS_Y), a
+			ld  c, 0x42                 ; red, or her white, his cyan
+			bit 3, b
+			jr  nz, fsh_c
+			ld  c, 0x47
+			ld  a, (_fi)
+			or  a
+			jr  z, fsh_c
+			ld  c, 0x45
+		.fsh_c
+			ld  (ix+MS_COL), c
+			ld  a, (_fi)                ; fr_tab + (fi * 7 + frame) * 15
+			ld  c, a
 			add a, a
 			add a, a
 			add a, a
-			sub b
-			ld  b, a
-			ld  a, (CDF)
+			sub c
+			ld  c, a
+			ld  a, b
 			and 7
-			add a, b
+			add a, c
 			ld  l, a
 			ld  h, 0
 			ld  d, h
@@ -287,111 +321,15 @@ void f_asm (void) {
 			sbc hl, de
 			ld  de, _fr_tab
 			add hl, de
-			ld  c, 0x42                 ; red, or her white, his cyan
-			ld  a, (CDF)
-			and 8
-			jr  nz, fce_a
-			ld  c, 0x47
-			ld  a, (_fi)
-			or  a
-			jr  z, fce_a
-			ld  c, 0x45
-		.fce_a
-			ld  a, (CDY)
-			ld  (_t_row), a
-			ld  d, FR_H
-		.fce_r
-			ld  a, (CDX)
-			ld  (_t_col), a
-			ld  e, FR_W
-		.fce_c
-			ld  a, (_t_tile)
-			or  a
-			jr  z, fce_b
-			ld  a, (hl)
-		.fce_b
-			push hl
-			push de
-			push bc
-			ld  b, c
-			call pr_put
-			pop bc
-			pop de
-			pop hl
-			inc hl
-			ld  a, (_t_col)
-			inc a
-			ld  (_t_col), a
-			dec e
-			jr  nz, fce_c
-			ld  a, (_t_row)
-			inc a
-			ld  (_t_row), a
-			dec d
-			jr  nz, fce_r
-			ret
-	#endasm
-}
-
-/* both drawn where they moved */
-void f_show (void) {
-	#asm
-			xor a
-			ld  (_fi), a
-		.fsh_1                          ; moved or changed: rubbed out
-			call _f_load
-			call fframe
-			ld  hl, CDF
-			cp  (hl)
-			jr  nz, fsh_ch
-			ld  a, (CX)
-			ld  hl, CDX
-			cp  (hl)
-			jr  nz, fsh_ch
-			ld  a, (CY)
-			ld  hl, CDY
-			cp  (hl)
-			jr  z, fsh_n1
-		.fsh_ch
-			ld  a, (CDF)
-			cp  254
-			jr  nc, fsh_nr
-			xor a
-			ld  (_t_tile), a
-			call fcells
-		.fsh_nr
-			ld  a, 254
-			ld  (CDF), a
-			call _f_save
-		.fsh_n1
+			ld  (ix+MS_FR), l
+			ld  (ix+MS_FR+1), h
+			ld  (ix+MS_ON), 1
 			ld  hl, _fi
 			inc (hl)
 			ld  a, (hl)
 			cp  2
 			jr  c, fsh_1
-			xor a
-			ld  (_fi), a
-		.fsh_2                          ; and drawn again
-			call _f_load
-			ld  a, (CDF)
-			cp  254
-			jr  nz, fsh_n2
-			call fframe
-			ld  (CDF), a
-			ld  a, (CX)
-			ld  (CDX), a
-			ld  a, (CY)
-			ld  (CDY), a
-			ld  a, 1
-			ld  (_t_tile), a
-			call fcells
-			call _f_save
-		.fsh_n2
-			ld  hl, _fi
-			inc (hl)
-			ld  a, (hl)
-			cp  2
-			jr  c, fsh_2
+			jp  _ms_update
 	#endasm
 }
 
@@ -898,7 +836,7 @@ void f_say (void) {
 	t_row = 10; t_attr = 0x47; ex_centre ();
 	sp_UpdateNow ();
 	wait_key ();
-	t_row = 10; t_col = 3; t_attr = 0x07; sp_s = f_blank; print_str ();
+	t_row = 10; t_col = 3; t_attr = 0x47; sp_s = f_blank; print_str ();
 	sp_UpdateNow ();
 }
 
@@ -913,10 +851,11 @@ void f_turn (void) {
 /* one round: 1 if Phantomasa wins it */
 unsigned char f_one (void) {
 	story_play (ST_ARENA);
+	ms_clear ();                        /* a new arena under them */
 	for (fi = 0; fi < 2; ++ fi) {
 		f_load ();
 		c_x = fi ? 21 : 8; c_y = F_GROUND; c_s = FS_STAND; c_e = 10; c_ak = 0;
-		c_df = 255; c_wk = 0; c_fw = fi ? 255 : 1;
+		c_wk = 0; c_fw = fi ? 255 : 1;
 		f_save ();
 	}
 	ai_wait = 8; ai_t = 0; ai_act = 0; f_old = 1;
@@ -926,7 +865,7 @@ unsigned char f_one (void) {
 	++ t_col; t_num = f_round + 1; print_num2 ();
 	sp_UpdateNow ();
 	wf_n = 50; wait_frames ();
-	t_row = 10; t_col = 3; t_attr = 0x07; sp_s = f_blank; print_str ();
+	t_row = 10; t_col = 3; t_attr = 0x47; sp_s = f_blank; print_str ();
 	while (F0 [2] != FS_KO && F1 [2] != FS_KO) {
 		++ f_tick;
 		fi = 0; f_turn ();
@@ -947,6 +886,10 @@ unsigned char f_one (void) {
 void ex_fight (void) {
 	ex_keys ();
 	ek_m = sp_LookupKey ('m');
+	for (gi = 0; gi < 2; ++ gi) {       /* the fighters: metasprites */
+		ms_w (gi) = FR_W; ms_h (gi) = FR_H; ms_ink (gi) = 1;
+		ms_bg (gi) = gi ? f_bg1 : f_bg0;
+	}
 	while (1) {
 		story_play (ST_ARENA);
 		f_pw = f_cw = 0; f_round = 0;

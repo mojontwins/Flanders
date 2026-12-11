@@ -167,6 +167,7 @@ config.section.Damage = Daño
 config.section.Baddies = Enemigos
 config.section.Keys = Teclas
 config.section.Memory = Memoria
+config.section.Code = Código
 config.section.Sound = Sonido
 
 menu.close_view = Cerrar esta vista
