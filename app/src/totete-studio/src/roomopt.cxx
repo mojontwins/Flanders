@@ -18,6 +18,16 @@ typedef int Grid [RH][RW];
 
 void paint (const std::vector<RoomObj> &objs, Grid g) {
 	for (const RoomObj &o : objs) {
+		if (o.kind == "art") {
+			const ArtPiece *a = art_get (o.name);
+			if (a)
+				for (int r = 0; r < a->h && o.y + r < RH; r ++)
+					for (int c = 0; c < a->w && o.x + c < RW; c ++) {
+						int v = a->cells [r * a->w + c];
+						if (v >= 0) g [o.y + r][o.x + c] = ((152 + (v & 15)) << 8) | ArtPiece::attr_of (v);
+					}
+			continue;
+		}
 		if (o.kind.empty () || o.code == 255) continue;
 		int x2 = o.kind == "char" ? o.x : o.x2, y2 = o.kind == "char" ? o.y : o.y2;
 		int w = o.kind == "pattern" ? std::max (1, o.w) : 1, h = o.kind == "pattern" ? std::max (1, o.h) : 1;
@@ -42,6 +52,7 @@ struct Field {
 
 int cost_of (const RoomObj &o) {
 	if (o.kind == "char") return 5;
+	if (o.kind == "art") { const ArtPiece *a = art_get (o.name); return 3 + (a ? art_bytes (*a) : 0); }
 	if (o.kind == "pattern" && o.x2 - o.x + 1 == o.w && o.y2 - o.y + 1 == o.h) return 5;
 	return o.kind.empty () ? 0 : 7;
 }
@@ -132,9 +143,20 @@ bool room_optimise (const RoomSet &set, int room, std::vector<RoomObj> &out) {
 	const RoomDesign &d = set.rooms [room];
 	std::vector<RoomObj> all = d.objects (), keep, walls, draw;
 	/* comments stay first; invisible walls last, if nothing covers them later */
+	std::vector<RoomObj> arts;          /* block art: last, over the rest, if nothing drawn later covers it */
 	for (size_t i = 0; i < all.size (); i ++) {
 		const RoomObj &o = all [i];
 		if (o.kind.empty ()) { keep.push_back (o); continue; }
+		if (o.kind == "art") {
+			for (size_t j = i + 1; j < all.size (); j ++) {
+				const RoomObj &p = all [j];
+				if (p.kind.empty () || p.kind == "art" || p.code == 255) continue;
+				int px2 = p.kind == "char" ? p.x : p.x2, py2 = p.kind == "char" ? p.y : p.y2;
+				if (p.x <= o.x2 && px2 >= o.x && p.y <= o.y2 && py2 >= o.y) return false;
+			}
+			arts.push_back (o);
+			continue;
+		}
 		if (o.code != 255) { draw.push_back (o); continue; }
 		for (size_t j = i + 1; j < all.size (); j ++) {
 			const RoomObj &p = all [j];
@@ -209,6 +231,7 @@ bool room_optimise (const RoomSet &set, int room, std::vector<RoomObj> &out) {
 	if (draw.empty ()) return false;
 	out = keep;
 	out.insert (out.end (), bestv.begin (), bestv.end ());
+	out.insert (out.end (), arts.begin (), arts.end ());
 	out.insert (out.end (), walls.begin (), walls.end ());
 	return true;
 }

@@ -32,7 +32,10 @@
  *   screen NAME ... end         cells, drawn by "draw":
  *     char X Y TILE ATTR | rect X Y TILE ATTR X2 Y2 |
  *     strip X Y ATTR TILE TILE... | png FILE (gfx/FILE, 256 x 192, two
- *     colours a cell, each cell one of the tiles: Spectrum only)
+ *     colours a cell, each cell one of the tiles: Spectrum only) |
+ *     art NAME X Y (gfx/art/NAME.png, block art: art.c)
+ *   The block cells (tiles 152-167) of a screen may go out as one piece of
+ *   block art (op 14), where that is smaller.
  *
  *   figure NAME W H ... end     H lines of W cells TILE/ATTR, for "move";
  *   figure NAME from SCREEN X Y W H     or cut from a screen
@@ -240,6 +243,39 @@ static void screen_ops (Screen *s, Buf *b) {
 	free (runs.b);
 }
 
+/* the same, the block cells (tiles 152-167, no FLASH) as one piece of
+   block art (14 r c stream; art.c) after the rest (whose strips may span
+   them: the art goes over) */
+static void screen_ops_blk (Screen *s, Buf *b) {
+	int x, y, x0 = 32, y0 = 24, x1 = -1, y1 = -1;
+	Screen rest = *s;
+	for (y = 0; y < 24; y ++)
+		for (x = 0; x < 32; x ++) {
+			int t = s->tile [y][x];
+			if ((t & 0x8000) || t < 152 || t > 167 || (s->attr [y][x] & 0x80)) continue;
+			if (x < x0) x0 = x;
+			if (x > x1) x1 = x;
+			if (y < y0) y0 = y;
+			if (y > y1) y1 = y;
+			rest.tile [y][x] = 0x8000;
+		}
+	screen_ops (&rest, b);
+	if (x1 >= 0) {
+		short c [24 * 32];
+		int w = x1 - x0 + 1;
+		b->n --;                        /* (its END: after the art) */
+		for (y = y0; y <= y1; y ++)
+			for (x = x0; x <= x1; x ++) {
+				int t = s->tile [y][x], a = s->attr [y][x];
+				c [(y - y0) * w + x - x0] = (rest.tile [y][x] & 0x8000) && !(t & 0x8000)
+					? (t - 152) | (a & 7) << 4 | ((a >> 3) & 7) << 7 | ((a >> 6) & 1) << 10 : -1;
+			}
+		buf_add (b, 0x14); buf_add (b, y0); buf_add (b, x0);
+		art_encode (c, w, y1 - y0 + 1, b);
+		buf_add (b, 0);
+	}
+}
+
 static void keep_tile (Project *p, int t) {
 	if (t >= 0 && t < 256) p->tile_keep [t] = 1;
 }
@@ -324,7 +360,18 @@ void stories_compile (Project *p) {
 				int x = word_num (w [1], 31, "X"), y = word_num (w [2], 23, "Y"), a = word_num (w [3], 255, "attr");
 				if (x + n - 4 > 32) die (F, L, "strip: past column 31");
 				for (j = 4; j < n; j ++) { cs->tile [y][x + j - 4] = word_num (w [j], 255, "tile"); cs->attr [y][x + j - 4] = a; }
-			} else die (F, L, "in a screen: char, rect, strip, png or end");
+			} else if (!strcmp (w [0], "art") && n == 4) {
+				Art *a = &p->art [art_load (p, w [1], F, L)];
+				int x = word_num (w [2], 31, "X"), y = word_num (w [3], 23, "Y"), xx, yy;
+				if (x + a->w > 32 || y + a->h > 24) die (F, L, "art %s (%dx%d cells): past the screen", a->name, a->w, a->h);
+				for (yy = 0; yy < a->h; yy ++)
+					for (xx = 0; xx < a->w; xx ++) {
+						int v = a->cell [yy * 32 + xx];
+						if (v < 0) continue;
+						cs->tile [y + yy][x + xx] = 152 + (v & 15);
+						cs->attr [y + yy][x + xx] = ((v >> 4) & 7) | ((v >> 7) & 7) << 3 | ((v >> 10) & 1) << 6;
+					}
+			} else die (F, L, "in a screen: char, rect, strip, png, art or end");
 			continue;
 		}
 		if (state == 3) {                           /* a story */
@@ -461,13 +508,33 @@ void stories_compile (Project *p) {
 		offs [i] = data.n;
 		buf_addn (&data, body [i].b, body [i].n);
 	}
-	for (i = 0; i < nscr; i ++) {
-		int x, y;
-		if (!scr [i].used) continue;
-		scr [i].off = data.n;
-		for (y = 0; y < 24; y ++) for (x = 0; x < 32; x ++)
-			if (!(scr [i].tile [y][x] & 0x8000)) keep_tile (p, scr [i].tile [y][x]);
-		screen_ops (&scr [i], &data);
+	{       /* block art in the screens: where it is smaller, if it pays for
+		   the decoder (or the rooms have it in anyway) */
+		int gain = 0, use;
+		char blk [MAXS];
+		for (i = 0; i < nscr; i ++) {
+			Buf a = {0}, c = {0};
+			blk [i] = 0;
+			if (!scr [i].used || p->cpc || !art_engine (p)) continue;
+			screen_ops (&scr [i], &a);
+			screen_ops_blk (&scr [i], &c);
+			if (c.n < a.n) { blk [i] = 1; gain += a.n - c.n; }
+			free (a.b); free (c.b);
+		}
+		use = gain && (p->art_used || gain > BLK_DECODER);
+		for (i = 0; i < nscr; i ++) {
+			int x, y;
+			if (!scr [i].used) continue;
+			scr [i].off = data.n;
+			for (y = 0; y < 24; y ++) for (x = 0; x < 32; x ++)
+				if (!(scr [i].tile [y][x] & 0x8000)) keep_tile (p, scr [i].tile [y][x]);
+			if (use && blk [i]) screen_ops_blk (&scr [i], &data);
+			else screen_ops (&scr [i], &data);
+		}
+		if (use) {
+			p->art_used = 1;
+			info ("stories: block art saves %d bytes", gain);
+		}
 	}
 	/* fill the draw offsets: walk the ops of each story */
 	for (i = 0; i < nst; i ++) {

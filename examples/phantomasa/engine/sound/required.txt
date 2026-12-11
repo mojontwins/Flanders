@@ -1,8 +1,0 @@
-# The effects the engine plays itself: every game's sound/sfx.txt needs
-# them (more are fine: SFX_NAME for your code, SOUND NAME in the script).
-JUMP        # jumping
-LAND        # landing after a jump or a fall
-DIE         # losing a life (back where you came in)
-HIT         # hurt: a life lost flickering, or energy drained
-DRIP        # a drop splashes
-TOGGLE      # toggle cells switch

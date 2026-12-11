@@ -10,6 +10,7 @@
  *   (and the editors' own: see below)
  *   type:TEXT complete gotodef:WORD goto:LINE find:RX findproj:RX save
  *   storyplay storycheck storysel:NAME storypaint:CX,CY storyblocks:QX,QY,COLOUR[,BRIGHT] (the stories editor)
+ *   roomblock:QX,QY,COLOUR[,BRIGHT[,ERASE]] roompiece:NAME,CX,CY roomsavepiece:NAME (block art in a room)
  *   quit
  */
 #include "mainwin.h"
@@ -110,6 +111,9 @@ static void step (void *) {
 		else if (c == "roomlayer") { RoomEditor *r = dynamic_cast<RoomEditor *> (W->current ()); if (r) r->set_layer (atoi (a.c_str ())); }
 		else if (c == "roomsel") { RoomEditor *r = dynamic_cast<RoomEditor *> (W->current ()); if (r) { r->set_tool (0); r->select (atoi (a.c_str ())); } }
 		else if (c == "roomtool") { RoomEditor *r = dynamic_cast<RoomEditor *> (W->current ()); int t1, t2, w1 = 1, h1 = 1; if (r && sscanf (a.c_str (), "%d,%d,%d,%d", &t1, &t2, &w1, &h1) >= 2) { r->tile = t2; r->pw = w1; r->ph = h1; r->set_tool (t1); } }
+		else if (c == "roomblock") { RoomEditor *r = dynamic_cast<RoomEditor *> (W->current ()); int a1, b1, c1, d1 = 0, e1 = 0; if (r && sscanf (a.c_str (), "%d,%d,%d,%d,%d", &a1, &b1, &c1, &d1, &e1) >= 3) r->test_block (a1, b1, c1, d1, e1); }
+		else if (c == "roompiece") { RoomEditor *r = dynamic_cast<RoomEditor *> (W->current ()); char n [100]; int a1, b1; if (r && sscanf (a.c_str (), "%99[^,],%d,%d", n, &a1, &b1) == 3) { r->piece = n; r->set_tool (6); r->put_piece (a1, b1); } }
+		else if (c == "roomsavepiece") { RoomEditor *r = dynamic_cast<RoomEditor *> (W->current ()); if (r) { printf ("roomsavepiece %s: %s\n", a.c_str (), r->save_piece_as (a) ? "ok" : "refused"); fflush (stdout); } }
 		else if (c == "roomsolid") { RoomEditor *r = dynamic_cast<RoomEditor *> (W->current ()); if (r) { r->solid = true; r->redraw (); } }
 		else if (c == "mapadd") { MapEditor *m = dynamic_cast<MapEditor *> (W->current ()); if (m) m->test_add (); }
 		else if (c == "resize") { int w = 0, h = 0; sscanf (a.c_str (), "%dx%d", &w, &h); W->resize (W->x (), W->y (), w, h); }

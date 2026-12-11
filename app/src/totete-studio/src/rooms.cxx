@@ -8,6 +8,142 @@
 #include <sstream>
 #include <cstring>
 #include <cstdlib>
+#include <map>
+#include <filesystem>
+#include <algorithm>
+#include <cstdio>
+#include <FL/Fl_Image.H>
+extern "C" {
+#include "totete.h"
+}
+
+/* ====================================================================== */
+/* Block art                                                               */
+/* ====================================================================== */
+
+static std::string g_art_gfx;
+static std::map<std::string, ArtPiece> g_art;
+
+void art_dir (const std::string &gfx0) {
+	std::string gfx = std::filesystem::path (gfx0).lexically_normal ().string ();
+	while (gfx.size () > 1 && (gfx.back () == '/' || gfx.back () == '\\')) gfx.pop_back ();
+	if (gfx != g_art_gfx) { g_art.clear (); g_art_gfx = gfx; }
+}
+const std::string &art_dir () { return g_art_gfx; }
+
+static std::string art_path (const std::string &name) { return join (join (g_art_gfx, "art"), name + ".png"); }
+
+static int zx_index (const unsigned char *c) {
+	int best = 0, bd = 1 << 30;
+	for (int i = 0; i < 16; i ++) {
+		unsigned char r, g, b;
+		int v = (i & 8) ? 255 : 205;
+		r = (i & 2) ? v : 0; g = (i & 4) ? v : 0; b = (i & 1) ? v : 0;
+		int d = (c [0] - r) * (c [0] - r) + (c [1] - g) * (c [1] - g) + (c [2] - b) * (c [2] - b);
+		if (d < bd) { bd = d; best = i; }
+	}
+	return best;
+}
+
+/* as art.c reads it (leniently: a cell it would refuse takes its first two
+   colours) */
+static bool art_read (const std::string &path, ArtPiece &a) {
+	Fl_PNG_Image img (path.c_str ());
+	if (img.fail () || img.w () % 8 || img.h () % 8 || !img.w () || !img.data () || !img.data () [0]) return false;
+	const unsigned char *d = (const unsigned char *) img.data () [0];
+	int depth = img.d (), ld = img.ld () ? img.ld () : img.w () * depth;
+	a.w = img.w () / 8; a.h = img.h () / 8;
+	a.cells.assign (a.w * a.h, -1);
+	for (int cy = 0; cy < a.h; cy ++)
+		for (int cx = 0; cx < a.w; cx ++) {
+			int qc [4], nt = 0;
+			for (int q = 0; q < 4; q ++) {
+				const unsigned char *p = d + (cy * 8 + (q >> 1) * 4 + 1) * ld + (cx * 8 + (q & 1) * 4 + 1) * depth;
+				bool op = depth == 4 ? p [3] >= 128 : depth == 2 ? p [1] >= 128 : true;
+				unsigned char c [3] = { p [0], depth >= 3 ? p [1] : p [0], depth >= 3 ? p [2] : p [0] };
+				qc [q] = op ? zx_index (c) : -1;
+				if (qc [q] < 0) nt ++;
+			}
+			if (nt == 4) continue;
+			int cols [2] = { -1, -1 }, br = 0;
+			for (int q = 0; q < 4; q ++) {
+				int k = qc [q] < 0 ? 0 : qc [q] & 7;
+				if (k && qc [q] >= 8) br = 1;
+				if (cols [0] < 0) cols [0] = k;
+				else if (k != cols [0] && cols [1] < 0) cols [1] = k;
+			}
+			if (cols [1] < 0) cols [1] = cols [0];
+			static const int bit [4] = { 2, 1, 8, 4 };
+			int code = 0;
+			for (int q = 0; q < 4; q ++) if ((qc [q] < 0 ? 0 : qc [q] & 7) == cols [1] && cols [1] != cols [0]) code |= bit [q];
+			a.cells [cy * a.w + cx] = (short) (code | cols [1] << 4 | cols [0] << 7 | br << 10);
+		}
+	a.ok = true;
+	return true;
+}
+
+const ArtPiece *art_get (const std::string &name) {
+	auto it = g_art.find (name);
+	std::string path = art_path (name);
+	long long st = file_stamp (path);
+	if (it != g_art.end () && (it->second.mine || it->second.stamp == st)) return it->second.ok ? &it->second : nullptr;
+	ArtPiece a;
+	a.stamp = st;
+	if (st) art_read (path, a);
+	g_art [name] = a;
+	return a.ok ? &g_art [name] : nullptr;
+}
+
+void art_put (const std::string &name, const ArtPiece &p) {
+	ArtPiece a = p;
+	a.ok = true; a.mine = true;
+	g_art [name] = a;
+}
+
+void art_forget (const std::string &name) { g_art.erase (name); }
+
+bool art_save (const std::string &name, const ArtPiece &p) {
+	if (p.w < 1 || p.h < 1) return false;
+	make_dir (join (g_art_gfx, "art"));
+	std::vector<unsigned char> px ((size_t) p.w * 8 * p.h * 8 * 4, 0);
+	for (int cy = 0; cy < p.h; cy ++)
+		for (int cx = 0; cx < p.w; cx ++) {
+			int v = p.cells [cy * p.w + cx];
+			if (v < 0) continue;
+			int code = v & 15, br = (v >> 10) & 1;
+			for (int y = 0; y < 8; y ++)
+				for (int x = 0; x < 8; x ++) {
+					static const int bit [4] = { 2, 1, 8, 4 };
+					bool ink = code & bit [(y / 4) * 2 + x / 4];
+					int c = ink ? (v >> 4) & 7 : (v >> 7) & 7;
+					unsigned char *o = &px [(((size_t) cy * 8 + y) * p.w * 8 + cx * 8 + x) * 4];
+					int lv = (br && c) ? 255 : 205;
+					o [0] = (c & 2) ? lv : 0; o [1] = (c & 4) ? lv : 0; o [2] = (c & 1) ? lv : 0; o [3] = 255;
+				}
+		}
+	std::string path = art_path (name);
+	if (fl_write_png (path.c_str (), (const char *) px.data (), p.w * 8, p.h * 8, 4) != 0) return false;
+	ArtPiece a = p;
+	a.ok = true; a.mine = false; a.stamp = file_stamp (path);
+	g_art [name] = a;
+	return true;
+}
+
+std::vector<std::string> art_names () {
+	std::vector<std::string> v;
+	for (const std::string &f : list_dir (join (g_art_gfx, "art")))
+		if (f.size () > 4 && f.substr (f.size () - 4) == ".png") v.push_back (f.substr (0, f.size () - 4));
+	std::sort (v.begin (), v.end ());
+	return v;
+}
+
+int art_bytes (const ArtPiece &p) {
+	Buf b = {0};
+	art_encode (p.cells.data (), p.w, p.h, &b);
+	int n = b.n;
+	free (b.b);
+	return n;
+}
 
 void zx_colour (int i, unsigned char &r, unsigned char &g, unsigned char &b) {
 	int v = (i & 8) ? 255 : 215;
@@ -65,6 +201,11 @@ static std::vector<std::string> words (const std::string &l) {
 
 bool RoomSet::load (const std::string &rt, const std::string &png) {
 	path = rt;
+	{
+		std::string g = rt;
+		size_t k = g.find_last_of ("/\\");
+		art_dir (k == std::string::npos ? "." : g.substr (0, k));
+	}
 	rooms.clear ();
 	head.clear ();
 	load_tiles (png);
@@ -158,6 +299,19 @@ static void objects (const RoomDesign &d, Screen &s) {
 		else if (w [0] == "rect" && v.size () >= 6) fill (s, v [0], v [1], v [4], v [5], v [2], v [3], 1, 1, false);
 		else if (w [0] == "zigzag" && v.size () >= 6) fill (s, v [0], v [1], v [4], v [5], v [2], v [3], 1, 1, true);
 		else if (w [0] == "pattern" && v.size () >= 8) fill (s, v [0], v [1], v [4], v [5], v [2], v [3], std::max (1, v [6]), std::max (1, v [7]), false);
+		else if (w [0] == "art" && w.size () >= 4) {
+			const ArtPiece *a = art_get (w [1]);
+			int x = atoi (w [2].c_str ()), y = atoi (w [3].c_str ());
+			if (a)
+				for (int r = 0; r < a->h; r ++)
+					for (int c = 0; c < a->w; c ++) {
+						int v = a->cells [r * a->w + c];
+						if (v < 0 || y + r > 21 || x + c > 31) continue;
+						s.tile [y + r][x + c] = (unsigned char) (152 + (v & 15));
+						s.attr [y + r][x + c] = (unsigned char) ArtPiece::attr_of (v);
+						s.drawn [y + r][x + c] = true;
+					}
+		}
 	}
 }
 
@@ -213,6 +367,7 @@ std::string RoomObj::line () const {
 	if (kind == "char") snprintf (b, sizeof b, "char %d %d %d %d", x, y, code, attr);
 	else if (kind == "rect" || kind == "zigzag") snprintf (b, sizeof b, "%s %d %d %d %d %d %d", kind.c_str (), x, y, code, attr, x2, y2);
 	else if (kind == "pattern") snprintf (b, sizeof b, "pattern %d %d %d %d %d %d %d %d", x, y, code, attr, x2, y2, w, h);
+	else if (kind == "art") snprintf (b, sizeof b, "art %s %d %d", name.c_str (), x, y);
 	else return raw;
 	return b;
 }
@@ -234,6 +389,12 @@ std::vector<RoomObj> RoomDesign::objects () const {
 		if (!w.empty () && w [0] == "char" && n.size () >= 4) { o.kind = "char"; o.x = o.x2 = n [0]; o.y = o.y2 = n [1]; o.code = n [2]; o.attr = n [3]; }
 		else if (!w.empty () && (w [0] == "rect" || w [0] == "zigzag") && n.size () >= 6) { o.kind = w [0]; o.x = n [0]; o.y = n [1]; o.code = n [2]; o.attr = n [3]; o.x2 = n [4]; o.y2 = n [5]; }
 		else if (!w.empty () && w [0] == "pattern" && n.size () >= 8) { o.kind = "pattern"; o.x = n [0]; o.y = n [1]; o.code = n [2]; o.attr = n [3]; o.x2 = n [4]; o.y2 = n [5]; o.w = n [6]; o.h = n [7]; }
+		else if (!w.empty () && w [0] == "art" && w.size () >= 4) {
+			const ArtPiece *a = art_get (w [1]);
+			o.kind = "art"; o.name = w [1]; o.x = atoi (w [2].c_str ()); o.y = atoi (w [3].c_str ());
+			o.w = a ? a->w : 1; o.h = a ? a->h : 1;
+			o.x2 = o.x + o.w - 1; o.y2 = o.y + o.h - 1;
+		}
 		else o.raw = l;
 		v.push_back (o);
 	}

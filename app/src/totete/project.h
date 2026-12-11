@@ -19,6 +19,19 @@
 #define MAX_SFX_STEPS   32
 #define MAX_OPTS        96
 
+/* gfx/art/NAME.png: a piece of block art (art.c) */
+#define MAX_ART         64
+typedef struct {
+	char name [64];
+	int w, h;                           /* in cells */
+	short cell [24 * 32];               /* -1: transparent; else ROM block
+	                                       code 0-15 | ink << 4 | paper << 7
+	                                       | BRIGHT << 10 */
+	Buf enc;                            /* the BLK stream, W first */
+	int refs;                           /* "art NAME" lines (rooms, script) */
+	int idx;                            /* shared: its index in art_off */
+} Art;
+
 typedef struct {
 	char name [64];
 	int hdr [2];                        /* backdrop (1.. among bg rooms), HDR1 */
@@ -143,6 +156,11 @@ typedef struct {
 	                                       instruments (z80asm) */
 	int mus_max;                        /* CPC: the biggest .mus, unpacked */
 
+	/* block art (art.c) */
+	Art art [MAX_ART];
+	int nart, nshared;
+	int art_used;                       /* the engine's BLK decoder is in */
+
 	/* engine/config.def (configdef.c) */
 	CfgOpt opt [MAX_OPTS];
 	int nopts;
@@ -161,6 +179,17 @@ void project_open (Project *p, const char *dir, const char *engine);
 int obj_encode (Project *p, char **w, int nw, Buf *out, unsigned char *tiles,
                 const char *file, int line);
 void conv_run (Project *p);
+
+/* art.c */
+#define BLK_DECODER     170             /* about the decoder's bytes (and its hooks) */
+int art_engine (Project *p);
+void art_reset (Project *p);
+void art_prescan (Project *p);
+int art_load (Project *p, const char *name, const char *file, int line);
+void art_encode (const short *cells, int w, int h, Buf *out);
+int art_obj (Project *p, char **w, int nw, Buf *out, unsigned char *tiles,
+             const char *file, int line, int maxrow);
+void art_write (Project *p, FILE *f);
 
 /* scc.c */
 void script_compile (Project *p);

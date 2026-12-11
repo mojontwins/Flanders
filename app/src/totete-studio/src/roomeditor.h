@@ -13,6 +13,12 @@
  *   behaviour's shape (list.txt), the handles of their parameters; drag
  *   them. Add, Delete, and the numbers in the panel. The player's start,
  *   in the start room, is dragged too.
+ * Blocks (5): paint 4 x 4 pixels with the ROM block graphics on the room's
+ *   own block art (gfx/art/room_NAME.png, the object "art room_NAME X Y",
+ *   cut to what is painted); Ctrl erases a cell (see-through), Shift
+ *   paints its paper, the right button takes a colour. Save as piece:
+ *   that art as gfx/art/NAME.png, a piece of its own. Piece (6): put the
+ *   chosen piece of gfx/art (an object "art NAME X Y").
  * Optimise: the same drawing in fewer bytes (roomopt.h).
  * Grid (G), solid cells (K), Ctrl+Z / Ctrl+Y undo / redo. The panel
  *   previews the piece the tool draws; on the room it follows the mouse.
@@ -71,7 +77,9 @@ class RoomEditor : public Editor {
 	RoomCanvas *canvas;
 	Fl_Group *panel, *p_tiles, *p_bad;
 	Fl_Button *l_tiles, *l_bad;
-	Fl_Button *t_btn [5];
+	Fl_Button *t_btn [7];
+	Fl_Choice *c_piece;
+	Fl_Button *b_mkpiece;
 	TilePicker *picker;
 	PiecePreview *preview;           // the piece the tool draws
 	Fl_Spinner *s_w, *s_h, *s_hdr1;
@@ -88,7 +96,16 @@ class RoomEditor : public Editor {
 	Fl_Button *b_badd, *b_bdel, *b_start;
 	Fl_Box *bnote, *l_v [5];
 
-	struct Snap { std::vector<RoomObj> objs; std::vector<Baddie> bads; int bg, hdr1, sx, sy; std::string start; };
+	/* the room's own block art: 32 x 22 cells (ArtPiece's values) */
+	std::string lay_name;               // room_NAME
+	std::vector<short> lay;
+	bool lay_touched = false;           // painted since read: its png is written on saving
+	void lay_load ();                   // from its object and piece
+	void lay_piece ();                  // lay -> the piece in memory (cut)
+	void lay_apply ();                  // and its object (made, moved, gone)
+	void lay_sync ();                   // the object moved or went: lay follows
+
+	struct Snap { std::vector<RoomObj> objs; std::vector<Baddie> bads; int bg, hdr1, sx, sy; std::string start; std::vector<short> lay; };
 	std::vector<Snap> undo_s, redo_s;
 
 	void build_panel (int x, int y, int w, int h);
@@ -103,7 +120,8 @@ class RoomEditor : public Editor {
 	const Behaviour *behaviour (const std::string &name) const;
 	int figure (const std::string &name) const;
 public:
-	int tool = 1;                       // 0 select 1 char 2 rect 3 pattern 4 zigzag
+	int tool = 1;                       // 0 select 1 char 2 rect 3 pattern 4 zigzag 5 blocks 6 piece
+	std::string piece;                  // the piece tool 6 puts
 	int layer = 0;                      // 0 tiles 1 baddies
 	int tile = 0, attr = 0x07, pw = 1, ph = 1;
 	int sel = -1, bsel = -1;
@@ -137,6 +155,12 @@ public:
 	void pick (int cx, int cy);         // right click: tile and colour of a cell
 	void add_object (const RoomObj &o);
 	void paint_char (int cx, int cy);
+	void paint_block (int qx, int qy, int button, bool shift, bool erase);   // a quarter of a cell
+	bool blocks_ready ();               // tiles 152-167 are the ROM block graphics
+	void put_piece (int cx, int cy);
+	void save_piece ();                 // the room's block art as a piece of its own
+	bool save_piece_as (const std::string &name);
+	void fill_pieces ();
 	void move_selected (int dx, int dy);
 	void delete_selected ();
 	void optimise ();                   // the same drawing in fewer bytes
@@ -149,8 +173,10 @@ public:
 	/* the piece of the tool (char / rect: the tile; pattern: W x H; zigzag:
 	   the pair), cols x rows cells at X, Y, z pixels a Spectrum pixel */
 	void draw_piece (int X, int Y, int z, int cols, int rows) const;
+	void draw_art (const ArtPiece &a, int X, int Y, int z) const;
 	/* for tests */
 	void test_rect (int x, int y, int x2, int y2);
 	void test_baddie (const std::string &beh);
 	int test_count () const { return (int) objs.size (); }
+	void test_block (int qx, int qy, int c, int bright, int erase);
 };

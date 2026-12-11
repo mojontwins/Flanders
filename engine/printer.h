@@ -220,6 +220,8 @@ void cls_area (void) {
 /*     0x40|(W-1)<<3|(H-1)     pattern: (X,Y)-(X2,Y2) filled with it       */
 /*     TYPE 2                  zigzag: (X,Y)-(X2,Y2) filled with CODE and  */
 /*                             CODE+1 taking turns, row by row staggered   */
+/*   X Y 3 N                   block art: the shared piece N (art_off)     */
+/*   X Y 4 STREAM              block art: the piece here (blk_draw)        */
 /*   0xFF ends the room.                                                   */
 /* ====================================================================== */
 
@@ -304,6 +306,108 @@ void room_fill (void) {
 	#endasm
 }
 
+#ifdef USE_ART
+/* block art (gfx/art, the tools' art.c): the BLK stream at HL drawn from
+   (t_row, t_col), each cell through blk_call (put_tile in rooms, put_raw
+   in stories); HL ends after the stream. Ops: 00nnnnnn skip n+1 cells,
+   01nnnnnn n+1 block codes (two a byte) in t_attr, 11nnnnnn the same after
+   a new t_attr, 10nnnnnn the last cell n+1 times more, 80 the end. */
+unsigned char blk_w, blk_i, blk_x0;
+void blk_draw (void) {
+	#asm
+			ld  a, (hl)                 ; the width
+			inc hl
+			ld  (_blk_w), a
+			xor a
+			ld  (_blk_i), a
+			ld  a, (_t_col)
+			ld  (_blk_x0), a
+		.blk_op
+			ld  a, (hl)
+			inc hl
+			cp  $80
+			ret z
+			ld  c, a
+			and $3F
+			inc a
+			ld  b, a                    ; B = n + 1
+			ld  a, c
+			and $C0
+			jr  z, blk_skip
+			cp  $80
+			jr  z, blk_rep
+			cp  $40
+			jr  z, blk_lit
+			ld  a, (hl)                 ; a new colour
+			inc hl
+			ld  (_t_attr), a
+		.blk_lit
+			ld  e, 0                    ; E = 1: the low nibble is next
+		.blk_ll
+			ld  a, (hl)
+			bit 0, e
+			jr  nz, blk_lo
+			rrca
+			rrca
+			rrca
+			rrca
+			jr  blk_nib
+		.blk_lo
+			inc hl
+		.blk_nib
+			and 15
+			add a, 152
+			ld  (_t_tile), a
+			call blk_put
+			ld  a, e
+			xor 1
+			ld  e, a
+			djnz blk_ll
+			or  a                       ; a high nibble last: its byte done
+			jr  z, blk_op
+			inc hl
+			jr  blk_op
+		.blk_rep
+			call blk_put
+			djnz blk_rep
+			jr  blk_op
+		.blk_skip
+			call blk_adv
+			djnz blk_skip
+			jr  blk_op
+		.blk_put
+			push hl
+			push de
+			push bc
+		.blk_call
+			call _put_tile              ; (the target: set by the callers)
+			pop bc
+			pop de
+			pop hl
+		.blk_adv                        ; the next cell of the piece
+			ld  a, (_t_col)
+			inc a
+			ld  (_t_col), a
+			ld  a, (_blk_i)
+			inc a
+			ld  (_blk_i), a
+			push hl
+			ld  hl, _blk_w
+			cp  (hl)
+			pop hl
+			ret nz
+			xor a
+			ld  (_blk_i), a
+			ld  a, (_blk_x0)
+			ld  (_t_col), a
+			ld  a, (_t_row)
+			inc a
+			ld  (_t_row), a
+			ret
+	#endasm
+}
+#endif
+
 /* the object at lp (not the end marker); lp ends after it. The script's
    DRAW uses it too. */
 void room_object (void) {
@@ -317,6 +421,43 @@ void room_object (void) {
 			inc hl
 			ld  c, (hl)                 ; C = type
 			inc hl
+	#ifdef USE_ART
+			ld  a, c                    ; 3: a shared piece of art, 4: one here
+			cp  3
+			jr  z, ro_art
+			cp  4
+			jr  nz, ro_noart
+		.ro_art
+			ld  a, (_ro_x)
+			ld  (_t_col), a
+			ld  a, (_ro_y)
+			ld  (_t_row), a
+			ld  de, _put_tile
+			ld  (blk_call + 1), de
+			ld  a, c
+			cp  4
+			jr  z, ro_art_here
+	#ifdef ART_SHARED
+			ld  a, (hl)
+			inc hl
+			ld  (_lp), hl
+			ld  l, a
+			ld  h, 0
+			add hl, hl
+			ld  de, _art_off
+			add hl, de
+			ld  a, (hl)
+			inc hl
+			ld  h, (hl)
+			ld  l, a
+			jp  _blk_draw
+	#endif
+		.ro_art_here
+			call _blk_draw
+			ld  (_lp), hl
+			ret
+		.ro_noart
+	#endif
 			ld  a, (hl)
 			ld  (_ro_code), a
 			inc hl

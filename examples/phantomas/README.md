@@ -97,3 +97,17 @@ v2_09 … v2_13, and the backdrop `bg mountains` they used).
 - the stones and trunks are the original's (tiles 208-219, `gfx/tiles.txt`
   keeps them and the logs, the water and the spikes the code draws).
 - COMPRESS_ROOMS is on (config.h) to make room for it.
+
+## Brujil: the Phantomas Engine rooms (phe_1 … phe_5, phe_sky)
+
+Five screens of the 2013 Phantomas Engine demo (br003, room02, room03,
+room05, room06; `design/pheng/demo_screens.png` has all its screens) go
+between bru_05 and bru_06 (`design/pheng/in_game.png`). Converted by
+`design/pheng/convert.py` (and `mapedit.py` for the map) with these rules:
+no broken bricks (the bru brick), no green dots, our water and grass, the
+yellow rocks as yellow stones (ab); the demo's bushes and the lightning are
+new tiles (220-226). Its slopes are whole steps a jump reaches (room03's
+staircase: 4 rows a step; room05's tower a row lower), and the edges meet
+bru_05 and bru_06 level. Above each one, a sky room (`phe_N_sky`, all on
+the design `phe_sky`, the demo's room 4; no baddies): up from any of them,
+down back. The baddies are the demo's (world.h), as linear bats and witches.

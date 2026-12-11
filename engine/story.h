@@ -20,6 +20,7 @@
  *   0F BYLIVES r c attr k (n s) x k     10 BORDER n
  *   11 CALL story               12 FLAG f v         13 DRAW lo hi (a
  *   screen: ops at stories + lo hi, up to their END)
+ *   14 ART r c stream (block art: blk_draw, printer.h)
  * Everything is drawn with put_raw: tiles and colours, no sprites.
  */
 
@@ -70,7 +71,11 @@ void story_play (unsigned char n) {
 
 		.st_run                         ; the ops, up to END
 			call stb
+	#ifdef USE_ART
+			cp  0x15
+	#else
 			cp  0x14
+	#endif
 			ret nc
 			add a, a
 			ld  l, a
@@ -88,6 +93,9 @@ void story_play (unsigned char n) {
 			defw st_end, st_cls, st_text, st_type, st_runs, st_wait, st_key, st_sound
 			defw st_move, st_stars, st_flash, st_lives, st_stripes, st_hud, st_strip, st_bylives
 			defw st_border, st_call, st_flag, st_draw
+	#ifdef USE_ART
+			defw st_art
+	#endif
 
 		.st_end
 			pop hl                      ; (not back to st_run)
@@ -409,6 +417,19 @@ void story_play (unsigned char n) {
 			ld  (hl), a
 	#endif
 			ret
+
+	#ifdef USE_ART
+		.st_art                         ; r c stream
+			call stb
+			ld  (_t_row), a
+			call stb
+			ld  (_t_col), a
+			ld  de, _put_raw
+			ld  (blk_call + 1), de
+			call _blk_draw
+			ld  (_st_p), hl
+			ret
+	#endif
 
 		.st_draw                        ; a screen
 			call stb

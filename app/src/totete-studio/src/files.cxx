@@ -38,6 +38,15 @@ long long file_stamp (const std::string &p) {
 	return (long long) t.time_since_epoch ().count () * 31 + (e ? 0 : (long long) sz);
 }
 bool dir_exists (const std::string &p) { std::error_code e; return fs::is_directory (p, e); }
+bool make_dir (const std::string &p) { std::error_code e; fs::create_directories (p, e); return fs::is_directory (p, e); }
+bool remove_file (const std::string &p) { std::error_code e; return fs::remove (p, e); }
+std::vector<std::string> list_dir (const std::string &p) {
+	std::vector<std::string> v;
+	std::error_code e;
+	for (auto it = fs::directory_iterator (p, e); !e && it != fs::directory_iterator (); it.increment (e))
+		if (it->is_regular_file (e)) v.push_back (it->path ().filename ().string ());
+	return v;
+}
 
 bool read_file (const std::string &path, std::string &out) {
 	std::ifstream f (path, std::ios::binary);

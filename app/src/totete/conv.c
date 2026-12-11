@@ -325,7 +325,7 @@ static void tprops_write (Project *p, FILE *f) {
 int obj_encode (Project *p, char **w, int nw, Buf *out, unsigned char *tiles,
                 const char *file, int line) {
 	int npar, v [8], i, k;
-	(void) p;
+	if (!strcmp (w [0], "art")) return art_obj (p, w, nw, out, tiles, file, line, 22);
 	if (!strcmp (w [0], "char")) { npar = 4; k = 0; }
 	else if (!strcmp (w [0], "rect")) { npar = 6; k = 1; }
 	else if (!strcmp (w [0], "zigzag")) { npar = 6; k = 2; }
@@ -792,6 +792,8 @@ void conv_run (Project *p) {
 	if (p->cpc) { cpc_palette_read (p); cpc_tiles_read (p); }
 	else tiles_read (p);
 	tprops_read (p);
+	art_reset (p);
+	art_prescan (p);
 	rooms_read (p);
 	figures_read (p);
 	map_read (p);
@@ -896,6 +898,8 @@ void conv_run (Project *p) {
 	fprintf (f, "#define PF_LEFT 6\n");
 	if (p->cpc ? cpc_has_dead () : has_dead) fprintf (f, "#define HAS_DEAD_FRAME\n");
 	if (packed) fprintf (f, "#define ROOMS_PACKED\n#define ROOM_BUF %d\n", rbuf);
+	if (p->art_used) fprintf (f, "#define USE_ART\n");
+	if (p->nshared) fprintf (f, "#define ART_SHARED\nextern unsigned int art_off [];\n");
 	sfx_write (p, f, 0);
 	if (p->cpc) {
 		static const char *kn [5] = { "KEY_LEFT", "KEY_RIGHT", "KEY_JUMP", "KEY_JUMP2", "KEY_FIRE" };
@@ -986,6 +990,7 @@ void conv_run (Project *p) {
 	}
 	fprintf (f, "\t._rooms_data\n");
 	asm_bytes (f, rooms.b, rooms.n);
+	art_write (p, f);
 	fprintf (f, "\t._map_off\n");
 	for (i = 0; i < p->nmap; i ++) fprintf (f, "\t\tdefw map_data + %d\n", moff [i]);
 	fprintf (f, "\t.map_data\n");

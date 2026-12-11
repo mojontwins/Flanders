@@ -191,6 +191,7 @@ StoryEditor::StoryEditor (int x, int y, int w, int h, const std::string &d) : Ed
 	dir = d;
 	path = join (dir, "gfx/stories.txt");
 	tileset.load_tiles (join (dir, "gfx/tiles.png"));
+	art_dir (join (dir, "gfx"));
 	for (const std::string &l : read_lines (join (dir, "config.h"))) {
 		config_define (l, "LIVES", lives);
 	}
@@ -563,6 +564,16 @@ void StoryEditor::screen_cells (const std::string &name, StCells &c, bool *bad) 
 		} else if (w [0] == "strip" && w.size () >= 5) {
 			int x = ival (w, 1), y = std::min (23, ival (w, 2));
 			for (size_t k = 4; k < w.size () && x < 32; k ++, x ++) { c.tile [y][x] = ival (w, k) & 255; c.attr [y][x] = ival (w, 3) & 255; }
+		} else if (w [0] == "art" && w.size () == 4) {      /* a piece of block art (gfx/art) */
+			const ArtPiece *a = art_get (w [1]);
+			int x0 = ival (w, 2), y0 = ival (w, 3);
+			if (!a) { if (bad) *bad = true; continue; }
+			for (int y = 0; y < a->h && y0 + y < 24; y ++)
+				for (int x = 0; x < a->w && x0 + x < 32; x ++) {
+					int v = a->cells [y * a->w + x];
+					if (v < 0) continue;
+					c.tile [y0 + y][x0 + x] = 152 + (v & 15); c.attr [y0 + y][x0 + x] = ArtPiece::attr_of (v);
+				}
 		}
 	}
 }

@@ -12,7 +12,7 @@ find_package (FLTK 1.4 REQUIRED CONFIG)
 # the totete tools, as a library
 set (TOOLS ${CMAKE_CURRENT_SOURCE_DIR}/../totete)
 add_library (totete STATIC
-	${TOOLS}/lib.c ${TOOLS}/util.c ${TOOLS}/conv.c ${TOOLS}/scc.c ${TOOLS}/stc.c ${TOOLS}/mktap.c
+	${TOOLS}/art.c ${TOOLS}/lib.c ${TOOLS}/util.c ${TOOLS}/conv.c ${TOOLS}/scc.c ${TOOLS}/stc.c ${TOOLS}/mktap.c
 	${TOOLS}/sfx.c ${TOOLS}/configdef.c ${TOOLS}/vendor/beeptune/song.c
 	${TOOLS}/roomzx0.c ${TOOLS}/wyz.c ${TOOLS}/cpc.c ${TOOLS}/vendor/zx0/optimize.c ${TOOLS}/vendor/zx0/compress.c ${TOOLS}/vendor/zx0/memory.c)
 target_include_directories (totete PUBLIC ${TOOLS})

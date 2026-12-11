@@ -10,6 +10,9 @@ std::string exe_dir ();                                 // the program's folder
 bool file_exists (const std::string &path);
 long long file_stamp (const std::string &path);   // changes when the file does (0: none)
 bool dir_exists (const std::string &path);
+bool make_dir (const std::string &path);                 // and its parents; true if it is there
+bool remove_file (const std::string &path);
+std::vector<std::string> list_dir (const std::string &path);   // the names in it (no folders)
 bool read_file (const std::string &path, std::string &out);
 bool write_file (const std::string &path, const std::string &text);
 std::vector<std::string> read_lines (const std::string &path);

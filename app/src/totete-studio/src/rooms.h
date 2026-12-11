@@ -10,14 +10,36 @@
 #include <string>
 #include <vector>
 
-/* an object of a room: char, rect, pattern, zigzag; anything else (a
+/* gfx/art/NAME.png: a piece of block art (the tools' art.c), w x h cells,
+   each -1 (transparent) or ROM block code 0-15 | ink << 4 | paper << 7 |
+   BRIGHT << 10. Read once (again when the file changes); an editor may put
+   a piece of its own in (art_put) that the file doesn't have yet. */
+struct ArtPiece {
+	int w = 0, h = 0;
+	std::vector<short> cells;
+	bool ok = false;
+	long long stamp = 0;
+	bool mine = false;                  // put by an editor: not read from the file
+	short at (int c, int r) const { return c >= 0 && r >= 0 && c < w && r < h ? cells [r * w + c] : (short) -1; }
+	static int attr_of (int v) { return ((v >> 4) & 7) | ((v >> 7) & 7) << 3 | ((v >> 10) & 1) << 6; }
+};
+void art_dir (const std::string &gfx);              // the project's gfx/ (RoomSet::load sets it)
+const std::string &art_dir ();
+const ArtPiece *art_get (const std::string &name);  // null: no such piece (or unreadable)
+void art_put (const std::string &name, const ArtPiece &p);
+void art_forget (const std::string &name);          // read from the file again next time
+bool art_save (const std::string &name, const ArtPiece &p);   // its png
+std::vector<std::string> art_names ();              // gfx/art/*.png
+int art_bytes (const ArtPiece &p);                  // its BLK stream (art.c)
+
+/* an object of a room: char, rect, pattern, zigzag, art; anything else (a
    comment) is kept as its line (kind "") */
 struct RoomObj {
-	std::string kind, raw;
+	std::string kind, raw, name;        // name: art's piece
 	int x = 0, y = 0, code = 0, attr = 0x47, x2 = 0, y2 = 0, w = 1, h = 1;
 	std::string line () const;
 	bool covers (int cx, int cy) const;
-	bool sized () const { return kind != "char"; }
+	bool sized () const { return kind != "char" && kind != "art"; }
 };
 
 struct RoomDesign {

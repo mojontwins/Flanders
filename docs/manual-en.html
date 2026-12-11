@@ -211,6 +211,40 @@ say), so keep drawing as you like and optimise at the end. To optimise
 every room and backdrop at once: right click an empty place of the
 <a href="#map">map</a>, <b>Optimise every drawing</b>.</p>
 
+<a name="blockart"></a>
+<h3>Block art</h3>
+<p>Besides tiles, a room can be painted freehand with the Spectrum's ROM block
+graphics (CHR$ 128-143, tiles 152-167 of tiles.png): each cell split into four
+4 x 4 pixel quarters, two colours a cell. Good for one-off decorations (a
+statue in a corner, a window, a sign) that would cost a lot of tiles.</p>
+<ul>
+<li><b>Blocks</b> (5): paint quarters on the room's own block art. Colour +
+BRIGHT is what you paint; as in the stories, a cell keeps two colours, so a
+third replaces the one fewer of its other quarters have. <b>Ctrl</b> erases a
+cell (it becomes see-through: the tiles under it show), <b>Shift</b> paints the
+cell's paper, the right button takes a colour. The colour still says what the
+cell is: BRIGHT makes it solid (FLASH isn't painted), so keep scenery
+non-bright. It is saved as <tt>gfx/art/room_NAME.png</tt>, cut to what is
+painted, and drawn by an object <tt>art room_NAME X Y</tt> (at the end of the
+list when it is new: move it up to draw tiles over it; moving the object moves
+the art).</li>
+<li><b>As piece…</b> turns the room's block art into a piece of its own,
+<tt>gfx/art/NAME.png</tt>: the object becomes <tt>art NAME X Y</tt>.</li>
+<li><b>Piece</b> (6) and the list beside it: click to put the chosen piece
+(<tt>art NAME X Y</tt>). The same piece can go in many rooms, in a story
+screen (<tt>art NAME X Y</tt> in <tt>screen</tt>) and in the script
+(<tt>DRAW art NAME X Y</tt>).</li>
+</ul>
+<p>A piece is a PNG you can draw anywhere: whole 8 x 8 cells, each quarter one
+of the Spectrum's colours, two colours a cell, transparent (alpha) for
+see-through cells (a cell is all see-through or not at all). In the game it is
+stored as a stream of block codes, two a byte, with the colour only where it
+changes, repeats and skips: a statue of 4 x 6 cells in two colours takes
+about 22 bytes. A piece used once is stored in its room (and COMPRESS_ROOMS
+packs it with the room); used more, once for all, and each use takes 4
+bytes. Its drawing code (about 190 bytes) is only in games that use block
+art. Spectrum only.</p>
+
 <h3>Baddies</h3>
 <p>Each baddie is drawn with its figure and the handles of its parameters
 (where it goes, how far): drag them. Add and Delete; the panel has the
@@ -369,6 +403,7 @@ spot), and the room looks right after dying too.</p>
 <tr><td><tt>DRAW rect X Y TILE ATTR X2 Y2</tt></td><td>a rectangle of one tile</td></tr>
 <tr><td><tt>DRAW pattern X Y TILE ATTR X2 Y2 W H</tt></td><td>a rectangle of a W x H pattern</td></tr>
 <tr><td><tt>DRAW zigzag X Y TILE ATTR X2 Y2</tt></td><td>TILE and TILE+1 in a checkerboard</td></tr>
+<tr><td><tt>DRAW art NAME X Y</tt></td><td>the piece of <a href="#blockart">block art</a> gfx/art/NAME.png, its top left at cell (X, Y)</td></tr>
 <tr><td><tt>TEXT X, Y, "TEXT"</tt><br><tt>TEXT X, Y, ATTR, "TEXT"</tt></td><td>a text at column X (0-31), row Y (0-23: 22-23 are the HUD rows), in ATTR (else TEXT_ATTR of the configuration). Capitals, digits and signs (characters 32-95); <tt>|</tt> goes on in the next row</td></tr>
 <tr><td><tt>SOUND NAME</tt></td><td>a sound effect (its name in sound/sfx.txt, or its number)</td></tr>
 <tr><td><tt>WARP TO room, X, Y</tt></td><td>to that room, the player at (X, Y) pixels, at the end of the frame</td></tr>
@@ -533,7 +568,9 @@ Each cell still has only two colours: painting a third one replaces the
 colour fewer of the cell's other three quarters have (on a tie, the one that
 looks more like the new colour), so you see the attribute clash as you
 paint; BRIGHT is the whole cell's. The right button takes a colour, Shift
-paints the cell's PAPER.</li>
+paints the cell's PAPER. When the game is built, a screen's block cells
+are stored as <a href="#blockart">block art</a> where that takes fewer
+bytes.</li>
 <li>Ctrl + Z undoes (screens, figures, steps), Ctrl + Y or Ctrl + Shift + Z
 redoes.</li>
 </ul>
@@ -543,8 +580,9 @@ redoes.</li>
 won ending                   # and won, over: the endings
 
 screen castle                # cells: char X Y TILE ATTR, rect X Y TILE ATTR X2 Y2,
-  rect 0 20 64 68 31 21      #   strip X Y ATTR TILE TILE..., png FILE (gfx/FILE)
-  png screens/castle.png
+  rect 0 20 64 68 31 21      #   strip X Y ATTR TILE TILE..., png FILE (gfx/FILE),
+  png screens/castle.png     #   art NAME X Y (gfx/art/NAME.png, block art)
+  art statue 24 6
 end
 
 figure ship 3 1              # W x H cells TILE/ATTR, for move
@@ -914,8 +952,10 @@ handles from the shape. A start:</p>
 
 <h3>Rooms and the map</h3>
 <ul>
-<li>Room drawings are objects (char, rect, pattern, zigzag) in a compact form
-(see <tt>obj_encode</tt> in <tt>app/src/totete/conv.c</tt>); <tt>room_object ()</tt>
+<li>Room drawings are objects (char, rect, pattern, zigzag, art) in a compact form
+(see <tt>obj_encode</tt> in <tt>app/src/totete/conv.c</tt>, and
+<tt>art.c</tt> for block art: <tt>blk_draw ()</tt> in printer.h draws its
+streams); <tt>room_object ()</tt>
 draws the one at <tt>lp</tt>, as DRAW does. With COMPRESS_ROOMS they are
 unpacked into <tt>room_buf</tt> first.</li>
 <li><tt>map_off [room]</tt> points at a room's map entry: its drawing, exits L R U D,

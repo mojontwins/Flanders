@@ -8,6 +8,7 @@
 #include "theme.h"
 #include "files.h"
 #include "settings.h"
+#include "pixels.h"
 #include <FL/Fl.H>
 #include <FL/fl_draw.H>
 #include <FL/fl_ask.H>
@@ -116,6 +117,22 @@ public:
 		fl_color (theme ().canvas_bg);
 		fl_rectf (x (), y (), w (), h ());
 		if (ed->tool == 0) return;
+		if (ed->tool >= 5) {                /* blocks: the colour; piece: the piece */
+			const ArtPiece *a = ed->tool == 6 ? art_get (ed->piece) : nullptr;
+			if (ed->tool == 5) {
+				unsigned char r, g, b;
+				zx_colour ((ed->attr & 7) | ((ed->attr & 64) ? 8 : 0), r, g, b);
+				fl_color (fl_rgb_color (r, g, b));
+				fl_rectf (x () + w () / 2 - 16, y () + h () / 2 - 16, 32, 32);
+				fl_color (FL_GRAY);
+				fl_rect (x () + w () / 2 - 16, y () + h () / 2 - 16, 32, 32);
+				return;
+			}
+			if (!a) return;
+			int z = std::max (1, std::min (4, std::min ((w () - 4) / (a->w * 8), (h () - 4) / (a->h * 8))));
+			ed->draw_art (*a, x () + (w () - a->w * 8 * z) / 2, y () + (h () - a->h * 8 * z) / 2, z);
+			return;
+		}
 		/* a pattern twice each way (once if that doesn't fit), a zigzag 4 x 3,
 		   a rect 3 x 2, a char once */
 		int cols = 1, rows = 1;
@@ -132,7 +149,22 @@ public:
 	}
 };
 
+/* a piece of block art at X, Y, z pixels a Spectrum pixel (fractions of
+   1/2 too: z2 = 2 z) */
+void RoomEditor::draw_art (const ArtPiece &a, int X, int Y, int z) const {
+	std::vector<unsigned char> px ((size_t) 8 * z * 8 * z * 3);
+	for (int r = 0; r < a.h; r ++)
+		for (int c = 0; c < a.w; c ++) {
+			int v = a.cells [r * a.w + c];
+			if (v < 0) continue;
+			for (int yy = 0; yy < 8 * z; yy ++)
+				for (int xx = 0; xx < 8 * z; xx ++) rooms.tile_px (152 + (v & 15), xx / z, yy / z, ArtPiece::attr_of (v), &px [((size_t) yy * 8 * z + xx) * 3]);
+			fl_draw_image (px.data (), X + c * 8 * z, Y + r * 8 * z, 8 * z, 8 * z, 3);
+		}
+}
+
 void RoomEditor::draw_piece (int X, int Y, int z, int cols, int rows) const {
+	if (tool >= 5) return;
 	std::vector<unsigned char> px ((size_t) 8 * z * 8 * z * 3);
 	for (int r = 0; r < rows; r ++)
 		for (int c = 0; c < cols; c ++) {
@@ -165,12 +197,13 @@ class RoomCanvas : public Fl_Widget {
 	std::vector<unsigned char> rgb, big, attrs;
 	int z = 3, ox = 0, oy = 0;
 	/* dragging */
-	enum { NONE, NEW, MOVE, SIZE, PAINT, BMOVE, BHANDLE, START } drag = NONE;
+	enum { NONE, NEW, MOVE, SIZE, PAINT, BMOVE, BHANDLE, START, BPAINT } drag = NONE;
 	int ax = 0, ay = 0, bx = 0, by = 0, handle_n = 0, gx0 = 0, gy0 = 0;
 	RoomObj orig;
 	Baddie borig;
 	bool snapped = false;
 	int hx = -1, hy = -1;                   // the cell under the mouse (-1: none)
+	int hqx = 0, hqy = 0;                   // and the quarter (blocks)
 public:
 	RoomCanvas (int x, int y, int w, int h, RoomEditor *e) : Fl_Widget (x, y, w, h), ed (e) {}
 	void layout () {
@@ -272,6 +305,18 @@ public:
 			all.insert (all.end (), ed->objs.begin (), ed->objs.end ());
 			for (auto &o : all) {
 				if (o.kind.empty ()) continue;
+				if (o.kind == "art") {
+					const ArtPiece *ap = art_get (o.name);
+					if (ap)
+						for (int r = 0; r < ap->h && o.y + r < 22; r ++)
+							for (int c = 0; c < ap->w && o.x + c < 32; c ++) {
+								int v = ap->cells [r * ap->w + c];
+								if (v < 0) continue;
+								a [o.y + r][o.x + c] = (ArtPiece::attr_of (v) >> 6) & 3;
+								tl [o.y + r][o.x + c] = 152 + (v & 15);
+							}
+					continue;
+				}
 				for (int r = o.y; r <= (o.kind == "char" ? o.y : o.y2) && r < 22; r ++)
 					for (int c = o.x; c <= (o.kind == "char" ? o.x : o.x2) && c < 32; c ++) {
 						a [r][c] = (o.attr >> 6) & 3;
@@ -324,7 +369,21 @@ public:
 			if (o.sized ()) fl_rectf (ox + (x2 + 1) * 8 * z - 6, oy + (y2 + 1) * 8 * z - 6, 6, 6);
 		}
 		/* the piece under the mouse: what a click puts there */
-		if (drag == NONE && hx >= 0 && ed->layer == 0 && ed->tool > 0) {
+		if (drag == NONE && hx >= 0 && ed->layer == 0 && ed->tool == 6) {
+			const ArtPiece *a = art_get (ed->piece);
+			if (a) {
+				ed->draw_art (*a, ox + hx * 8 * z, oy + hy * 8 * z, z);
+				fl_color (T.sel);
+				fl_line_style (FL_DOT, 1);
+				fl_rect (ox + hx * 8 * z, oy + hy * 8 * z, a->w * 8 * z, a->h * 8 * z);
+				fl_line_style (0);
+			}
+		}
+		if (hx >= 0 && ed->layer == 0 && ed->tool == 5) {      /* the quarter under the mouse */
+			fl_color (T.sel);
+			fl_rect (ox + hqx * 4 * z, oy + hqy * 4 * z, 4 * z, 4 * z);
+		}
+		if (drag == NONE && hx >= 0 && ed->layer == 0 && ed->tool > 0 && ed->tool < 5) {
 			int cols = ed->tool == 3 ? ed->pw : ed->tool == 4 ? 2 : 1, rows = ed->tool == 3 ? ed->ph : ed->tool == 4 ? 2 : 1;
 			ed->draw_piece (ox + hx * 8 * z, oy + hy * 8 * z, z, cols, rows);
 			fl_color (T.sel);
@@ -433,6 +492,7 @@ public:
 		case FL_LEAVE: if (hx >= 0) { hx = -1; redraw (); } return 1;
 		case FL_MOVE: {
 			if (!inside) { if (hx >= 0) { hx = -1; redraw (); } return 1; }
+			if (ed->layer == 0 && ed->tool == 5 && (px / 4 != hqx || py / 4 != hqy)) { hqx = px / 4; hqy = py / 4; hx = cx; hy = cy; redraw (); }
 			if (ed->layer == 0 && ed->tool > 0 && (cx != hx || cy != hy)) { hx = cx; hy = cy; redraw (); }
 			char b [200];
 			int o = object_at (cx, cy);
@@ -445,6 +505,12 @@ public:
 			take_focus ();
 			if (!inside) return 1;
 			snapped = false;
+			if (ed->layer == 0 && ed->tool == 5) {
+				int bt = Fl::event_button () == FL_RIGHT_MOUSE ? 3 : 1;
+				if (bt == 1) { ed->snapshot (); snapped = true; drag = BPAINT; }
+				ed->paint_block (px / 4, py / 4, bt, Fl::event_state (FL_SHIFT), Fl::event_state (FL_CTRL | FL_COMMAND));
+				return 1;
+			}
 			if (Fl::event_button () == FL_RIGHT_MOUSE) { if (ed->layer == 0) ed->pick (cx, cy); return 1; }
 			if (ed->layer == 1) {
 				if (ed->is_start () && px >= ed->map.start_x && px < ed->map.start_x + 16 && py >= ed->map.start_y && py < ed->map.start_y + 16) {
@@ -468,12 +534,20 @@ public:
 				return 1;
 			}
 			if (ed->tool == 1) { ed->snapshot (); snapped = true; ed->paint_char (cx, cy); drag = PAINT; return 1; }
+			if (ed->tool == 6) { ed->put_piece (cx, cy); return 1; }
 			drag = NEW; ax = bx = cx; ay = by = cy;
 			redraw ();
 			return 1;
 		}
 		case FL_DRAG: {
 			if (drag == PAINT) { if (inside) ed->paint_char (cx, cy); return 1; }
+			if (drag == BPAINT) {
+				if (inside) {
+					hqx = px / 4; hqy = py / 4; hx = cx; hy = cy;
+					ed->paint_block (px / 4, py / 4, 1, Fl::event_state (FL_SHIFT), Fl::event_state (FL_CTRL | FL_COMMAND));
+				}
+				return 1;
+			}
 			if (drag == NEW) { bx = cx; by = cy; redraw (); return 1; }
 			if (drag == MOVE && ed->sel >= 0) {
 				RoomObj &o = ed->objs [ed->sel];
@@ -603,11 +677,27 @@ void RoomEditor::build_panel (int X, int Y, int W, int H) {
 			t_btn [i] = new Fl_Button (X + 4 + i * bw, y, bw - 2, 24);
 			t_btn [i]->type (FL_RADIO_BUTTON);
 			t_btn [i]->labelsize (12);
+		}
+		y += 28;
+		/* block art: paint, put a piece; the pieces; save as a piece */
+		t_btn [5] = new Fl_Button (X + 4, y, 70, 24);
+		t_btn [6] = new Fl_Button (X + 76, y, 60, 24);
+		c_piece = new Fl_Choice (X + 138, y, 104, 24);
+		b_mkpiece = new Fl_Button (X + 244, y, W - 248, 24);
+		for (int i = 0; i < 7; i ++) {
+			if (i >= 5) { t_btn [i]->type (FL_RADIO_BUTTON); t_btn [i]->labelsize (12); }
 			t_btn [i]->callback ([] (Fl_Widget *w, void *d) {
 				RoomEditor *e = (RoomEditor *) d;
-				for (int k = 0; k < 5; k ++) if (e->t_btn [k] == w) e->set_tool (k);
+				for (int k = 0; k < 7; k ++) if (e->t_btn [k] == w) e->set_tool (k);
 			}, this);
 		}
+		c_piece->callback ([] (Fl_Widget *, void *d) {
+			RoomEditor *e = (RoomEditor *) d;
+			const Fl_Menu_Item *m = e->c_piece->mvalue ();
+			if (m && m->label ()) { e->piece = m->label (); e->set_tool (6); }
+		}, this);
+		b_mkpiece->labelsize (12);
+		b_mkpiece->callback ([] (Fl_Widget *, void *d) { ((RoomEditor *) d)->save_piece (); }, this);
 		y += 30;
 		picker = new TilePicker (X + (W - 273) / 2, y, this);
 		y += 278;
@@ -831,7 +921,15 @@ void RoomEditor::reload () {
 		di = rooms.find (room_name);
 		if (di < 0) { di = rooms.add (room_name, -1); }
 	}
+	{       /* the room's own block art: room_NAME */
+		lay_name = "room_";
+		for (char c : rooms.rooms [di].name) lay_name += isalnum ((unsigned char) c) ? c : '_';
+		art_forget (lay_name);
+	}
 	objs = rooms.rooms [di].objects ();
+	lay_load ();
+	lay_touched = false;
+	fill_pieces ();
 	st_map = file_stamp (map_path); st_rooms = file_stamp (rooms_path);
 	o_start = map.start; o_sx = map.start_x; o_sy = map.start_y;
 	bads.clear ();
@@ -876,14 +974,17 @@ void RoomEditor::reload () {
 void RoomEditor::relabel () {
 	l_tiles->label (tr ("room.layer_tiles"));
 	l_bad->label (tr ("room.layer_baddies"));
-	static const char *T [] = { "room.t_select", "room.t_char", "room.t_rect", "room.t_pattern", "room.t_zigzag" };
-	static const char *TT [] = { "room.tip_select", "room.tip_char", "room.tip_rect", "room.tip_pattern", "room.tip_zigzag" };
-	for (int i = 0; i < 5; i ++) { t_btn [i]->label (tr (T [i])); t_btn [i]->tooltip (tr (TT [i])); }
+	static const char *T [] = { "room.t_select", "room.t_char", "room.t_rect", "room.t_pattern", "room.t_zigzag", "room.t_blocks", "room.t_piece" };
+	static const char *TT [] = { "room.tip_select", "room.tip_char", "room.tip_rect", "room.tip_pattern", "room.tip_zigzag", "room.tip_blocks", "room.tip_piece" };
+	for (int i = 0; i < 7; i ++) { t_btn [i]->label (tr (T [i])); t_btn [i]->tooltip (tr (TT [i])); }
+	b_mkpiece->label (tr ("room.mkpiece"));
+	b_mkpiece->tooltip (tr ("room.mkpiece_tip"));
+	c_piece->tooltip (tr ("room.pieces_tip"));
 	c_ink->label (tr ("room.ink"));
 	c_paper->label (tr ("room.paper"));
 	k_bright->label (tr ("room.bright"));
 	k_flash->label (tr ("room.flash"));
-	note->label (tr ("room.colour_note"));
+	note->label (tool == 5 ? tr ("room.blocks_note") : tr ("room.colour_note"));
 	c_bg->label (tr ("room.backdrop"));
 	b_up->label (tr ("room.up")); b_down->label (tr ("room.down"));
 	b_del->label (tr ("room.delete")); b_apply->label (tr ("room.apply"));
@@ -907,6 +1008,8 @@ void RoomEditor::relabel () {
 	/* the CPC: tiles have their own colours, the attribute only says what a
 	   cell is */
 	if (rooms.cpc) {
+		for (int i = 5; i < 7; i ++) t_btn [i]->deactivate ();
+		c_piece->deactivate (); b_mkpiece->deactivate ();
 		c_ink->hide (); c_paper->hide ();
 		k_bright->label (tr ("room.cpc_solid"));
 		k_flash->label (tr ("room.cpc_deadly"));
@@ -934,25 +1037,29 @@ void RoomEditor::set_layer (int l) {
 }
 
 void RoomEditor::set_tool (int t) {
+	if (t == 5 && tool != 5 && !blocks_ready ()) t = tool;
+	if (t == 6 && piece.empty ()) { fill_pieces (); if (piece.empty ()) { fl_beep (); t = tool; } }
 	tool = t;
-	for (int i = 0; i < 5; i ++) t_btn [i]->value (i == t);
+	for (int i = 0; i < 7; i ++) t_btn [i]->value (i == t);
+	if (!rooms.cpc) note->label (tool == 5 ? tr ("room.blocks_note") : tr ("room.colour_note"));
 	if (t != 0) sel = -1, list->deselect ();
 	panel_redraw ();
 	canvas->redraw ();
 }
 
 void RoomEditor::snapshot () {
-	undo_s.push_back ({ objs, bads, rooms.rooms [di].bg, rooms.rooms [di].hdr1, map.start_x, map.start_y, map.start });
+	undo_s.push_back ({ objs, bads, rooms.rooms [di].bg, rooms.rooms [di].hdr1, map.start_x, map.start_y, map.start, lay });
 	if (undo_s.size () > 200) undo_s.erase (undo_s.begin ());
 	redo_s.clear ();
 }
 
 void RoomEditor::undo () {
 	if (undo_s.empty ()) { fl_beep (); return; }
-	redo_s.push_back ({ objs, bads, rooms.rooms [di].bg, rooms.rooms [di].hdr1, map.start_x, map.start_y, map.start });
+	redo_s.push_back ({ objs, bads, rooms.rooms [di].bg, rooms.rooms [di].hdr1, map.start_x, map.start_y, map.start, lay });
 	Snap s = undo_s.back (); undo_s.pop_back ();
 	objs = s.objs; bads = s.bads; rooms.rooms [di].bg = s.bg; rooms.rooms [di].hdr1 = s.hdr1;
 	map.start_x = s.sx; map.start_y = s.sy; map.start = s.start;
+	lay = s.lay; lay_piece ();
 	sel = std::min (sel, (int) objs.size () - 1); bsel = std::min (bsel, (int) bads.size () - 1);
 	apply_objects (); apply_baddies ();
 	c_bg->value (rooms.rooms [di].bg); s_hdr1->value (rooms.rooms [di].hdr1);
@@ -960,10 +1067,11 @@ void RoomEditor::undo () {
 
 void RoomEditor::redo () {
 	if (redo_s.empty ()) { fl_beep (); return; }
-	undo_s.push_back ({ objs, bads, rooms.rooms [di].bg, rooms.rooms [di].hdr1, map.start_x, map.start_y, map.start });
+	undo_s.push_back ({ objs, bads, rooms.rooms [di].bg, rooms.rooms [di].hdr1, map.start_x, map.start_y, map.start, lay });
 	Snap s = redo_s.back (); redo_s.pop_back ();
 	objs = s.objs; bads = s.bads; rooms.rooms [di].bg = s.bg; rooms.rooms [di].hdr1 = s.hdr1;
 	map.start_x = s.sx; map.start_y = s.sy; map.start = s.start;
+	lay = s.lay; lay_piece ();
 	apply_objects (); apply_baddies ();
 }
 
@@ -973,6 +1081,7 @@ void RoomEditor::touch () {
 }
 
 void RoomEditor::apply_objects () {
+	lay_sync ();
 	rooms.rooms [di].set_objects (objs);
 	fill_object_list ();
 	touch ();
@@ -1065,7 +1174,7 @@ void RoomEditor::select (int i) {
 
 /* the selected object's tile and colour (or the current ones) in the panel */
 void RoomEditor::sync_controls () {
-	if (sel >= 0 && tool == 0) {
+	if (sel >= 0 && tool == 0 && objs [sel].kind != "art") {
 		const RoomObj &o = objs [sel];
 		tile = o.code; attr = o.attr; pw = o.w; ph = o.h;
 	}
@@ -1078,7 +1187,7 @@ void RoomEditor::sync_controls () {
 }
 
 void RoomEditor::from_controls () {
-	if (sel < 0) return;
+	if (sel < 0 || objs [sel].kind == "art") return;
 	RoomObj &o = objs [sel];
 	if (o.code == tile && o.attr == attr && (o.kind != "pattern" || (o.w == pw && o.h == ph))) return;
 	snapshot ();
@@ -1091,6 +1200,14 @@ void RoomEditor::pick (int cx, int cy) {
 	for (int i = (int) objs.size () - 1; i >= 0; i --)
 		if (objs [i].covers (cx, cy)) {
 			const RoomObj &o = objs [i];
+			if (o.kind == "art") {
+				const ArtPiece *a = art_get (o.name);
+				int v = a ? a->at (cx - o.x, cy - o.y) : -1;
+				if (v < 0) continue;            /* see-through: what is under it */
+				tile = 152 + (v & 15); attr = ArtPiece::attr_of (v);
+				sync_controls ();
+				return;
+			}
 			if (o.kind == "pattern") {
 				tile = o.code + ((cy - o.y) % o.h) * o.w + ((cx - o.x) % o.w);
 			} else if (o.kind == "zigzag") tile = o.code + ((cx - o.x + cy - o.y) & 1);
@@ -1268,7 +1385,7 @@ int RoomEditor::handle (int e) {
 			if (k == 'g') { grid = !grid; canvas->redraw (); return 1; }
 			if (k == 'k') { solid = !solid; canvas->redraw (); return 1; }
 			if (k == 's') { set_tool (0); return 1; }
-			if (k >= '1' && k <= '4') { set_tool (k - '0'); return 1; }
+			if (k >= '1' && k <= '6') { set_tool (k - '0'); return 1; }
 			if (k == 'b') { set_layer (1 - layer); return 1; }
 		}
 	}
@@ -1278,6 +1395,17 @@ int RoomEditor::handle (int e) {
 bool RoomEditor::save () {
 	if (!modified) return true;
 	rooms.rooms [di].set_objects (objs);
+	if (lay_touched) {                  /* the room's block art: its png (or none) */
+		const ArtPiece *a = nullptr;
+		for (auto &o : objs) if (o.kind == "art" && o.name == lay_name) a = art_get (lay_name);
+		std::string png = join (join (join (dir, "gfx"), "art"), lay_name + ".png");
+		if (a) {
+			ArtPiece copy = *a;
+			if (!art_save (lay_name, copy)) { fl_alert ("%s", trf ("msg.cant_write", png).c_str ()); return false; }
+			if (g_file_changed) g_file_changed (png);
+		} else if (file_exists (png)) { remove_file (png); art_forget (lay_name); }
+		lay_touched = false;
+	}
 	/* only this room goes in: the rest of each file as it is now on disk
 	   (the map editor or another room may have saved since) */
 	if (file_stamp (rooms_path) != st_rooms) {
@@ -1350,4 +1478,242 @@ std::string RoomEditor::design_note () const {
 	int n = 0;
 	for (auto &r : map.rooms) if (r.draws () == d) n ++;
 	return " " + trf ("room.shared", d, std::to_string (n));
+}
+
+/* ====================================================================== */
+/* Block art                                                               */
+/* ====================================================================== */
+
+/* the room's own block art (the object "art room_NAME X Y") as 32 x 22
+   cells */
+void RoomEditor::lay_load () {
+	lay.assign (32 * 22, -1);
+	for (auto &o : objs)
+		if (o.kind == "art" && o.name == lay_name) {
+			const ArtPiece *a = art_get (lay_name);
+			if (!a) continue;
+			for (int r = 0; r < a->h; r ++)
+				for (int c = 0; c < a->w; c ++)
+					if (o.y + r < 22 && o.x + c < 32) lay [(o.y + r) * 32 + o.x + c] = a->cells [r * a->w + c];
+		}
+}
+
+/* where lay has something: x0, y0 - x1, y1; false if nothing */
+static bool lay_box (const std::vector<short> &lay, int &x0, int &y0, int &x1, int &y1) {
+	x0 = 32; y0 = 22; x1 = -1; y1 = -1;
+	for (int r = 0; r < 22; r ++)
+		for (int c = 0; c < 32; c ++)
+			if (lay [r * 32 + c] >= 0) { x0 = std::min (x0, c); x1 = std::max (x1, c); y0 = std::min (y0, r); y1 = std::max (y1, r); }
+	return x1 >= 0;
+}
+
+void RoomEditor::lay_piece () {
+	int x0, y0, x1, y1;
+	ArtPiece a;
+	if (lay_box (lay, x0, y0, x1, y1)) {
+		a.w = x1 - x0 + 1; a.h = y1 - y0 + 1;
+		a.cells.assign (a.w * a.h, -1);
+		for (int r = 0; r < a.h; r ++)
+			for (int c = 0; c < a.w; c ++) a.cells [r * a.w + c] = lay [(y0 + r) * 32 + x0 + c];
+	}
+	art_put (lay_name, a);
+}
+
+/* after painting: the piece, and its object (at the end if new; gone if
+   nothing is painted) */
+void RoomEditor::lay_apply () {
+	lay_touched = true;
+	lay_piece ();
+	int x0, y0, x1, y1, k = -1;
+	for (size_t i = 0; i < objs.size (); i ++) if (objs [i].kind == "art" && objs [i].name == lay_name) k = (int) i;
+	if (!lay_box (lay, x0, y0, x1, y1)) {
+		if (k >= 0) { objs.erase (objs.begin () + k); if (sel == k) sel = -1; else if (sel > k) sel --; }
+	} else {
+		if (k < 0) {
+			RoomObj o;
+			o.kind = "art"; o.name = lay_name;
+			objs.push_back (o);
+			k = (int) objs.size () - 1;
+		}
+		RoomObj &o = objs [k];
+		o.x = x0; o.y = y0; o.w = x1 - x0 + 1; o.h = y1 - y0 + 1; o.x2 = x1; o.y2 = y1;
+	}
+	rooms.rooms [di].set_objects (objs);
+	fill_object_list ();
+	touch ();
+}
+
+/* the object of the room's art was moved (or deleted, or undone): the
+   cells go with it */
+void RoomEditor::lay_sync () {
+	int k = -1, x0, y0, x1, y1;
+	for (size_t i = 0; i < objs.size (); i ++) if (objs [i].kind == "art" && objs [i].name == lay_name) k = (int) i;
+	bool any = lay_box (lay, x0, y0, x1, y1);
+	if (k < 0) {
+		if (any) { lay.assign (32 * 22, -1); lay_touched = true; lay_piece (); }
+		return;
+	}
+	if (!any) return;
+	int dx = objs [k].x - x0, dy = objs [k].y - y0;
+	if (!dx && !dy) return;
+	std::vector<short> n (32 * 22, -1);
+	for (int r = 0; r < 22; r ++)
+		for (int c = 0; c < 32; c ++)
+			if (lay [r * 32 + c] >= 0 && r + dy >= 0 && r + dy < 22 && c + dx >= 0 && c + dx < 32) n [(r + dy) * 32 + c + dx] = lay [r * 32 + c];
+	lay = n;
+	lay_touched = true;
+	lay_piece ();
+}
+
+static unsigned char rom_block_row (int n, int y) {
+	return ((n & (y < 4 ? 2 : 8)) ? 0xF0 : 0) | ((n & (y < 4 ? 1 : 4)) ? 0x0F : 0);
+}
+
+/* tiles 152-167 must be the ROM block graphics (as in the stories editor:
+   blank ones are filled in, if you say so) */
+bool RoomEditor::blocks_ready () {
+	std::vector<int> bad;
+	bool blank = true;
+	for (int n = 0; n < 16; n ++)
+		for (int y = 0; y < 8; y ++)
+			if (rooms.tile_row (152 + n, y) != rom_block_row (n, y)) {
+				bad.push_back (152 + n);
+				for (int yy = 0; yy < 8; yy ++) if (rooms.tile_row (152 + n, yy)) blank = false;
+				break;
+			}
+	if (bad.empty ()) return true;
+	if (!blank) { fl_alert ("%s", tr ("story.blocks_taken")); return false; }
+	if (fl_choice ("%s", tr ("button.cancel"), tr ("story.png_add"), 0, tr ("story.blocks_ask")) != 1) return false;
+	Sheet sh;
+	std::string tp = join (dir, "gfx/tiles.png");
+	if (!sh.load (tp, false)) return false;
+	for (int t : bad)
+		for (int y = 0; y < 8; y ++)
+			for (int x = 0; x < 8; x ++) sh.set_tile_px (t, x, y, rom_block_row (t - 152, y) & (128 >> x));
+	if (!sh.save (tp)) { fl_alert ("%s", trf ("msg.cant_write", tp).c_str ()); return false; }
+	rooms.load_tiles (tp);
+	if (g_file_changed) g_file_changed (tp);
+	return true;
+}
+
+static int colour_dist (int a, int b) {
+	unsigned char r1, g1, b1, r2, g2, b2;
+	zx_colour (a, r1, g1, b1); zx_colour (b, r2, g2, b2);
+	return (r1 - r2) * (r1 - r2) + (g1 - g2) * (g1 - g2) + (b1 - b2) * (b1 - b2);
+}
+
+/* a quarter of a cell of the room's block art, as the stories editor
+   paints them: a colour the cell has, just the quarter; a third one
+   replaces the colour fewer of its other quarters have (a tie: the one
+   that looks more like it); BRIGHT is the cell's. Button 3 takes the
+   colour; erase: the whole cell see-through */
+void RoomEditor::paint_block (int qx, int qy, int button, bool shift, bool erase) {
+	int cx = qx / 2, cy = qy / 2;
+	if (cx < 0 || cx > 31 || cy < 0 || cy > 21) return;
+	if ((int) lay.size () != 32 * 22) lay.assign (32 * 22, -1);
+	int bit = ((qy & 1) ? 4 : 1) << ((qx & 1) ? 0 : 1);
+	int v = lay [cy * 32 + cx];
+	int pat = v < 0 ? 0 : v & 15, ink = v < 0 ? 0 : (v >> 4) & 7, paper = v < 0 ? 0 : (v >> 7) & 7, br = v < 0 ? 0 : (v >> 10) & 1;
+	if (button == 3) {
+		if (v < 0) { pick (cx, cy); return; }
+		int c = (pat & bit) ? ink : paper;
+		attr = c | (br ? 64 : 0);
+		sync_controls ();
+		return;
+	}
+	int nv;
+	if (erase) nv = -1;
+	else {
+		if (shift) pat &= ~bit;
+		else {
+			int c = attr & 7;
+			if (c != 0) br = (attr & 64) ? 1 : 0;
+			if ((pat & bit) && c == ink) {}
+			else if (!(pat & bit) && c == paper) {}
+			else if (c == ink) pat |= bit;
+			else if (c == paper) pat &= ~bit;
+			else {
+				int ni = 0, np = 0;
+				for (int b = 1; b < 16; b <<= 1) if (b != bit) ((pat & b) ? ni : np) ++;
+				bool repl_ink = ni < np || (ni == np && colour_dist (c, ink) < colour_dist (c, paper));
+				if (repl_ink) { ink = c; pat |= bit; }
+				else { paper = c; pat &= ~bit; }
+			}
+		}
+		if (pat == 15) { pat = 0; paper = ink; }
+		if (pat == 0) ink = paper;
+		if (!ink && !paper) br = 0;
+		nv = pat | ink << 4 | paper << 7 | br << 10;
+	}
+	if (nv == v) return;
+	lay [cy * 32 + cx] = (short) nv;
+	lay_apply ();
+}
+
+void RoomEditor::put_piece (int cx, int cy) {
+	const ArtPiece *a = art_get (piece);
+	if (!a) { fl_beep (); return; }
+	RoomObj o;
+	o.kind = "art"; o.name = piece;
+	o.x = std::min (cx, 32 - a->w); o.y = std::min (cy, 22 - a->h);
+	if (o.x < 0 || o.y < 0) { fl_beep (); return; }
+	o.w = a->w; o.h = a->h; o.x2 = o.x + a->w - 1; o.y2 = o.y + a->h - 1;
+	add_object (o);
+}
+
+/* the room's block art becomes a piece of its own, gfx/art/NAME.png, that
+   other rooms (and stories) can use; here its object becomes that piece */
+void RoomEditor::save_piece () {
+	int x0, y0, x1, y1;
+	if (!lay_box (lay, x0, y0, x1, y1)) { fl_alert ("%s", tr ("room.mkpiece_none")); return; }
+	const char *r = fl_input ("%s", "", tr ("room.mkpiece_ask"));
+	if (!r) return;
+	std::string n;
+	for (const char *p = r; *p; p ++) n += isalnum ((unsigned char) *p) ? *p : '_';
+	if (n.empty ()) return;
+	if (file_exists (join (join (join (dir, "gfx"), "art"), n + ".png")) &&
+	    fl_choice ("%s", tr ("button.cancel"), tr ("room.mkpiece_replace"), 0, trf ("room.mkpiece_exists", n).c_str ()) != 1) return;
+	save_piece_as (n);
+}
+
+bool RoomEditor::save_piece_as (const std::string &n) {
+	const ArtPiece *a = art_get (lay_name);
+	if (!a || n == lay_name) return false;
+	ArtPiece copy = *a;
+	std::string png = join (join (join (dir, "gfx"), "art"), n + ".png");
+	if (!art_save (n, copy)) { fl_alert ("%s", trf ("msg.cant_write", png).c_str ()); return false; }
+	if (g_file_changed) g_file_changed (png);
+	snapshot ();
+	for (auto &o : objs) if (o.kind == "art" && o.name == lay_name) o.name = n;
+	lay.assign (32 * 22, -1);
+	lay_touched = true;
+	lay_piece ();
+	piece = n;
+	fill_pieces ();
+	apply_objects ();
+	status_text (trf ("room.mkpiece_done", n, std::to_string (art_bytes (copy))));
+	return true;
+}
+
+/* gfx/art's pieces (not the rooms' own) in the choice */
+void RoomEditor::fill_pieces () {
+	c_piece->clear ();
+	int k = -1, i = 0;
+	for (const std::string &n : art_names ()) {
+		if (n.rfind ("room_", 0) == 0) continue;
+		std::string l;
+		for (char c : n) { if (c == '/' || c == '&' || c == '_' || c == '\\') l += '\\'; l += c; }
+		c_piece->add (l.c_str ());
+		if (n == piece) k = i;
+		i ++;
+	}
+	if (k < 0 && i) { k = 0; piece = c_piece->menu () [0].label (); }
+	if (k >= 0) c_piece->value (k);
+}
+
+void RoomEditor::test_block (int qx, int qy, int c, int bright, int erase) {
+	if (tool != 5) set_tool (5);
+	attr = c | (bright ? 64 : 0);
+	snapshot ();
+	paint_block (qx, qy, 1, false, erase != 0);
 }

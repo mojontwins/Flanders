@@ -218,6 +218,43 @@ encima, por ejemplo), así que dibuja como quieras y optimiza al final. Para
 optimizar todas las pantallas y fondos a la vez: botón derecho en un sitio
 vacío del <a href="#map">mapa</a>, <b>Optimizar todos los dibujos</b>.</p>
 
+<a name="blockart"></a>
+<h3>Arte de bloques</h3>
+<p>Además de tiles, una pantalla se puede pintar a mano alzada con los
+gráficos de bloques de la ROM del Spectrum (CHR$ 128-143, tiles 152-167 de
+tiles.png): cada celda partida en cuatro cuartos de 4 x 4 píxeles, dos colores
+por celda. Va bien para decorados sueltos (una estatua en una esquina, una
+ventana, un cartel) que costarían muchos tiles.</p>
+<ul>
+<li><b>Bloques</b> (5): pinta cuartos en el arte de bloques propio de la
+pantalla. Color + BRIGHT es lo que pintas; como en las historias, una celda
+conserva dos colores, así que un tercero sustituye al que tienen menos de sus
+otros cuartos. <b>Ctrl</b> borra una celda (queda transparente: se ven los
+tiles de debajo), <b>Mayúsculas</b> pinta el papel de la celda, el botón
+derecho toma un color. El color sigue diciendo qué es la celda: BRIGHT la hace
+sólida (FLASH no se pinta), así que el decorado, sin brillo. Se guarda como
+<tt>gfx/art/room_NOMBRE.png</tt>, recortado a lo pintado, y lo dibuja un objeto
+<tt>art room_NOMBRE X Y</tt> (al final de la lista cuando es nuevo: súbelo para
+dibujar tiles encima; mover el objeto mueve el dibujo).</li>
+<li><b>Como pieza…</b> convierte el arte de bloques de la pantalla en una
+pieza propia, <tt>gfx/art/NOMBRE.png</tt>: el objeto pasa a ser
+<tt>art NOMBRE X Y</tt>.</li>
+<li><b>Pieza</b> (6) y la lista de al lado: haz clic para poner la pieza
+elegida (<tt>art NOMBRE X Y</tt>). La misma pieza puede ir en muchas
+pantallas, en una pantalla de historia (<tt>art NOMBRE X Y</tt> en
+<tt>screen</tt>) y en el script (<tt>DRAW art NOMBRE X Y</tt>).</li>
+</ul>
+<p>Una pieza es un PNG que puedes dibujar donde quieras: celdas enteras de 8 x
+8, cada cuarto de uno de los colores del Spectrum, dos colores por celda,
+transparente (alfa) para las celdas que no tapan nada (una celda es toda
+transparente o nada). En el juego se guarda como una tira de códigos de
+bloque, dos por byte, con el color solo donde cambia, repeticiones y saltos:
+una estatua de 4 x 6 celdas en dos colores ocupa unos 22 bytes. Una pieza
+usada una vez va en su pantalla (y COMPRESS_ROOMS la comprime con ella);
+usada más, una vez para todas, y cada uso ocupa 4 bytes. El código que la
+dibuja (unos 190 bytes) solo está en los juegos que usan arte de bloques. Solo
+Spectrum.</p>
+
 <h3>Enemigos</h3>
 <p>Cada enemigo se dibuja con su figura y las asas de sus parámetros (por dónde
 va, hasta dónde): arrástralas. Añadir y Borrar; el panel tiene el
@@ -380,6 +417,7 @@ después de morir.</p>
 <tr><td><tt>DRAW rect X Y TILE ATTR X2 Y2</tt></td><td>un rectángulo de un tile</td></tr>
 <tr><td><tt>DRAW pattern X Y TILE ATTR X2 Y2 W H</tt></td><td>un rectángulo de un patrón W x H</td></tr>
 <tr><td><tt>DRAW zigzag X Y TILE ATTR X2 Y2</tt></td><td>TILE y TILE+1 en tablero de ajedrez</td></tr>
+<tr><td><tt>DRAW art NOMBRE X Y</tt></td><td>la pieza de <a href="#blockart">arte de bloques</a> gfx/art/NOMBRE.png, con su esquina en la celda (X, Y)</td></tr>
 <tr><td><tt>TEXT X, Y, "TEXTO"</tt><br><tt>TEXT X, Y, ATTR, "TEXTO"</tt></td><td>un texto en la columna X (0-31), fila Y (0-23: la 22 y la 23 son las del marcador), en ATTR (si no, TEXT_ATTR de la configuración). Mayúsculas, cifras y signos (caracteres 32-95); <tt>|</tt> sigue en la fila siguiente</td></tr>
 <tr><td><tt>SOUND NOMBRE</tt></td><td>un efecto de sonido (su nombre en sound/sfx.txt, o su número)</td></tr>
 <tr><td><tt>WARP TO pantalla, X, Y</tt></td><td>a esa pantalla, con el jugador en (X, Y) píxeles, al acabar el frame</td></tr>
@@ -545,7 +583,9 @@ a la celda. Cada celda sigue teniendo solo dos colores: pintar un tercero
 sustituye al color que tienen menos de los otros tres cuartos de la celda
 (si empatan, al que más se parece al nuevo), así que ves el atributo
 chocar mientras pintas; BRIGHT es de toda la celda. El botón derecho toma un
-color, Mayúsculas pinta el PAPER de la celda.</li>
+color, Mayúsculas pinta el PAPER de la celda. Al construir el juego, las
+celdas de bloques de una pantalla se guardan como
+<a href="#blockart">arte de bloques</a> donde eso ocupa menos.</li>
 <li>Ctrl + Z deshace (pantallas, figuras, pasos), Ctrl + Y o Ctrl +
 Mayúsculas + Z rehace.</li>
 </ul>
@@ -555,8 +595,9 @@ Mayúsculas + Z rehace.</li>
 won ending                   # y won, over: los finales
 
 screen castle                # celdas: char X Y TILE ATTR, rect X Y TILE ATTR X2 Y2,
-  rect 0 20 64 68 31 21      #   strip X Y ATTR TILE TILE..., png FICHERO (gfx/FICHERO)
-  png screens/castle.png
+  rect 0 20 64 68 31 21      #   strip X Y ATTR TILE TILE..., png FICHERO (gfx/FICHERO),
+  png screens/castle.png     #   art NOMBRE X Y (gfx/art/NOMBRE.png, arte de bloques)
+  art statue 24 6
 end
 
 figure ship 3 1              # W x H celdas TILE/ATTR, para move
@@ -939,8 +980,10 @@ empezar:</p>
 
 <h3>Pantallas y mapa</h3>
 <ul>
-<li>Los dibujos de las pantallas son objetos (char, rect, pattern, zigzag) en
-forma compacta (ver <tt>obj_encode</tt> en <tt>app/src/totete/conv.c</tt>);
+<li>Los dibujos de las pantallas son objetos (char, rect, pattern, zigzag, art) en
+forma compacta (ver <tt>obj_encode</tt> en <tt>app/src/totete/conv.c</tt>, y
+<tt>art.c</tt> para el arte de bloques: <tt>blk_draw ()</tt> en printer.h
+dibuja sus tiras);
 <tt>room_object ()</tt> dibuja el que hay en <tt>lp</tt>, como DRAW. Con
 COMPRESS_ROOMS se descomprimen antes en <tt>room_buf</tt>.</li>
 <li><tt>map_off [room]</tt> apunta a la entrada de una pantalla en el mapa: su

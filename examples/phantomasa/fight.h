@@ -16,7 +16,12 @@
  * Phantomasa, F1 Phantomas); the one moving is copied to C and the other
  * to O, and the moves are assembly on those fixed addresses (sccz80's C
  * for this came out four times longer). Columns: Phantomasa's left
- * column is always 3 or more left of his.
+ * column is always 4 or more left of his (3 for one tick in a jump over
+ * him, which bounces back). She faces right, he left, always.
+ *
+ * A turn: an intent (f_in: f_keys for her, f_brain for him), then f_step
+ * moves C by it, the same rules for both. The whole design, with the
+ * timings, the hit rules and the AI: design/FIGHT.md.
  */
 
 #include "fighters.h"
@@ -166,11 +171,11 @@ void f_asm (void) {
 			ccf
 			ret
 
-		.fattack
+		.fattack                        ; (once a hit lands, CHD stops this attack)
 			ld  (_f_dmg), a
 			call fgap
 			cp  5
-			ret nc                      ; too far
+			ret nc                      ; too far: the reach (gap 4 is the closest)
 			ld  a, (OS)
 			cp  FS_KO
 			ret z
@@ -466,13 +471,13 @@ void f_step (void) {
 			jr  z, fst_lo
 			bit 3, c
 			jr  nz, fst_lo
-			ld  a, FS_PUNCH
+			ld  a, FS_PUNCH             ; 4 ticks, it hits on the 2nd (fst_punch)
 			ld  (CS), a
 			ld  a, 4
 			ld  (CT), a
 			ret
 		.fst_lo
-			ld  a, FS_CKICK
+			ld  a, FS_CKICK             ; 6 ticks, it hits on the 3rd (fst_ckick)
 			ld  (CS), a
 			ld  a, 6
 			ld  (CT), a
@@ -735,7 +740,12 @@ void f_keys (void) {
 unsigned char ai_in [] = { 0, FI_LEFT, FI_RIGHT, FI_HIT, FI_DOWN, FI_DOWN | FI_HIT, FI_JUMP, FI_JUMP | FI_LEFT, FI_JUMP | FI_RIGHT };
 unsigned char ai_len [] = { 2, 3, 3, 0, 5, 0, 0, 0, 0 };
 
-/* his intent (C is Phantomas, O Phantomasa): design/ai.txt */
+/* his intent (C is Phantomas, O Phantomasa): design/ai.txt. In order:
+   jumping in (action 7): the kick from the 2nd tick; busy: nothing; an
+   action still on (ai_t): hold it; reaction time (ai_wait): nothing; else
+   think: a row of ai_w by distance (close, mid, far) and her state
+   (ground, low, air, busy), one action by its weight, ai_wait = this
+   round's reaction time */
 void f_brain (void) {
 	#asm
 			xor a
