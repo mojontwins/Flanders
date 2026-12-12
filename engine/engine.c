@@ -280,8 +280,10 @@ void hud_life (void);
 #include "enemies.h"
 #include "script.h"
 #ifndef TARGET_CPC
-	#ifdef HAS_TITLE_SONG
-		#include "beeptune.h"           /* bt_loop (title_song) for title.h */
+	#ifdef HAS_TITLE_SONG               /* bt_loop (title_song) for title.h; */
+		#define BT_ENTRY_ONLY           /* the player itself at the end */
+		#include "beeptune.h"
+		#undef BT_ENTRY_ONLY
 	#endif
 /* the title song until a key (or just the key, without one) */
 void title_music (void) {
@@ -601,6 +603,23 @@ void main (void) {
 #ifdef TARGET_CPC
 	#include "wyz.h"
 #else
-/* last: the sound player's timing loop as high in memory as it gets */
+/* last: the sound players' timing loops as high in memory as they get,
+   out of contended memory (0x4000-0x7FFF), where the ULA slows the CPU by
+   a varying amount and the notes come out out of tune and noisy. In a
+   small game the code may still end below 0x8000: then the tools build it
+   again with SOUND_PAD bytes of padding here (build/snd_pad.h) */
+	#include "snd_pad.h"                /* SOUND_PAD: the tools set it */
+	#if SOUND_PAD
+		#asm
+			defs SOUND_PAD              ; (the code below at 0x8000)
+		#endasm
+	#endif
+	#asm
+		._snd_start
+	#endasm
+	#ifdef HAS_TITLE_SONG
+		#define BT_BODY_ONLY            /* the title song's player */
+		#include "beeptune.h"
+	#endif
 	#include "sfx_player.h"
 #endif

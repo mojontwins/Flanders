@@ -255,6 +255,33 @@ static long cpc_limit (Project *p) {
 	return 0x8800;
 }
 
+/* build/snd_pad.h: SOUND_PAD (engine.c) */
+static void snd_pad (Project *p, long pad) {
+	char path [1100];
+	FILE *f;
+	path_join (path, p->build, "snd_pad.h");
+	f = fopen (path, "w");
+	if (!f) die (path, 0, "can't write it");
+	fprintf (f, "#define SOUND_PAD %ld\n", pad);
+	fclose (f);
+}
+
+/* a symbol's address in build/game.map (-1: not there) */
+static long map_symbol (Project *p, const char *name) {
+	char path [1100];
+	Lines ls;
+	int i;
+	size_t k = strlen (name);
+	path_join (path, p->build, "game.map");
+	if (!lines_read (&ls, path)) return -1;
+	for (i = 0; i < ls.n; i ++)
+		if (!strncmp (ls.l [i], name, k) && (ls.l [i][k] == ' ' || ls.l [i][k] == '\t')) {
+			char *e = strchr (ls.l [i], '=');
+			if (e) return strtol (e + 1, 0, 16);
+		}
+	return -1;
+}
+
 static void do_compile (Project *p) {
 	char cmd [6000], path [1100];
 	long n, end, limit;
@@ -290,13 +317,32 @@ static void do_compile (Project *p) {
 	/* backslashes only: the tools behind zcc run Windows commands */
 	{ char *c; for (c = cmd; *c; c ++) if (*c == '/') *c = '\\'; }
 #endif
+	limit = 0xF000 - (1 + p->max_enemies) * 150 - 135 - 256;
+	snd_pad (p, 0);
 	r = run (cmd, p->build);
 	if (r == -1) die (0, 0, "can't run zcc (is z88dk set up?)");
 	if (r) die (0, 0, "the compiler failed");
 	n = file_size (path);
 	if (n < 0) die (path, 0, "the compiler made nothing");
 	end = 24200 + n;
-	limit = 0xF000 - (1 + p->max_enemies) * 150 - 135 - 256;
+	{       /* the sound players' timing loops in contended memory (below
+		   0x8000) play out of tune: built again, with padding before them */
+		long s = map_symbol (p, "_SND_START"), pad;
+		if (s > 0 && s < 0x8000) {
+			pad = 0x8000 - s;
+			if (end + pad >= limit) pad = limit - end - 1;
+			if (pad > 0) {
+				snd_pad (p, pad);
+				remove (path);
+				r = run (cmd, p->build);
+				if (r) die (0, 0, "the compiler failed");
+				n = file_size (path);
+				end = 24200 + n;
+				info ("totete: %ld bytes of padding, to put the sound players at %lX (out of contended memory)", pad, s + pad);
+			}
+			if (s + pad < 0x8000) warn (0, 0, "the sound players are in contended memory (%lX): the title song may sound out of tune", s + pad);
+		}
+	}
 	tt_bytes_left = limit - end;
 	info ("totete: game.bin ends at %lX (it must stay under %lX: %ld bytes left)", end, limit, limit - end);
 	if (end >= limit) die (0, 0, "too big: %ld bytes over", end - limit);

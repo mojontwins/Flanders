@@ -65,8 +65,16 @@
  * The tracker exports this as a .bin to incbin, z80asm source or a C array.
  */
 
-#ifndef BEEPTUNE_H
+/* In two parts, if the program wants the timing loop elsewhere (TOTETE
+   puts it out of contended memory, at the end): #define BT_ENTRY_ONLY and
+   include it for the functions, then #define BT_BODY_ONLY and include it
+   again where the player itself goes. Neither: all of it here. */
+#if defined (BT_ENTRY_ONLY) || defined (BT_BODY_ONLY) || !defined (BEEPTUNE_H)
+#if !defined (BT_ENTRY_ONLY) && !defined (BT_BODY_ONLY)
 #define BEEPTUNE_H
+#endif
+
+#ifndef BT_BODY_ONLY
 
 #define BT_FRAME  538                   /* turns in a 50 Hz frame          */
 
@@ -112,7 +120,9 @@ void bt_step (void) {
 		ld  (hl), 0                     ; the row is over
 	#endasm
 }
+#endif
 
+#ifndef BT_ENTRY_ONLY
 #asm
 ._bt_border     defb 0
 ._bt_steplen    defw 134
@@ -349,5 +359,6 @@ void bt_step (void) {
 	defw 2547,2699,2859,3029,3210,3400,3603,3817,4044,4284,4539,4809
 	defw 5095,5398,5719,6059,6419,6801,7205,7634,8087,8568,9078,9618
 #endasm
+#endif
 
 #endif
