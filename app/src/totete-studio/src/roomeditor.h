@@ -44,6 +44,9 @@ struct Behaviour {
 	int id = 0;
 	bool tiles = false;
 	std::string label [5];              // X1 Y1 X2 Y2 SPEED, if not the usual
+	std::string label_es [5];
+	std::string help, help_es;          // a line under the form
+	bool unused [5] = {};               // a field it doesn't read: greyed
 };
 
 struct Figure { std::string name; int first = 0; bool face = false; };
@@ -94,7 +97,7 @@ class RoomEditor : public Editor {
 	Fl_Check_Button *k_bbright;
 	Fl_Spinner *s_v [5], *s_tile, *s_battr;
 	Fl_Button *b_badd, *b_bdel, *b_start;
-	Fl_Box *bnote, *l_v [5];
+	Fl_Box *bnote, *l_v [5], *l_bhelp;
 
 	/* the room's own block art: 32 x 22 cells (ArtPiece's values) */
 	std::string lay_name;               // room_NAME

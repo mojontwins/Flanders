@@ -116,6 +116,7 @@ static void step (void *) {
 		else if (c == "mapdelete") { MapEditor *m = dynamic_cast<MapEditor *> (W->current ()); if (m) m->do_delete (m->find (a)); }
 		else if (c == "roomrect") { RoomEditor *r = dynamic_cast<RoomEditor *> (W->current ()); int a1, b1, c1, d1; if (r && sscanf (a.c_str (), "%d,%d,%d,%d", &a1, &b1, &c1, &d1) == 4) r->test_rect (a1, b1, c1, d1); }
 		else if (c == "roombad") { RoomEditor *r = dynamic_cast<RoomEditor *> (W->current ()); if (r) r->test_baddie (a); }
+		else if (c == "roombsel") { RoomEditor *r = dynamic_cast<RoomEditor *> (W->current ()); if (r) { r->set_layer (1); r->bselect (atoi (a.c_str ())); } }
 		else if (c == "roomlayer") { RoomEditor *r = dynamic_cast<RoomEditor *> (W->current ()); if (r) r->set_layer (atoi (a.c_str ())); }
 		else if (c == "roomsel") { RoomEditor *r = dynamic_cast<RoomEditor *> (W->current ()); if (r) { r->set_tool (0); r->select (atoi (a.c_str ())); } }
 		else if (c == "roomtool") { RoomEditor *r = dynamic_cast<RoomEditor *> (W->current ()); int t1, t2, w1 = 1, h1 = 1; if (r && sscanf (a.c_str (), "%d,%d,%d,%d", &t1, &t2, &w1, &h1) >= 2) { r->tile = t2; r->pw = w1; r->ph = h1; r->set_tool (t1); } }

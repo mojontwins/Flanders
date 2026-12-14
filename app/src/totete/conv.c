@@ -41,7 +41,7 @@
 static void read_behaviours (Project *p) {
 	char path [1100];
 	Lines ls;
-	int i, j;
+	int i, j, unused;
 	path_join (path, p->engine, "behaviours/list.txt");
 	if (!lines_read (&ls, path)) die (path, 0, "missing (the engine's list of behaviours)");
 	p->nbeh = 0;
@@ -50,6 +50,7 @@ static void read_behaviours (Project *p) {
 		int n = split (ls.l [i], w, 24);
 		Behaviour *b;
 		if (!n) continue;
+		if (!strcmp (w [0], "help") || !strcmp (w [0], "help_es")) continue;    /* the Studio's */
 		if (n < 3 || num (w [1], 255) < 1) die (path, i + 1, "NAME ID sprite|tiles [harmless] [carries]");
 		if (p->nbeh == MAX_BEH) die (path, i + 1, "too many behaviours");
 		b = &p->beh [p->nbeh ++];
@@ -59,11 +60,16 @@ static void read_behaviours (Project *p) {
 		b->harmless = b->carries = 0;
 		snprintf (b->shape, sizeof b->shape, "%s", b->tiles ? "cells" : "path");
 		memset (b->label, 0, sizeof b->label);
+		unused = 0;
 		for (j = 3; j < n; j ++) {
 			static const char *PN [] = { "X1", "Y1", "X2", "Y2", "SPEED", 0 };
 			int k;
 			for (k = 0; PN [k]; k ++) if (!strcmp (w [j], PN [k])) break;
-			if (!strcmp (w [j], "harmless")) b->harmless = 1;
+			if (!PN [k]) unused = 0;
+			if (!strcmp (w [j], "unused")) unused = 1;          /* unused Y2 SPEED: the Studio greys them */
+			else if (PN [k] && unused) ;
+			else if (strlen (w [j]) > 3 && !strcmp (w [j] + strlen (w [j]) - 3, "_es") && j + 1 < n) j ++;  /* X2_es "...": the Studio's */
+			else if (!strcmp (w [j], "harmless")) b->harmless = 1;
 			else if (!strcmp (w [j], "carries")) b->carries = 1;
 			else if (!strcmp (w [j], "shape") && j + 1 < n) snprintf (b->shape, sizeof b->shape, "%s", w [++ j]);
 			else if (PN [k] && j + 1 < n) {

@@ -4,7 +4,10 @@
 #   shape: how editors draw its parameters: path (X1,Y1 to X2,Y2), span
 #   (X1 to X2 along row Y1), box ((X1,Y1)-(X2,Y2)), fall (at X1 from Y1
 #   down to Y2), cells (characters (X1,Y1)-(X2,Y2)). X1 Y1 X2 Y2 SPEED
-#   "label": what that number means here, when it isn't the usual.
+#   "label": what that number means here, when it isn't the usual
+#   (X1_es ...: in Spanish); unused X2 Y2 ...: fields it doesn't read
+#   (the Studio greys them). A line help NAME "text" (help_es: Spanish):
+#   what the Studio shows under the baddie's fields.
 # A behaviour file defines two assembly routines, ei_NAME (setting up,
 # once per room) and em_NAME (moving, every frame), with IX = its record
 # (EN_* in enemies.h). Wrap it in #ifndef BEH_NAME_H ... (it may need
@@ -48,5 +51,37 @@ toggle    10 tiles                      shape cells  SPEED "time each way (x 8 f
 vent      11 sprite                     shape fall  X2 "wait (frames)"  Y2 "top"
 flood     12 tiles                      shape cells  SPEED "time a row (x 4 frames)"
 rain      13 sprite                     shape box
-item      14 sprite                     shape point X2 "flag: gone when set (255 none)"
+item      14 sprite                     shape point X2 "flag" X2_es "flag" unused Y2 SPEED
 walker    15 sprite                     shape span  Y2 "jump (0: none, 6-8)"
+
+# What the Studio's baddie form says about each one
+help    linear   "Back and forth between (X1, Y1) and (X2, Y2), SPEED pixels a frame."
+help_es linear   "Va y viene entre (X1, Y1) y (X2, Y2), SPEED píxeles por frame."
+help    chaser   "Along row Y1, between X1 and X2, towards the player."
+help_es chaser   "Por la fila Y1, entre X1 y X2, hacia el jugador."
+help    random   "Along row Y1, between X1 and X2, turning at random."
+help_es random   "Por la fila Y1, entre X1 y X2, girando al azar."
+help    drop     "Falls from (X1, Y1) down to Y2, splashes, then waits X2 frames."
+help_es drop     "Cae desde (X1, Y1) hasta Y2, salpica y espera X2 frames."
+help    ghost    "Shows up at a random column between X1 and X2 on row Y1, for SPEED x 8 frames."
+help_es ghost    "Aparece en una columna al azar entre X1 y X2 en la fila Y1, durante SPEED x 8 frames."
+help    bouncer  "Bounces diagonally inside the box (X1, Y1)-(X2, Y2)."
+help_es bouncer  "Rebota en diagonal dentro de la caja (X1, Y1)-(X2, Y2)."
+help    hopper   "Along row Y1, between X1 and X2, hopping Y2 pixels high."
+help_es hopper   "Por la fila Y1, entre X1 y X2, dando saltitos de Y2 píxeles."
+help    platform "Like linear, but harmless: the player can stand on it and is carried."
+help_es platform "Como linear, pero inofensiva: el jugador puede subirse y lo lleva."
+help    faller   "Drops at a random column between X1 and X2, from Y1 down to Y2, then walks."
+help_es faller   "Cae en una columna al azar entre X1 y X2, de Y1 a Y2, y luego anda."
+help    toggle   "Cells (X1, Y1)-(X2, Y2), in characters, switch every SPEED x 8 frames between TILE in ATTR (deadly) and nothing."
+help_es toggle   "Las celdas (X1, Y1)-(X2, Y2), en caracteres, cambian cada SPEED x 8 frames entre TILE en ATTR (mortal) y nada."
+help    vent     "A puff rises from (X1, Y1) up to Y2, goes, then waits X2 frames."
+help_es vent     "Una bocanada sube de (X1, Y1) hasta Y2, se va y espera X2 frames."
+help    flood    "The rows of (X1, Y1)-(X2, Y2), in characters, fill one by one with TILE in ATTR (deadly), one every SPEED x 4 frames."
+help_es flood    "Las filas de (X1, Y1)-(X2, Y2), en caracteres, se llenan una a una de TILE en ATTR (mortal), una cada SPEED x 4 frames."
+help    rain     "Falls from Y1 to Y2 at a random column between X1 and X2, again and again. RAIN counts the drops; RESPAWN in PLAYER HIT makes a touch a catch."
+help_es rain     "Cae de Y1 a Y2 en una columna al azar entre X1 y X2, una y otra vez. RAIN cuenta las gotas; RESPAWN en PLAYER HIT hace que tocarla sea cogerla."
+help    item     "Stands at (X1, Y1). Touching it runs PLAYER HIT (EN_T = item). It is gone as soon as flag X2 isn't 0, so set that flag in the script when it is taken (OVERRIDE HIT, %FLAG = 1). Flag 255: always there."
+help_es item     "Está en (X1, Y1). Tocarlo ejecuta PLAYER HIT (EN_T = item). Desaparece en cuanto el flag X2 no es 0: pon ese flag en el script al cogerlo (OVERRIDE HIT, %FLAG = 1). Flag 255: siempre está."
+help    walker   "Goes after the player on foot between X1 and X2, starting at (X2, Y1). Y2 not 0: it jumps (6 about 2 characters, 8 about 4)."
+help_es walker   "Persigue al jugador a pie entre X1 y X2, empezando en (X2, Y1). Y2 distinto de 0: salta (6 unos 2 caracteres, 8 unos 4)."

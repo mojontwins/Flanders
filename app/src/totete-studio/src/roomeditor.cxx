@@ -854,7 +854,10 @@ void RoomEditor::build_panel (int X, int Y, int W, int H) {
 		y += 40;
 		b_start = new Fl_Button (X + 6, y, W - 12, 26);
 		b_start->callback ([] (Fl_Widget *, void *d) { ((RoomEditor *) d)->set_start_here (); }, this);
-		Fl_Box *rest = new Fl_Box (X, y + 30, W, 10);
+		l_bhelp = new Fl_Box (X + 6, y + 32, W - 12, 110);
+		l_bhelp->align (FL_ALIGN_LEFT | FL_ALIGN_TOP | FL_ALIGN_INSIDE | FL_ALIGN_WRAP);
+		l_bhelp->labelsize (11);
+		Fl_Box *rest = new Fl_Box (X, y + 146, W, 10);
 		p_bad->resizable (rest);
 	}
 	p_bad->end ();
@@ -880,6 +883,10 @@ void RoomEditor::load_lists () {
 	if (!file_exists (lt)) lt = join (totete_dir (), "engine/behaviours/list.txt");
 	for (const std::string &l : read_lines (lt)) {
 		auto w = words (l);
+		if (w.size () >= 3 && (w [0] == "help" || w [0] == "help_es")) {      /* help NAME "text" */
+			for (auto &b : behs) if (b.name == w [1]) (w [0] == "help" ? b.help : b.help_es) = w [2];
+			continue;
+		}
 		if (w.size () < 3) continue;
 		Behaviour b;
 		b.name = w [0]; b.id = atoi (w [1].c_str ()); b.tiles = w [2] == "tiles";
@@ -887,7 +894,20 @@ void RoomEditor::load_lists () {
 		static const char *PN [] = { "X1", "Y1", "X2", "Y2", "SPEED" };
 		for (size_t j = 3; j < w.size (); j ++) {
 			if (w [j] == "shape" && j + 1 < w.size ()) b.shape = w [++ j];
-			else for (int k = 0; k < 5; k ++) if (w [j] == PN [k] && j + 1 < w.size ()) b.label [k] = w [++ j];
+			else if (w [j] == "help" && j + 1 < w.size ()) b.help = w [++ j];
+			else if (w [j] == "help_es" && j + 1 < w.size ()) b.help_es = w [++ j];
+			else if (w [j] == "unused") {    /* unused Y2 SPEED ...: to the end, or the next key */
+				while (j + 1 < w.size ()) {
+					int k = -1;
+					for (int i = 0; i < 5; i ++) if (w [j + 1] == PN [i]) k = i;
+					if (k < 0) break;
+					b.unused [k] = true; j ++;
+				}
+			}
+			else for (int k = 0; k < 5; k ++) {
+				if (w [j] == PN [k] && j + 1 < w.size ()) { b.label [k] = w [++ j]; break; }
+				if (w [j] == std::string (PN [k]) + "_es" && j + 1 < w.size ()) { b.label_es [k] = w [++ j]; break; }
+			}
 		}
 		behs.push_back (b);
 	}
@@ -1291,13 +1311,20 @@ void RoomEditor::show_baddie () {
 	const Behaviour *bh = on ? behaviour (bads [bsel].beh) : 0;
 	static const char *N [] = { "X1", "Y1", "X2", "Y2", "SPEED" };
 	static std::string labs [5];
+	bool es = settings ().language == "es";
 	for (int k = 0; k < 5; k ++) {
 		labs [k] = std::string (N [k]);
-		if (bh && !bh->label [k].empty ()) labs [k] = bh->label [k] + " (" + N [k] + ")";
+		const std::string &lb = bh ? (es && !bh->label_es [k].empty () ? bh->label_es [k] : bh->label [k]) : labs [k];
+		if (bh && !lb.empty ()) labs [k] = lb + " (" + N [k] + ")";
 		else if (bh && bh->tiles && k < 4) labs [k] += tr ("room.in_cells");
 		l_v [k]->label (labs [k].c_str ());
-		if (on) { s_v [k]->value (bads [bsel].v [k]); s_v [k]->activate (); } else s_v [k]->deactivate ();
+		if (on) s_v [k]->value (bads [bsel].v [k]);
+		if (on && !(bh && bh->unused [k])) { s_v [k]->activate (); l_v [k]->activate (); }
+		else { s_v [k]->deactivate (); if (on) l_v [k]->deactivate (); else l_v [k]->activate (); }
 	}
+	static std::string hl;
+	hl = bh ? (es && !bh->help_es.empty () ? bh->help_es : bh->help) : "";
+	l_bhelp->label (hl.c_str ());
 	bool tiles = bh && bh->tiles;
 	if (tiles) { c_fig->hide (); c_bink->hide (); k_bbright->hide (); s_tile->show (); s_battr->show (); }
 	else { c_fig->show (); c_bink->show (); k_bbright->show (); s_tile->hide (); s_battr->hide (); }
