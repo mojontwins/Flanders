@@ -9,7 +9,8 @@
  *   newproj:DIR[,S]  a new game in DIR from examples/S (demo)
  *   (and the editors' own: see below)
  *   type:TEXT complete gotodef:WORD goto:LINE find:RX findproj:RX save
- *   storyplay storycheck storysel:NAME storypaint:CX,CY storyblocks:QX,QY,COLOUR[,BRIGHT] (the stories editor)
+ *   storyplay storycheck storysel:NAME storypaint:CX,CY storyblocks:QX,QY,COLOUR[,BRIGHT] (COLOUR 8-15: the right button's)
+ *   storyzoom:N storygrid[:0] storypos:CX,CY storynewfig:NAME storyfigsize:W,H[,X,Y] (the stories editor)
  *   roomblock:QX,QY,COLOUR[,BRIGHT[,ERASE]] roompiece:NAME,CX,CY roomsavepiece:NAME (block art in a room)
  *   quit
  */
@@ -78,6 +79,13 @@ static void step (void *) {
 		else if (c == "storysel") { StoryEditor *e = dynamic_cast<StoryEditor *> (W->current ()); if (e) e->select (a); }
 		else if (c == "storypaint") { StoryEditor *e = dynamic_cast<StoryEditor *> (W->current ()); int a1, b1; if (e && sscanf (a.c_str (), "%d,%d", &a1, &b1) == 2) { e->begin_stroke (); e->paint (a1, b1, 1, false); } }
 		else if (c == "storyblocks") { StoryEditor *e = dynamic_cast<StoryEditor *> (W->current ()); int a1, b1, c1, d1 = 0; if (e && sscanf (a.c_str (), "%d,%d,%d,%d", &a1, &b1, &c1, &d1) >= 3) e->test_block (a1, b1, c1, d1); }
+		else if (c == "storyzoom") { StoryEditor *e = dynamic_cast<StoryEditor *> (W->current ()); if (e) e->set_zoom (atoi (a.c_str ())); }
+		else if (c == "storypos") { StoryEditor *e = dynamic_cast<StoryEditor *> (W->current ()); int a1, b1;
+			if (e && sscanf (a.c_str (), "%d,%d", &a1, &b1) == 2) e->show_pos (a1, b1, a1 * 2, b1 * 2); }
+		else if (c == "storygrid") { StoryEditor *e = dynamic_cast<StoryEditor *> (W->current ()); if (e) e->set_grid (a != "0"); }
+		else if (c == "storynewfig") { StoryEditor *e = dynamic_cast<StoryEditor *> (W->current ()); if (e) e->add_item (2, a); }
+		else if (c == "storyfigsize") { StoryEditor *e = dynamic_cast<StoryEditor *> (W->current ()); int a1, b1, c1 = 0, d1 = 0;
+			if (e && sscanf (a.c_str (), "%d,%d,%d,%d", &a1, &b1, &c1, &d1) >= 2) e->test_fig_size (a1, b1, c1, d1); }
 		else if (c == "storycheck") { StoryEditor *e = dynamic_cast<StoryEditor *> (W->current ()); if (e) e->check (); }
 		else if (c == "key") {                  /* key:z or key:ctrl+z, as if typed (focus first, then shortcuts) */
 			int st = 0;

@@ -381,7 +381,13 @@ void ConfigEditor::update_conditions () {
 		size_t eq = c.find ("==");
 		if (eq != std::string::npos) {
 			std::string n = c.substr (0, eq), v = c.substr (eq + 2);
-			on = cur.count (n) && to_int (cur [n]) == to_int (v);
+			on = false;                 /* NAME==v or NAME==v1|v2 */
+			for (size_t a = 0; cur.count (n) && a <= v.size (); ) {
+				size_t b = v.find ('|', a);
+				if (b == std::string::npos) b = v.size ();
+				if (to_int (cur [n]) == to_int (v.substr (a, b - a))) on = true;
+				a = b + 1;
+			}
 		}
 		r->activate (on);
 	}

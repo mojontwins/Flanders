@@ -122,7 +122,19 @@ que hace; los que config.h no pone toman su valor por defecto.
 
 <p>Los modos de jugador: <b>1 Phantomas</b> (saltos alto y largo fijos, Q / A),
 <b>2 libre</b> (altura y longitud del salto a tu gusto, control en el aire
-opcional). En las pantallas marcadas <tt>fly</tt> en el mapa el jugador vuela.</p>
+opcional), <b>3 saltos corto y largo</b> (en vertical, siempre dirigidos en
+el aire). En las pantallas marcadas <tt>fly</tt> en el mapa el jugador vuela.</p>
+
+<p>Modo 3: el salto sube a <tt>JUMP_SPEED</tt> píxeles por frame durante
+<tt>JUMP_SHORT</tt> o <tt>JUMP_LONG</tt> frames, frena un píxel por frame
+hasta arriba y cae; izquierda y derecha lo dirigen todo el rato (a la
+velocidad al andar, o a <tt>AIR_SPEED</tt> con <tt>AIR_CONTROL</tt> 1). Su
+altura es VELOCIDAD x FRAMES + VELOCIDAD x (VELOCIDAD - 1) / 2: con los
+valores por defecto (4, 3 y 7), 18 y 34 píxeles. <tt>JUMP_KEYS</tt> 1: una
+tecla, KEY_JUMP: si la sueltas antes de que acaben los frames del salto
+corto, es el corto; si sigue pulsada, el largo. <tt>JUMP_KEYS</tt> 2: dos
+teclas, KEY_JUMP (joystick arriba) el salto largo y KEY_JUMP2 (joystick
+abajo) el corto. <tt>JUMP_HOVER</tt> funciona como en el modo 2.</p>
 
 <p>El modo 2 también puede moverse como los juegos en BASIC, celda a celda:
 <tt>JUMP_RISE</tt> (píxeles por frame) hace que el salto suba en vertical a esa
@@ -559,31 +571,42 @@ de título, de final de partida ganada y de game over (en vez de
 herramientas y dice sus bytes, o la línea que está mal.</li>
 <li>Centro: la pantalla como la muestra el Spectrum tras el paso elegido
 (ninguno: la historia entera). <b>Reproducir</b> (o Espacio) la ejecuta a su
-velocidad real; donde espera una tecla, un clic o una tecla sigue.</li>
+velocidad real; donde espera una tecla, un clic o una tecla sigue. Debajo:
+<b>x1</b>-<b>x4</b>, el zoom (si no cabe, se desplaza), y <b>Rejilla</b> (o
+la tecla G): las líneas de las celdas, y con Bloques también las de los
+cuartos. A su derecha: la celda bajo el ratón (X Y, como las usan los
+pasos; con Bloques, también el cuarto).</li>
 <li>Derecha, una historia: sus pasos. <b>Añadir</b> pone un paso tras el
 elegido; se edita en la línea de abajo (Intro o el botón <b>ENTER</b>); debajo dice qué son sus
 números.</li>
-<li>Derecha, una pantalla: los tiles e INK / PAPER / BRIGHT / FLASH. Botón
+<li>Derecha, una pantalla: los tiles, la paleta (un clic izquierdo en un
+color fija INK, uno derecho PAPER) y BRIGHT / FLASH. Botón
 izquierdo pinta, derecho toma el tile y los colores de una celda,
 Mayúsculas borra. Ctrl + arrastrar recorta una figura de la pantalla, para
 <tt>move</tt>. <b>Importar PNG</b> toma una imagen de 256 x 192, dos colores
 por celda: cada celda pasa a ser el tile que es (tinta y papel en cualquier
 orden); las que no son ningún tile van a tiles libres de <tt>tiles.png</tt>
 (vacíos y que no dibuja ninguna pantalla).</li>
-<li>Derecha, una figura: los mismos tiles y colores; la figura se dibuja en
-la celda 2, 2 y se pinta igual. Una figura recortada de una pantalla
-(<tt>figure NOMBRE from PANTALLA X Y W H</tt>) es una ventana a esa
-pantalla: pintarla pinta la pantalla, y <b>Tamaño / sitio</b> mueve o cambia
-la ventana. <b>Celdas propias</b> copia sus celdas a la figura
-(<tt>figure NOMBRE W H</tt> y sus filas), que ya no sigue a la pantalla;
-en esas, <b>Tamaño / sitio</b> pone W y H. 64 celdas como mucho.</li>
-<li><b>Bloques 4x4</b> (una pantalla): pinta píxeles de 4 x 4, dibujados con
-los gráficos de bloques de la ROM. Color + BRIGHT es lo que pintas, FLASH va
-a la celda. Cada celda sigue teniendo solo dos colores: pintar un tercero
+<li>Derecha, una figura: los mismos tiles y colores, y también Bloques.
+<b>Figura</b> (bajo la lista) crea una nueva, de 4 x 4 celdas en blanco: se
+dibuja en la celda 2, 2, sola (el resto de la imagen queda en blanco), y
+sus casillas <b>W</b> y <b>H</b> la dimensionan (las celdas se conservan o
+se añaden en blanco); 64 celdas como mucho. <b>Renombrar</b> la renombra, y
+los pasos que la mueven la siguen. Una figura recortada de una pantalla
+(Ctrl + arrastrar en ella: <tt>figure NOMBRE from PANTALLA X Y W H</tt>) es
+una ventana a esa pantalla, que se ve enmarcada en ella: pintarla pinta la
+pantalla, y <b>X Y W H</b> mueven o cambian la ventana. <b>Celdas
+propias</b> copia sus celdas a la figura (<tt>figure NOMBRE W H</tt> y sus
+filas), que ya no sigue a la pantalla.</li>
+<li><b>Bloques 4x4</b> (una pantalla o una figura): pinta píxeles de 4 x 4,
+dibujados con los gráficos de bloques de la ROM. El botón izquierdo pinta el
+color L y el derecho el color R: un clic izquierdo o derecho en la paleta
+los elige (L y R se marcan debajo). BRIGHT es de la celda, FLASH va a la
+celda. Cada celda sigue teniendo solo dos colores: pintar un tercero
 sustituye al color que tienen menos de los otros tres cuartos de la celda
 (si empatan, al que más se parece al nuevo), así que ves el atributo
-chocar mientras pintas; BRIGHT es de toda la celda. El botón derecho toma un
-color, Mayúsculas pinta el PAPER de la celda. Al construir el juego, las
+chocar mientras pintas; BRIGHT es de toda la celda. El botón central (o
+Alt + clic) toma un color para L, Mayúsculas pinta el PAPER de la celda. Al construir el juego, las
 celdas de bloques de una pantalla se guardan como
 <a href="#blockart">arte de bloques</a> donde eso ocupa menos.</li>
 <li>Ctrl + Z deshace (pantallas, figuras, pasos), Ctrl + Y o Ctrl +

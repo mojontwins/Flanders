@@ -118,7 +118,19 @@ config.h take their default. <b>Edit as text</b> opens config.h itself.</p>
 
 <p>The player modes: <b>1 Phantomas</b> (fixed high and long jumps, Q / A),
 <b>2 free</b> (jump height and length of your choice, optional control in the
+air), <b>3 short and long jumps</b> (straight up, always steered in the
 air). Rooms marked <tt>fly</tt> in the map let the player fly instead.</p>
+
+<p>Mode 3: the jump goes up at <tt>JUMP_SPEED</tt> pixels a frame for
+<tt>JUMP_SHORT</tt> or <tt>JUMP_LONG</tt> frames, slows down a pixel a frame
+to the top, then falls; left and right steer it all the way (at the walking
+speed, or at <tt>AIR_SPEED</tt> with <tt>AIR_CONTROL</tt> 1). Its height is
+SPEED x FRAMES + SPEED x (SPEED - 1) / 2: with the defaults (4, 3 and 7), 18
+and 34 pixels. <tt>JUMP_KEYS</tt> 1: one key, KEY_JUMP: let go of it before
+the short jump's frames are up and the jump is the short one; still held,
+the long one. <tt>JUMP_KEYS</tt> 2: two keys, KEY_JUMP (joystick up) the long
+jump and KEY_JUMP2 (joystick down) the short one. <tt>JUMP_HOVER</tt> works
+as in mode 2.</p>
 
 <p>Mode 2 can also move like the BASIC games did, a cell at a time:
 <tt>JUMP_RISE</tt> (pixels a frame) makes the jump go straight up at that
@@ -545,30 +557,40 @@ game, game over (instead of <tt>title.h</tt> / <tt>ending.h</tt>).
 that is wrong.</li>
 <li>Middle: the screen as the Spectrum shows it after the step chosen
 (nothing chosen: the whole story). <b>Play</b> (or Space) runs it at its
-real speed; where it waits for a key, a click or a key goes on.</li>
+real speed; where it waits for a key, a click or a key goes on. Under it:
+<b>x1</b>-<b>x4</b>, the zoom (bigger than its room, it scrolls), and
+<b>Grid</b> (or the G key): the cells' lines, and with Blocks the
+quarters' too. Right of them: the cell under the mouse (X Y, as the
+steps take them; with Blocks, the quarter too).</li>
 <li>Right, for a story: its steps. <b>Add</b> puts a step after the chosen
 one; edit it in the line below (Enter or the <b>ENTER</b> button); the line under that says what its
 numbers are.</li>
-<li>Right, for a screen: the tiles and INK / PAPER / BRIGHT / FLASH. Left
+<li>Right, for a screen: the tiles, the palette (a left click on a colour
+sets INK, a right click PAPER) and BRIGHT / FLASH. Left
 button paints, right button takes a cell's tile and colours, Shift erases.
 Ctrl + drag cuts a figure out of the screen, for <tt>move</tt>.
 <b>Import PNG</b> takes a 256 x 192 picture, two colours a cell: each cell
 becomes the tile it is (ink and paper either way round); cells no tile has
 go into free tiles of <tt>tiles.png</tt> (blank, and drawn by no room).</li>
-<li>Right, for a figure: the same tiles and colours; the figure is drawn at
-cell 2, 2 and painted the same way. A figure cut from a screen
-(<tt>figure NAME from SCREEN X Y W H</tt>) is a window onto that screen:
-painting it paints the screen, and <b>Size / place</b> moves or resizes the
-window. <b>Own cells</b> copies its cells into the figure (<tt>figure NAME W
-H</tt> and its rows), so it no longer follows the screen; for those,
-<b>Size / place</b> sets W and H. 64 cells at most.</li>
-<li><b>Blocks 4x4</b> (a screen): paint 4 x 4 pixels, drawn with the ROM
-block graphics. Colour + BRIGHT is what you paint, FLASH goes to the cell.
+<li>Right, for a figure: the same tiles and colours, and Blocks too. <b>Figure</b>
+(under the list) makes a new one, 4 x 4 blank cells: it is drawn at cell 2, 2,
+alone (the rest of the picture is blank), and its <b>W</b> and <b>H</b>
+spinners size it (cells are kept, or added blank); 64 cells at most.
+<b>Rename</b> renames it, and the steps that move it follow. A figure cut
+from a screen (Ctrl + drag on it: <tt>figure NAME from SCREEN X Y W H</tt>)
+is a window onto that screen, shown framed in it: painting it paints the
+screen, and <b>X Y W H</b> move or resize the window. <b>Own cells</b>
+copies its cells into the figure (<tt>figure NAME W H</tt> and its rows),
+so it no longer follows the screen.</li>
+<li><b>Blocks 4x4</b> (a screen or a figure): paint 4 x 4 pixels, drawn with the ROM
+block graphics. The left button paints colour L and the right button colour
+R: a left or a right click on the palette chooses them (L and R are marked
+under it). BRIGHT is the cell's, FLASH goes to the cell.
 Each cell still has only two colours: painting a third one replaces the
 colour fewer of the cell's other three quarters have (on a tie, the one that
 looks more like the new colour), so you see the attribute clash as you
-paint; BRIGHT is the whole cell's. The right button takes a colour, Shift
-paints the cell's PAPER. When the game is built, a screen's block cells
+paint; BRIGHT is the whole cell's. The middle button (or Alt + click)
+takes a colour for L, Shift paints the cell's PAPER. When the game is built, a screen's block cells
 are stored as <a href="#blockart">block art</a> where that takes fewer
 bytes.</li>
 <li>Ctrl + Z undoes (screens, figures, steps), Ctrl + Y or Ctrl + Shift + Z

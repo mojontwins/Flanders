@@ -155,7 +155,7 @@ void read_keys (void) {
 	if (gi & 0x04) k_left = 1;
 	if (gi & 0x08) k_right = 1;
 	if (gi & 0x01) k_hi = 1;
-	#if PLAYER_MODE == 1
+	#if PLAYER_MODE == 1 || (PLAYER_MODE == 3 && JUMP_KEYS == 2)
 		if (gi & 0x02) k_lo = 1;
 	#endif
 	if (gi & 0x30) k_fire = 1;

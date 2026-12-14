@@ -94,8 +94,8 @@ void project_open (Project *p, const char *dir, const char *engine) {
 	if (p->max_enemies < 1 || p->max_enemies > (p->cpc ? 7 : MAX_EN))
 		die ("config.h", 0, "MAX_ENEMIES: 1 to %d", p->cpc ? 7 : MAX_EN);
 	p->player_mode = config_int (&p->cfg, "PLAYER_MODE", 1);
-	if (p->player_mode != 1 && p->player_mode != 2)
-		die ("config.h", 0, "PLAYER_MODE: 1 (Phantomas) or 2 (free)");
+	if (p->player_mode < 1 || p->player_mode > 3)
+		die ("config.h", 0, "PLAYER_MODE: 1 (Phantomas), 2 (free) or 3 (short and long jumps)");
 	read_behaviours (p);
 }
 
@@ -758,6 +758,22 @@ static void jump_free (Project *p, Buf *o) {
 	buf_add (o, 128);
 }
 
+/* mode 3: short and long jumps, one table: JUMP_LONG frames up at
+   JUMP_SPEED, then slowing a pixel a frame to the top (the fall goes on
+   from there); the short jump starts at JUMP_LONG - JUMP_SHORT, or skips
+   from JUMP_SHORT to JUMP_LONG (player.h). Across: steered, 0 here */
+static void jump_two (Project *p, Buf *o) {
+	int v = config_int (&p->cfg, "JUMP_SPEED", 4);
+	int ns = config_int (&p->cfg, "JUMP_SHORT", 3);
+	int nl = config_int (&p->cfg, "JUMP_LONG", 7);
+	int i;
+	if (v < 1 || v > 8) die ("config.h", 0, "JUMP_SPEED: 1 to 8");
+	if (ns < 1 || nl <= ns || nl > 40) die ("config.h", 0, "JUMP_SHORT, JUMP_LONG: 1 or more, and the long one longer (40 at most)");
+	for (i = 0; i < nl; i ++) { buf_add (o, (- v) & 255); buf_add (o, 0); }
+	for (i = v - 1; i >= 1; i --) { buf_add (o, (- i) & 255); buf_add (o, 0); }
+	buf_add (o, 128);
+}
+
 /* sound/title.txt or sound/title.bts: the title song (Beeptune) */
 static void song_read (Project *p) {
 	static Song song;
@@ -867,6 +883,7 @@ void conv_run (Project *p) {
 		}
 	for (t = 0; t < 256; t ++) if (p->tile_used [t]) ntused ++;
 	if (p->player_mode == 2) jump_free (p, &jt);
+	if (p->player_mode == 3) jump_two (p, &jt);
 
 	/* build_cfg.h: memory for splib2's sprites (ZX), the machine (CPC) */
 	nspr = 1 + p->max_enemies;
@@ -944,7 +961,7 @@ void conv_run (Project *p) {
 	fprintf (f, "extern unsigned char sprite_frames [];\nextern unsigned int sprite_ftab [];\n");
 	fprintf (f, "extern unsigned char rooms_data [];\nextern unsigned int rooms_off [];\n");
 	fprintf (f, "extern unsigned int map_off [];\n");
-	if (p->player_mode == 2) fprintf (f, "extern unsigned char jump_free [];\n");
+	if (p->player_mode >= 2) fprintf (f, "extern unsigned char jump_free [];\n");
 	if (p->has_script)
 		fprintf (f, "extern unsigned char script_index [];\nextern unsigned char script_data [];\nextern unsigned char script_texts [];\n");
 	fprintf (f, "\n#asm\n\t._tiles\n");
@@ -995,7 +1012,7 @@ void conv_run (Project *p) {
 	for (i = 0; i < p->nmap; i ++) fprintf (f, "\t\tdefw map_data + %d\n", moff [i]);
 	fprintf (f, "\t.map_data\n");
 	asm_bytes (f, maps.b, maps.n);
-	if (p->player_mode == 2) {
+	if (p->player_mode >= 2) {
 		fprintf (f, "\t._jump_free\n");
 		asm_bytes (f, jt.b, jt.n);
 	}

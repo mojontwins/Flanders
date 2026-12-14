@@ -25,11 +25,28 @@
  *                 way only turns round first
  *                 2: KEY_JUMP jumps straight up, with left or right across
  *                 (the arc from JUMP_HEIGHT and JUMP_LENGTH: jump_free)
+ *                 3: short and long jumps, steered in the air (at
+ *                 AIR_SPEED with AIR_CONTROL, else at WALK_SPEED): up at
+ *                 JUMP_SPEED px a frame for JUMP_SHORT or JUMP_LONG
+ *                 frames, slowing to the top, then the fall. JUMP_KEYS 1:
+ *                 KEY_JUMP; let go before JUMP_SHORT frames: the short
+ *                 one, held: the long one. 2: KEY_JUMP the long one,
+ *                 KEY_JUMP2 the short one. One table (jump_free): JUMP_LONG
+ *                 rising frames, then the slowing; the short jump starts
+ *                 at JUMP_LONG - JUMP_SHORT, or skips from JUMP_SHORT to
+ *                 JUMP_LONG when the key is let go
  *   AIR_CONTROL   1: left and right steer in the air, AIR_SPEED px a frame
  *   FALL_KILLS    a fall of that many pixels or more kills (0: none do)
  *   WALK_SPEED, FLY_SPEED
  *   KEY_JUMP2 is also "down" in rooms marked fly (KEY_JUMP is "up").
  */
+
+#if PLAYER_MODE == 3 && !AIR_CONTROL    /* mode 3: always steered, at walking speed */
+	#undef AIR_CONTROL
+	#define AIR_CONTROL 1
+	#undef AIR_SPEED
+	#define AIR_SPEED WALK_SPEED
+#endif
 
 #if PLAYER_MODE == 1
 /* The jumps, as in Phantomas (Dinamic): a fixed arc, frame by frame, a
@@ -61,7 +78,11 @@ unsigned char fall_tab [] = { FALL_SPEED };
 #else
 unsigned char fall_tab [] = { 1, 2, 2, 3, 3, 4, 4, 5, 6 };
 #define FALL_LAST       8
+#if PLAYER_MODE == 3
+#define FALL_AFTER_JUMP 0               /* (mode 3: from the top, slowly) */
+#else
 #define FALL_AFTER_JUMP 6               /* where a jump's fall goes on   */
+#endif
 #endif
 
 /* walking animation: frames over 8 steps */
@@ -489,6 +510,19 @@ void player_move (void) {
 			or  a
 			jr  z, pm_jdir
 			ld  c, 255
+	#elif PLAYER_MODE == 3
+			ld  hl, _jump_free          ; steered: no drift of its own
+			ld  bc, 0                   ; B: where in the table it starts
+		#if JUMP_KEYS == 2
+			ld  a, (_k_hi)              ; KEY_JUMP the long jump,
+			or  a
+			jr  nz, pm_jdir
+			ld  b, JUMP_LONG - JUMP_SHORT   ; KEY_JUMP2 the short one
+		#else
+			ld  a, (_k_hi)              ; only KEY_JUMP jumps (how long
+			or  a                       ; it is held: pm_rise)
+			jr  z, pm_nojump
+		#endif
 	#else
 			ld  a, (_k_hi)              ; only KEY_JUMP jumps
 			or  a
@@ -509,8 +543,14 @@ void player_move (void) {
 			ld  a, c                    ; pvx: the direction, 1 / -1 / 0
 			ld  (_pvx), a
 			ld  (_ptab), hl
+	#if PLAYER_MODE == 3
+			ld  a, b
+			ld  (_pjt), a
+			xor a
+	#else
 			xor a
 			ld  (_pjt), a
+	#endif
 			ld  (_pfall), a
 			ld  a, P_RISE
 			ld  (_pstate), a
@@ -533,6 +573,17 @@ void player_move (void) {
 		.pm_rise
 	#if AIR_CONTROL
 			call pm_steer
+	#endif
+	#if PLAYER_MODE == 3 && JUMP_KEYS != 2
+			ld  a, (_pjt)               ; JUMP_SHORT frames up and the key
+			cp  JUMP_SHORT              ; let go: the short jump (on to
+			jr  nz, pm_held             ; the slowing at JUMP_LONG)
+			ld  a, (_k_hi)
+			or  a
+			jr  nz, pm_held
+			ld  a, JUMP_LONG
+			ld  (_pjt), a
+		.pm_held
 	#endif
 			ld  hl, (_ptab)             ; HL = ptab + pjt * 2
 			ld  a, (_pjt)
