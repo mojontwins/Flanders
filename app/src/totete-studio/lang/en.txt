@@ -184,8 +184,12 @@ map.duplicate = Duplicate (same drawing, own exits)
 map.to_backdrop = Copy as a backdrop...
 map.ask_backdrop = The backdrop's name (it will be "bg NAME"):
 map.backdrop_made = Backdrop "%1" made from this room's drawing (saved with the map). Choose it in any room's Backdrop list, in the room editor.
+map.ask_delete_shared = Delete the room %1 from the map? Its exits and baddies go too. Its drawing (%2) stays in rooms.txt: another room draws it.
+map.ask_delete_all = Delete the room %1?\n\nFrom the map: its exits and baddies go, its drawing stays in rooms.txt (to use it again).\nCompletely: its drawing goes too.\n\nCtrl+Z undoes either.
+map.delete_map = From the map
+map.delete_all = Completely
 map.delete = Delete
-map.ask_delete = Delete the room %1? Its exits go too (its drawing stays in rooms.txt).
+map.ask_delete = Delete the room %1 from the map? Its exits and baddies go too.
 map.ask_name = The room's name (letters, digits, _):
 map.name_taken = There is already a room called %1.
 
@@ -237,7 +241,8 @@ room.pixel = pixel
 room.in_cells = (cells)
 room.baddies_count = %1 of %2 baddies (MAX_ENEMIES)
 room.not_in_map = This drawing isn't a room of the map: no baddies.
-room.too_many = The room already has %1 baddies, MAX_ENEMIES. Add one anyway (and raise MAX_ENEMIES)?
+room.too_many8 = The room already has 8 baddies, the most a room can have (MAX_ENEMIES 8).
+room.too_many = The room already has %1 baddies, MAX_ENEMIES. Add one anyway, and raise MAX_ENEMIES to %2 in config.h?
 
 # sound effect editor
 sfx.add = Add
@@ -396,6 +401,7 @@ wyz.help = The game plays it on the title screen with the WYZ player, and the ef
 
 # the stories editor
 tree.stories = Stories
+tree.src_unused = %1 (not used)
 story.new_story = Story
 story.new_screen = Screen
 story.rename = Rename

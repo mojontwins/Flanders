@@ -14,16 +14,25 @@
  * by operand x (FF 04 = $4, FF FF 04 = $$4); FF 80..88 = an engine
  * variable: NPANT PX PY LIFE EN_T EN_X EN_Y HDR1 RAIN. PANT is NPANT; a
  * room's name (map.txt) is its number: IF PANT = start; a behaviour's name
- * its id: IF EN_T = item.
+ * its id: IF EN_T = item. FF FE x = SLOT x, items [x] (the inventory:
+ * ITEMS slots, 0 = EMPTY); x an operand too (SLOT $10).
  *
  * Conditions: 01 A B  A = B      02 A B  A < B     03 A B  A >= B
  *             04 A B  A <> B     21 A B  PLAYER IN_X (A, B)
  *             22 A B  PLAYER IN_Y (A, B)   23 X Y  PLAYER AT (X, Y)
  *             24 PLAYER FALLING  25 PLAYER NOT_FALLING  26 PLAYER STILL
  *             27 X Y  BLOCK AT (X, Y): a push block's top left
+ *             28 X  PLAYER HAS X   29 X  PLAYER HASNT X
+ *             2A SLOTS FREE      2B NOT SLOTS FREE
+ *             2C F N  BIT F, N: bit N (0-7) of F is 1
  *             F0 TRUE            (> and <= swap the operands)
  * Actions:    00 P V  P = V      01 P V  P += V    02 P V  P -= V
  *             20 obj  DRAW (a roomed object, compact)
+ *             30 X  ADD ITEM X (into the first EMPTY slot, if any)
+ *             31 X  REMOVE ITEM X (its first slot, if any)
+ *             33 FF P N  SET P, N (bit N of P to 1)   34 FF P N  RESET P, N
+ *             32 X Y N ATTR  DRAW ITEM X, Y, N[, ATTR]: item N's 2 x 2
+ *                tiles (ITEM_CHAR + (N - 1) x 4; 0: tile 0) as a room tile
  *             6D N X Y  WARP TO N, X, Y           E0 N  SOUND N (or NAME)
  *             E1 SHOW            E3 X Y ATTR LO HI  TEXT X, Y[, ATTR], "..."
  *             E4 N  PAUSE N      E5 N  EXTERN N: do_extern_action (N)
@@ -100,14 +109,29 @@ static int alias (const char *name) {
 	return 0;
 }
 
-static const char *EVARS [] = { "NPANT", "PX", "PY", "LIFE", "EN_T", "EN_X", "EN_Y", "HDR1", "RAIN", 0 };
+static const char *EVARS [] = { "NPANT", "PX", "PY", "LIFE", "EN_T", "EN_X", "EN_Y", "HDR1", "RAIN", "EN_I", 0 };
 
 static Project *SP;                     /* the project, for rooms by name */
+
+static void operand (Buf *b);
+
+/* the inventory: the script needs ITEMS slots */
+static void need_items (void) {
+	if (config_int (&SP->cfg, "ITEMS", 0) < 1)
+		die (SF, SL, "the inventory (SLOT, PLAYER HAS, ADD ITEM...) needs ITEMS, its slots (1-8), in config.h");
+}
+
+/* an item number written as a number: its tiles go in the game */
+static void item_seen (Buf *b, int at) {   /* at: where the operand starts */
+	if (b->n == at + 1 && b->b [at] > SP->item_max) SP->item_max = b->b [at];
+}
 
 /* an operand from the word s into b */
 static void operand_s (Buf *b, const char *s) {
 	int i, n;
 	if (!strcasecmp (s, "PANT")) s = "NPANT";
+	if (!strcasecmp (s, "SLOT")) { need_items (); buf_add (b, 0xFF); buf_add (b, 0xFE); operand (b); return; }
+	if (*s == '$' && isdigit ((unsigned char) s [1]) && num (s + 1, 254) >= 128) die (SF, SL, "%s: flags are $0 to $127", s);
 	if (*s == '$') { buf_add (b, 0xFF); operand_s (b, s + 1); return; }
 	if (*s == '%') { buf_add (b, 0xFF); buf_add (b, alias (s)); return; }
 	if (*s == '&') {
@@ -115,11 +139,13 @@ static void operand_s (Buf *b, const char *s) {
 		buf_add (b, alias (s + 1));
 		return;
 	}
+	if (!strcasecmp (s, "EN_I")) SP->en_i = 1;      /* (a hit sets it) */
 	for (i = 0; EVARS [i]; i ++)
 		if (!strcasecmp (s, EVARS [i])) { buf_add (b, 0xFF); buf_add (b, 0x80 + i); return; }
 	n = num (s, 254);
 	if (n < 0 && SP && (isalpha ((unsigned char) *s) || *s == '_'))     /* a room by its name */
 		for (i = 0; i < SP->nmap; i ++) if (!strcmp (SP->map [i].name, s)) { n = i; break; }
+	if (n < 0 && !strcasecmp (s, "OFF")) n = 0;     /* EN_T = OFF: no behaviour */
 	if (n < 0 && SP)                    /* a behaviour by its name: its id (IF EN_T = item) */
 		for (i = 0; i < SP->nbeh; i ++) if (!strcmp (SP->beh [i].name, s)) { n = SP->beh [i].id; break; }
 	if (n < 0) die (SF, SL, "%s: not a number 0-254, a room of map.txt, a behaviour, a flag ($n, %%ALIAS) or an engine variable", s);
@@ -134,11 +160,12 @@ static void operand (Buf *b) {
 static void place (Buf *b) {
 	char *s = next ("a flag or an engine variable");
 	int i;
-	if (*s != '$' && *s != '%' && strcasecmp (s, "PANT")) {
+	if (*s != '$' && *s != '%' && strcasecmp (s, "PANT") && strcasecmp (s, "SLOT")) {
 		for (i = 0; EVARS [i]; i ++) if (!strcasecmp (s, EVARS [i])) break;
 		if (!EVARS [i]) die (SF, SL, "%s: can't be written (a flag $n, %%ALIAS or an engine variable)", s);
 	}
 	operand_s (b, s);
+	if (!strcasecmp (s, "EN_T") || !strcasecmp (s, "EN_I")) SP->en_write = SP->en_i = 1;   /* (the engine: the baddie's record too) */
 }
 
 static int raw (int max) {
@@ -190,7 +217,24 @@ static int condition (Project *p, Buf *b) {
 		if (is ("FALLING")) { ti ++; buf_add (b, 0x24); return 0x24; }
 		if (is ("NOT_FALLING")) { ti ++; buf_add (b, 0x25); return 0x25; }
 		if (is ("STILL")) { ti ++; buf_add (b, 0x26); return 0x26; }
-		die (SF, SL, "PLAYER IN_X, IN_Y, AT, FALLING, NOT_FALLING or STILL");
+		if (is ("HAS") || is ("HASNT")) {
+			int c = is ("HAS") ? 0x28 : 0x29;
+			need_items ();
+			int at;
+			ti ++; buf_add (b, c); at = b->n; operand (b); item_seen (b, at); return c;
+		}
+		die (SF, SL, "PLAYER IN_X, IN_Y, AT, FALLING, NOT_FALLING, STILL, HAS or HASNT");
+	}
+	if (is ("BIT")) {                   /* BIT F, N */
+		ti ++; buf_add (b, 0x2C);
+		operand (b); operand (b);
+		return 0x2C;
+	}
+	if (is ("SLOTS") || (is ("NOT") && ti + 1 < ntok && !strcasecmp (tok [ti + 1], "SLOTS"))) {
+		int c = is ("NOT") ? 0x2B : 0x2A;
+		need_items ();
+		ti += c == 0x2B ? 2 : 1; want ("FREE");
+		buf_add (b, c); return c;
 	}
 	if (is ("BLOCK")) {
 		ti ++; want ("AT");
@@ -198,8 +242,12 @@ static int condition (Project *p, Buf *b) {
 		buf_add (b, 0x27); operand (b); operand (b); return 0x27;
 	}
 	{
-		char *a = next ("a value"), *o = next ("a comparison"), *c = next ("a value");
+		Buf A = {0}, C = {0};
+		char *o;
 		int swap = 0;
+		operand (&A);                   /* (SLOT n: two words) */
+		o = next ("a comparison");
+		operand (&C);
 		if (!strcmp (o, "=")) op = 1;
 		else if (!strcmp (o, "<")) op = 2;
 		else if (!strcmp (o, ">=")) op = 3;
@@ -208,13 +256,24 @@ static int condition (Project *p, Buf *b) {
 		else if (!strcmp (o, "<=")) { op = 3; swap = 1; }
 		else die (SF, SL, "%s: = < > >= <= <>", o);
 		buf_add (b, op);
-		operand_s (b, swap ? c : a);
-		operand_s (b, swap ? a : c);
+		buf_addn (b, swap ? C.b : A.b, swap ? C.n : A.n);
+		buf_addn (b, swap ? A.b : C.b, swap ? A.n : C.n);
+		free (A.b); free (C.b);
 		return op;
 	}
 }
 
 static int action (Project *p, Buf *b, int clause_start) {
+	if (is ("DRAW") && ti + 1 < ntok && !strcasecmp (tok [ti + 1], "ITEM")) {
+		int at, a = config_int (&p->cfg, "ITEM_ATTR", 0x47) & 0x3F;    /* (not solid, not deadly) */
+		ti += 2;
+		buf_add (b, 0x32);
+		operand (b); operand (b);
+		at = b->n; operand (b); item_seen (b, at);
+		if (ti < ntok) a = raw (255);
+		buf_add (b, a);
+		return 0x32;
+	}
 	if (is ("DRAW")) {
 		unsigned char tiles [256];
 		int t, n;
@@ -273,6 +332,19 @@ static int action (Project *p, Buf *b, int clause_start) {
 		buf_add (b, 0xE5); operand (b); return 0xE5;
 	}
 	if (is ("RESPAWN")) { ti ++; buf_add (b, 0xE6); return 0xE6; }
+	if (is ("SET") || is ("RESET")) {   /* SET P, N / RESET P, N: one bit */
+		int c = is ("SET") ? 0x33 : 0x34;
+		ti ++; buf_add (b, c);
+		place (b); operand (b);
+		return c;
+	}
+	if (is ("ADD") || is ("REMOVE")) {
+		int c = is ("ADD") ? 0x30 : 0x31, at;
+		need_items ();
+		ti ++; want ("ITEM");
+		buf_add (b, c); at = b->n; operand (b); item_seen (b, at);
+		return c;
+	}
 	if (is ("STORY")) {
 		int k;
 		ti ++;
@@ -310,8 +382,12 @@ static int action (Project *p, Buf *b, int clause_start) {
 		else die (SF, SL, "unknown action (%s)", o);
 		buf_add (b, op);
 		buf_addn (b, pl.b, pl.n);
+		{
+			int at = b->n;
+			operand (b);
+			if (pl.n >= 2 && pl.b [1] == 0xFE) item_seen (b, at);    /* SLOT n = ITEM */
+		}
 		free (pl.b);
-		operand (b);
 		return op;
 	}
 }

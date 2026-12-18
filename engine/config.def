@@ -77,6 +77,14 @@ PUSH_AIR        bool    default=0 label="Push blocks in the air too" help="Jumpi
 PUSH_FALL       bool    default=0 label="Push blocks fall" help="A block with nothing under it falls (and the one stacked on it)" label_es="Los bloques caen" help_es="Un bloque sin nada debajo cae (y el que tenga encima)"
 ANIM_MAX        number  default=24 min=1 max=64 label="Animated cells in a room, at most" help="Each costs 6 bytes; past it, cells stay still" label_es="Celdas animadas por pantalla, como mucho" help_es="Cada una cuesta 6 bytes; pasado el límite, se quedan quietas"
 
+[Inventory]
+ITEMS           number  default=0 min=0 max=8 label="Inventory slots" help="0: no inventory. 1-8: items the player carries, for the script (PLAYER HAS x, ADD ITEM x, REMOVE ITEM x, SLOTS FREE, SLOT n); 0 is EMPTY" label_es="Huecos del inventario" help_es="0: sin inventario. 1-8: objetos que lleva el jugador, para el script (PLAYER HAS x, ADD ITEM x, REMOVE ITEM x, SLOTS FREE, SLOT n); 0 es EMPTY"
+ITEMS_X         number  default=0 min=0 max=255 label="Inventory: first slot's column" help="Where the HUD shows the slots, each 2 x 2 characters. 255: the engine doesn't draw them; your hud.h has a hud_items () that does" label_es="Inventario: columna del primer hueco" help_es="Donde el marcador muestra los huecos, de 2 x 2 caracteres cada uno. 255: el motor no los dibuja; tu hud.h tiene un hud_items () que lo hace"
+ITEMS_Y         number  default=22 min=0 max=22 label="Inventory: row" help="The slots' top row (22: the HUD's two rows)" label_es="Inventario: fila" help_es="La fila de arriba de los huecos (22: las dos filas del marcador)"
+ITEMS_STEP      number  default=3 min=2 max=16 label="Inventory: columns from slot to slot" label_es="Inventario: columnas de hueco a hueco"
+ITEM_CHAR       number  default=192 min=0 max=252 label="Inventory: item 1's first tile" help="Item n is drawn with the 4 tiles from ITEM_CHAR + (n - 1) x 4: top left, top right, bottom left, bottom right. EMPTY: tile 0 four times. The build keeps the tiles of the items the script names" label_es="Inventario: primer tile del objeto 1" help_es="El objeto n se dibuja con los 4 tiles desde ITEM_CHAR + (n - 1) x 4: arriba izquierda, arriba derecha, abajo izquierda, abajo derecha. EMPTY: el tile 0 cuatro veces. La compilación conserva los tiles de los objetos que nombra el script"
+ITEM_ATTR       attr    default=0x47 only=zx label="Inventory: colour" label_es="Inventario: color"
+
 [Memory]
 COMPRESS_ROOMS  bool    default=0 label="Compress the rooms (ZX0)" help="Saves memory in games with many rooms (about 20 or more); the build says how much" label_es="Comprimir las pantallas (ZX0)" help_es="Ahorra memoria en juegos con muchas pantallas (unas 20 o más); la compilación dice cuánto"
 

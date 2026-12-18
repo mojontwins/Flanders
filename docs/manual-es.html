@@ -82,7 +82,7 @@ compilar guarda antes.</p>
 <tr><td>Script</td><td><tt>gfx/script.txt</tt></td><td>lo que pasa: banderas, textos, puertas, ganar</td></tr>
 <tr><td>Efectos de sonido</td><td><tt>sound/sfx.txt</tt></td><td>los efectos</td></tr>
 <tr><td>Música</td><td><tt>sound/title.txt</tt></td><td>la canción del título (opcional)</td></tr>
-<tr><td>Código</td><td><tt>title.h ending.h hud.h user.h</tt>, <tt>engine/</tt></td><td>tu código C y el motor del juego</td></tr>
+<tr><td>Código</td><td><tt>title.h ending.h hud.h user.h</tt>, cualquier otro <tt>.h</tt> / <tt>.c</tt> de la carpeta del juego (<tt>extern.h</tt>...), <tt>engine/</tt></td><td>tu código C y el motor del juego; title.h dice "(sin uso)" cuando una historia <tt>title</tt> lo sustituye, ending.h cuando lo hacen las historias <tt>won</tt> y <tt>over</tt></td></tr>
 <tr><td>Archivos</td><td>todo lo demás</td><td>como texto</td></tr>
 </table>
 
@@ -156,7 +156,12 @@ Doble clic en una pantalla la abre; Supr borra la pantalla elegida. Botón
 derecho sobre una pantalla: su menú (pantalla inicial, volar, renombrar,
 duplicar, copiar como fondo, borrar); sobre el vacío: añadir una pantalla ahí. Rueda o + / -
 acercan, Inicio encaja, arrastrar el vacío desplaza, Ctrl+Z deshace. Renombrar
-una pantalla cambia también el script y las salidas.</p>
+una pantalla cambia también el script y las salidas. Añadir, duplicar o borrar
+una pantalla guarda el mapa en el acto, así que la nueva ya está en el árbol,
+lista para abrir. Borrar pregunta: <b>Del mapa</b> (se van sus salidas y
+enemigos, su dibujo se queda en rooms.txt para usarlo otra vez) o <b>Del
+todo</b> (también su dibujo; solo si ninguna otra pantalla lo usa). Ctrl+Z
+deshace cualquiera de las dos.</p>
 
 <p>Una pantalla del mapa puede <b>usar</b> el dibujo de otra
 (<tt>uses DISEÑO</tt>): un dibujo, varias pantallas con distintos enemigos o
@@ -270,7 +275,11 @@ Spectrum.</p>
 <h3>Enemigos</h3>
 <p>Bajo los campos del enemigo el Studio dice qué hace ese comportamiento y
 qué significan sus números; los campos que no usa salen en gris (la X2 de un
-item se muestra como <b>flag (X2)</b>).</p>
+item se muestra como <b>flag (X2)</b>). La caja de un bouncer, y el tramo
+de un chaser o un random, se pueden arrastrar hacia arriba o a la izquierda
+de donde está el enemigo: entonces empieza en esa esquina lejana de su caja.
+Añadir un enemigo de más ofrece subir <tt>MAX_ENEMIES</tt> en config.h (8
+como mucho).</p>
 
 <p>Cada enemigo se dibuja con su figura y las asas de sus parámetros (por dónde
 va, hasta dónde): arrástralas. Añadir y Borrar; el panel tiene el
@@ -409,8 +418,10 @@ después de morir.</p>
 <tr><td><tt>PX</tt>, <tt>PY</tt></td><td>la esquina superior izquierda del jugador en píxeles (PX 0-240, PY 0-160); el jugador mide 16x16, un carácter 8</td></tr>
 <tr><td><tt>LIFE</tt></td><td>vidas (o energía, según la configuración). Escribirla actualiza el marcador</td></tr>
 <tr><td><tt>EN_T</tt>, <tt>EN_X</tt>, <tt>EN_Y</tt></td><td>el último enemigo que tocó al jugador: el número de su comportamiento (list.txt: linear 1, chaser 2, random 3, drop 4, ghost 5, bouncer 6, hopper 7, platform 8, faller 9, toggle 10, vent 11, flood 12, rain 13, item 14; el nombre de un comportamiento también es su número: <tt>IF EN_T = item</tt>) y dónde estaba</td></tr>
+<tr><td><tt>EN_I</tt></td><td>qué enemigo de la pantalla (de 0 a MAX_ENEMIES - 1, como en map.txt): un toque lo pone al que tocó. Escribirlo elige uno: <tt>EN_T</tt>, <tt>EN_X</tt>, <tt>EN_Y</tt> pasan a ser los de ese. Escribir <tt>EN_T</tt> cambia el comportamiento del enemigo EN_I: <tt>EN_T = OFF</tt> (0) lo quita, oculto e inofensivo, hasta que se vuelve a entrar en la pantalla (el nombre de otro comportamiento lo cambia a ese, desde donde está, si el mapa usa ese comportamiento en algún sitio)</td></tr>
 <tr><td><tt>HDR1</tt></td><td>el número HDR1 de la pantalla (en el editor de pantallas): sirve para marcar tipos de pantalla</td></tr>
 <tr><td><tt>RAIN</tt></td><td>cuántas gotas han soltado los enemigos rain de la pantalla desde que se entró en ella</td></tr>
+<tr><td><tt>SLOT n</tt></td><td>el hueco n del <a href="#inventory">inventario</a> (de 0 a ITEMS - 1): el objeto que tiene, 0 si está EMPTY. También se puede escribir (<tt>SLOT 2 = 4</tt>), y n puede ser un flag: <tt>SLOT $10 = $20</tt> es hueco (flag 10) = flag 20</td></tr>
 </table>
 
 <h3>Condiciones</h3>
@@ -424,15 +435,20 @@ después de morir.</p>
 <tr><td><tt>PLAYER FALLING</tt>, <tt>PLAYER NOT_FALLING</tt></td><td>en el aire (cayendo) o no</td></tr>
 <tr><td><tt>PLAYER STILL</tt></td><td>sin pulsar ninguna tecla de movimiento</td></tr>
 <tr><td><tt>BLOCK AT (X, Y)</tt></td><td>la celda de arriba a la izquierda de un bloque empujable está en la celda (X, Y): un bloque llevado a su sitio (hace falta una línea <tt>push</tt> en gfx/tiles.txt)</td></tr>
+<tr><td><tt>PLAYER HAS x</tt>, <tt>PLAYER HASNT x</tt></td><td>el objeto x está (no está) en algún hueco del inventario</td></tr>
+<tr><td><tt>SLOTS FREE</tt>, <tt>NOT SLOTS FREE</tt></td><td>al menos un hueco está EMPTY (ninguno lo está)</td></tr>
+<tr><td><tt>BIT F, N</tt></td><td>el bit N (0-7) de F es 1: <tt>IF BIT $5, 2</tt></td></tr>
 </table>
 
 <h3>Acciones</h3>
 <table border="1" cellpadding="4">
 <tr><td><tt>P = V</tt>, <tt>P += V</tt>, <tt>P -= V</tt></td><td>asignar, sumar, restar (P: una bandera o un valor del motor: <tt>LIFE += 1</tt> da una vida). Los números dan la vuelta en 256</td></tr>
+<tr><td><tt>SET P, N</tt>, <tt>RESET P, N</tt></td><td>el bit N (0-7: 1, 2, 4... 128) de P a 1, a 0. N puede ser una bandera</td></tr>
 <tr><td><tt>DRAW char X Y TILE ATTR</tt></td><td>un tile en la celda (X, Y). El color dice qué pasa a ser la celda: BRIGHT (+64) sólida, FLASH (+128) mortal, las dos plataforma, ninguno fondo</td></tr>
 <tr><td><tt>DRAW rect X Y TILE ATTR X2 Y2</tt></td><td>un rectángulo de un tile</td></tr>
 <tr><td><tt>DRAW pattern X Y TILE ATTR X2 Y2 W H</tt></td><td>un rectángulo de un patrón W x H</td></tr>
 <tr><td><tt>DRAW zigzag X Y TILE ATTR X2 Y2</tt></td><td>TILE y TILE+1 en tablero de ajedrez</td></tr>
+<tr><td><tt>DRAW ITEM X, Y, N</tt><br><tt>DRAW ITEM X, Y, N, ATTR</tt></td><td>el dibujo del objeto N en la celda (X, Y) como tiles de la pantalla: los 2 x 2 tiles desde <tt>ITEM_CHAR + (N - 1) x 4</tt>, como en el inventario; N 0 dibuja el tile 0 cuatro veces (lo borra). X, Y y N pueden ser flags (<tt>DRAW ITEM 10, 5, SLOT 0</tt>). Sin ATTR, <tt>ITEM_ATTR</tt> sin BRIGHT ni FLASH: ni sólido ni mortal. No tiene nada que ver con el enemigo <tt>item</tt>: qué se muestra, se coge o se deja es cosa del script. (En el editor de pantallas el mismo bloque de 2 x 2 es la herramienta Patrón con W 2, H 2: cuesta lo mismo que un char.)</td></tr>
 <tr><td><tt>DRAW art NOMBRE X Y</tt></td><td>la pieza de <a href="#blockart">arte de bloques</a> gfx/art/NOMBRE.png, con su esquina en la celda (X, Y)</td></tr>
 <tr><td><tt>TEXT X, Y, "TEXTO"</tt><br><tt>TEXT X, Y, ATTR, "TEXTO"</tt></td><td>un texto en la columna X (0-31), fila Y (0-23: la 22 y la 23 son las del marcador), en ATTR (si no, TEXT_ATTR de la configuración). Mayúsculas, cifras y signos (caracteres 32-95); <tt>|</tt> sigue en la fila siguiente</td></tr>
 <tr><td><tt>SOUND NOMBRE</tt></td><td>un efecto de sonido (su nombre en sound/sfx.txt, o su número)</td></tr>
@@ -445,11 +461,71 @@ después de morir.</p>
 <tr><td><tt>CALL nombre</tt></td><td>ejecuta SUB nombre y sigue</td></tr>
 <tr><td><tt>DIE</tt></td><td>el jugador pierde una vida como si le tocara un enemigo: vuelve a donde entró en la pantalla, que se dibuja de nuevo (los bloques empujados vuelven a su sitio). Una tecla de rendirse: <tt>PRESS FIRE AT ANY</tt> + <tt>DIE</tt></td></tr>
 <tr><td><tt>RESPAWN</tt></td><td>en PLAYER HIT: el enemigo que tocó vuelve a empezar (con OVERRIDE HIT, una gota atrapada)</td></tr>
+<tr><td><tt>ADD ITEM x</tt></td><td>el objeto x al primer hueco EMPTY. Si no hay ninguno libre no pasa nada: comprueba antes <tt>SLOTS FREE</tt></td></tr>
+<tr><td><tt>REMOVE ITEM x</tt></td><td>vacía el primer hueco que tenga el objeto x (si lo hay)</td></tr>
 <tr><td><tt>STORY NOMBRE</tt></td><td>reproduce una historia de gfx/stories.txt (ver Historias); después, la pantalla y el marcador otra vez, salvo que la cláusula haga un warp</td></tr>
 <tr><td><tt>EXTERN n</tt></td><td>llama a tu función C <tt>do_extern_action (n)</tt> del <tt>extern.h</tt> del juego (n 0-254, o un flag). <tt>extern</tt> es una palabra reservada de C, de ahí el nombre. Ahí puede ir una escena entera (un cartel, un minijuego) y volver</td></tr>
 </table>
 
+<h3 id="inventory">El inventario</h3>
+<p>Con <tt>ITEMS</tt> (1-8, Configuración, Inventario) el jugador lleva ese
+número de huecos, cada uno EMPTY (0) o con un objeto, un número 1-254 que
+eliges tú. El script los llena (<tt>ADD ITEM</tt>, <tt>SLOT n = x</tt>), los
+vacía (<tt>REMOVE ITEM</tt>) y pregunta por ellos (<tt>PLAYER HAS</tt>,
+<tt>SLOTS FREE</tt>, <tt>SLOT n</tt>); una partida nueva los empieza
+EMPTY.</p>
+<p>El marcador los muestra solo, en <tt>ITEMS_X</tt>, <tt>ITEMS_Y</tt> (un
+hueco cada <tt>ITEMS_STEP</tt> columnas), cada objeto de 2 x 2 tiles: el
+objeto n usa los cuatro tiles desde <tt>ITEM_CHAR + (n - 1) x 4</tt> (arriba
+izquierda, arriba derecha, abajo izquierda, abajo derecha; tiles.png tiene 32
+tiles por fila, así que dibuja cada objeto como cuatro tiles seguidos), en
+<tt>ITEM_ATTR</tt>; EMPTY es el tile 0 cuatro veces. La compilación conserva
+los tiles de los objetos que el script nombra con un número (para objetos a
+los que solo se llega con flags, añade un <tt>keep</tt> a gfx/tiles.txt).
+<tt>ITEMS_X</tt> 255: el motor no los dibuja; llama a <tt>hud_items ()</tt>
+de tu hud.h cada vez que cambian (y con el marcador), para dibujarlos como
+quieras a partir de <tt>items []</tt>.</p>
+<pre>
+PLAYER HIT
+    IF EN_T = item
+    IF SLOTS FREE
+    THEN
+        OVERRIDE HIT
+        ADD ITEM 3
+        %GOT_LAMP = 1
+    END
+END
+</pre>
+
 <h3>Recetas</h3>
+<p>Enemigos atrapados para siempre, un bit por enemigo en una bandera por
+pantalla (<tt>%BIRDS</tt> para esta): un toque con la red lo atrapa; al
+volver, los atrapados siguen sin estar.</p>
+<pre>
+PLAYER HIT
+    IF PANT = nest
+    IF PLAYER HAS 4
+    THEN
+        OVERRIDE HIT
+        SET %BIRDS, EN_I
+        EN_T = OFF
+    END
+END
+
+ENTERING SCREEN nest
+    IF BIT %BIRDS, 0
+    THEN
+        EN_I = 0
+        EN_T = OFF
+    END
+    IF BIT %BIRDS, 1
+    THEN
+        EN_I = 1
+        EN_T = OFF
+    END
+END
+</pre>
+
 <p><b>Una puerta y su llave.</b> La llave está en la pantalla <tt>sala</tt>, la
 puerta (ladrillos sólidos, BRIGHT) en la pantalla <tt>torre</tt>:</p>
 <pre>

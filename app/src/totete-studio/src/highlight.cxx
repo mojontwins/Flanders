@@ -38,8 +38,9 @@ static const char *SC_WORDS [] = {
 	"ENTERING", "GAME", "ANY", "SCREEN", "PRESS", "FIRE", "AT", "PLAYER", "HIT", "ON", "EVERY", "FRAME",
 	"SUB", "END", "IF", "THEN", "ALIAS", "TRUE", "IN_X", "IN_Y", "FALLING", "NOT_FALLING", "STILL",
 	"DRAW", "TEXT", "WARP", "TO", "SOUND", "SHOW", "PAUSE", "WIN", "OVER", "BREAK", "OVERRIDE", "CALL",
+	"HAS", "HASNT", "SLOTS", "BIT", "SET", "RESET", "OFF", "FREE", "NOT", "ADD", "REMOVE", "ITEM", "DIE", "RESPAWN", "STORY", "EXTERN",
 	"char", "rect", "pattern", "zigzag", 0 };
-static const char *SC_VARS [] = { "NPANT", "PANT", "PX", "PY", "LIFE", "EN_T", "EN_X", "EN_Y", "HDR1", "RAIN", 0 };
+static const char *SC_VARS [] = { "NPANT", "PANT", "PX", "PY", "LIFE", "EN_T", "EN_X", "EN_Y", "HDR1", "RAIN", "SLOT", "EN_I", 0 };
 
 static bool in (const char *const *list, const char *w, int n, bool nocase = false) {
 	for (int i = 0; list [i]; i ++) {

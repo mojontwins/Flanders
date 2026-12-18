@@ -81,7 +81,7 @@ all of them; building saves first.</p>
 <tr><td>Script</td><td><tt>gfx/script.txt</tt></td><td>what happens: flags, texts, doors, winning</td></tr>
 <tr><td>Sound effects</td><td><tt>sound/sfx.txt</tt></td><td>the effects</td></tr>
 <tr><td>Music</td><td><tt>sound/title.txt</tt></td><td>the title song (optional)</td></tr>
-<tr><td>Source</td><td><tt>title.h ending.h hud.h user.h</tt>, <tt>engine/</tt></td><td>your C code and the game's engine</td></tr>
+<tr><td>Source</td><td><tt>title.h ending.h hud.h user.h</tt>, every other <tt>.h</tt> / <tt>.c</tt> of the game's folder (<tt>extern.h</tt>...), <tt>engine/</tt></td><td>your C code and the game's engine; title.h shows "(not used)" when a <tt>title</tt> story replaces it, ending.h when <tt>won</tt> and <tt>over</tt> stories do</td></tr>
 <tr><td>Files</td><td>everything else</td><td>as text</td></tr>
 </table>
 
@@ -151,7 +151,11 @@ Delete to remove it. Double click a room to open it; Delete deletes the
 selected room. Right click a room for its menu (start room, fly, rename,
 duplicate, copy as a backdrop, delete), or empty space to add a room there. Wheel or + / - zoom,
 Home fits, dragging empty space pans, Ctrl+Z undoes. Renaming a room changes
-the script and the exits too.</p>
+the script and the exits too. Adding, duplicating or deleting a room saves the
+map at once, so the new room is in the tree, ready to open. Deleting asks:
+<b>From the map</b> (its exits and baddies go, its drawing stays in rooms.txt
+to use again) or <b>Completely</b> (its drawing goes too; offered only when
+no other room draws it). Ctrl+Z undoes either.</p>
 
 <p>A map room can <b>use</b> another room's drawing (<tt>uses DESIGN</tt>): one
 drawing, several rooms with different baddies or exits. Opening any of
@@ -260,7 +264,10 @@ art. Spectrum only.</p>
 <h3>Baddies</h3>
 <p>Under the baddie's fields the Studio says what that behaviour does and
 what its numbers mean; fields it doesn't use are greyed (an item's X2 shows
-as <b>flag (X2)</b>).</p>
+as <b>flag (X2)</b>). A bouncer's box, and a chaser's or random's span, can
+be dragged up or left of where the baddie stands: it then starts at that
+far corner of its box. Adding one baddie too many offers to raise
+<tt>MAX_ENEMIES</tt> in config.h (8 at most).</p>
 
 <p>Each baddie is drawn with its figure and the handles of its parameters
 (where it goes, how far): drag them. Add and Delete; the panel has the
@@ -395,8 +402,10 @@ spot), and the room looks right after dying too.</p>
 <tr><td><tt>PX</tt>, <tt>PY</tt></td><td>the player's top-left corner in pixels (PX 0-240, PY 0-160); the player is 16x16, a character is 8</td></tr>
 <tr><td><tt>LIFE</tt></td><td>lives (or energy, by the configuration). Writing it updates the HUD</td></tr>
 <tr><td><tt>EN_T</tt>, <tt>EN_X</tt>, <tt>EN_Y</tt></td><td>the baddie that touched the player last: its behaviour's number (list.txt: linear 1, chaser 2, random 3, drop 4, ghost 5, bouncer 6, hopper 7, platform 8, faller 9, toggle 10, vent 11, flood 12, rain 13, item 14; a behaviour's name is its number too: <tt>IF EN_T = item</tt>) and where it was</td></tr>
+<tr><td><tt>EN_I</tt></td><td>which baddie of the room (0 to MAX_ENEMIES - 1, as in map.txt): a touch sets it to the one that touched. Writing it picks one: <tt>EN_T</tt>, <tt>EN_X</tt>, <tt>EN_Y</tt> become that one's. Writing <tt>EN_T</tt> changes baddie EN_I's behaviour: <tt>EN_T = OFF</tt> (0) takes it away, hidden and harmless, until the room is entered again (another behaviour's name switches it to that one, from where it is, if the map uses that behaviour somewhere)</td></tr>
 <tr><td><tt>HDR1</tt></td><td>the room's HDR1 number (set in the room editor): a way to mark kinds of rooms</td></tr>
 <tr><td><tt>RAIN</tt></td><td>how many drops the room's rain baddies have let go since the room was entered</td></tr>
+<tr><td><tt>SLOT n</tt></td><td>slot n of the <a href="#inventory">inventory</a> (0 to ITEMS - 1): the item in it, 0 if EMPTY. It can be written too (<tt>SLOT 2 = 4</tt>), and n can be a flag: <tt>SLOT $10 = $20</tt> is slot (flag 10) = flag 20</td></tr>
 </table>
 
 <h3>Conditions</h3>
@@ -410,15 +419,20 @@ spot), and the room looks right after dying too.</p>
 <tr><td><tt>PLAYER FALLING</tt>, <tt>PLAYER NOT_FALLING</tt></td><td>in the air (falling) or not</td></tr>
 <tr><td><tt>PLAYER STILL</tt></td><td>no movement key pressed</td></tr>
 <tr><td><tt>BLOCK AT (X, Y)</tt></td><td>the top left cell of a push block is at character cell (X, Y): a crate pushed onto its place (needs a <tt>push</tt> line in gfx/tiles.txt)</td></tr>
+<tr><td><tt>PLAYER HAS x</tt>, <tt>PLAYER HASNT x</tt></td><td>item x is (isn't) in any slot of the inventory</td></tr>
+<tr><td><tt>SLOTS FREE</tt>, <tt>NOT SLOTS FREE</tt></td><td>at least one slot is EMPTY (none is)</td></tr>
+<tr><td><tt>BIT F, N</tt></td><td>bit N (0-7) of F is 1: <tt>IF BIT $5, 2</tt></td></tr>
 </table>
 
 <h3>Actions</h3>
 <table border="1" cellpadding="4">
 <tr><td><tt>P = V</tt>, <tt>P += V</tt>, <tt>P -= V</tt></td><td>set, add, subtract (P: a flag, or an engine value: <tt>LIFE += 1</tt> gives a life). Numbers wrap at 256</td></tr>
+<tr><td><tt>SET P, N</tt>, <tt>RESET P, N</tt></td><td>bit N (0-7: 1, 2, 4... 128) of P to 1, to 0. N can be a flag</td></tr>
 <tr><td><tt>DRAW char X Y TILE ATTR</tt></td><td>one tile at cell (X, Y). The colour says what the cell becomes: BRIGHT (+64) solid, FLASH (+128) deadly, both a platform, neither: background</td></tr>
 <tr><td><tt>DRAW rect X Y TILE ATTR X2 Y2</tt></td><td>a rectangle of one tile</td></tr>
 <tr><td><tt>DRAW pattern X Y TILE ATTR X2 Y2 W H</tt></td><td>a rectangle of a W x H pattern</td></tr>
 <tr><td><tt>DRAW zigzag X Y TILE ATTR X2 Y2</tt></td><td>TILE and TILE+1 in a checkerboard</td></tr>
+<tr><td><tt>DRAW ITEM X, Y, N</tt><br><tt>DRAW ITEM X, Y, N, ATTR</tt></td><td>item N's picture at cell (X, Y) as room tiles: the 2 x 2 tiles from <tt>ITEM_CHAR + (N - 1) x 4</tt>, as in the inventory; N 0 draws tile 0 four times (wipes it). X, Y and N can be flags (<tt>DRAW ITEM 10, 5, SLOT 0</tt>). Without ATTR, <tt>ITEM_ATTR</tt> without BRIGHT and FLASH: neither solid nor deadly. It has nothing to do with the <tt>item</tt> baddie: what is shown, taken or put back is up to the script. (In the room editor the same 2 x 2 block is the Pattern tool with W 2, H 2: as cheap as a char.)</td></tr>
 <tr><td><tt>DRAW art NAME X Y</tt></td><td>the piece of <a href="#blockart">block art</a> gfx/art/NAME.png, its top left at cell (X, Y)</td></tr>
 <tr><td><tt>TEXT X, Y, "TEXT"</tt><br><tt>TEXT X, Y, ATTR, "TEXT"</tt></td><td>a text at column X (0-31), row Y (0-23: 22-23 are the HUD rows), in ATTR (else TEXT_ATTR of the configuration). Capitals, digits and signs (characters 32-95); <tt>|</tt> goes on in the next row</td></tr>
 <tr><td><tt>SOUND NAME</tt></td><td>a sound effect (its name in sound/sfx.txt, or its number)</td></tr>
@@ -431,11 +445,70 @@ spot), and the room looks right after dying too.</p>
 <tr><td><tt>CALL name</tt></td><td>runs SUB name, then goes on</td></tr>
 <tr><td><tt>DIE</tt></td><td>the player loses a life as if a baddie got him: back where he came into the room, the room drawn again (pushed blocks back in place). A "give up" key: <tt>PRESS FIRE AT ANY</tt> + <tt>DIE</tt></td></tr>
 <tr><td><tt>RESPAWN</tt></td><td>in PLAYER HIT: the baddie that touched starts again from its beginning (with OVERRIDE HIT, a raindrop caught)</td></tr>
+<tr><td><tt>ADD ITEM x</tt></td><td>item x into the first EMPTY slot. With none free nothing happens: check <tt>SLOTS FREE</tt> first</td></tr>
+<tr><td><tt>REMOVE ITEM x</tt></td><td>empties the first slot holding item x (if any)</td></tr>
 <tr><td><tt>STORY NAME</tt></td><td>plays a story of gfx/stories.txt (see Stories); then the room and the HUD again, unless the clause warps</td></tr>
 <tr><td><tt>EXTERN n</tt></td><td>calls your C function <tt>do_extern_action (n)</tt> in the game's <tt>extern.h</tt> (n 0-254, or a flag). <tt>extern</tt> itself is a word C keeps for itself, hence the name. A whole scene can run there (a card, a minigame) and come back</td></tr>
 </table>
 
+<h3 id="inventory">The inventory</h3>
+<p>With <tt>ITEMS</tt> (1-8, Configuration, Inventory) the player carries
+that many slots, each EMPTY (0) or holding an item, a number 1-254 of your
+choosing. The script fills them (<tt>ADD ITEM</tt>, <tt>SLOT n = x</tt>),
+empties them (<tt>REMOVE ITEM</tt>) and asks about them (<tt>PLAYER
+HAS</tt>, <tt>SLOTS FREE</tt>, <tt>SLOT n</tt>); a new game starts them
+EMPTY.</p>
+<p>The HUD shows them by itself, at <tt>ITEMS_X</tt>, <tt>ITEMS_Y</tt> (a
+slot every <tt>ITEMS_STEP</tt> columns), each item 2 x 2 tiles: item n uses
+the four tiles from <tt>ITEM_CHAR + (n - 1) x 4</tt> (top left, top right,
+bottom left, bottom right; 32 tiles a row in tiles.png, so draw each item as
+four tiles in a row), in <tt>ITEM_ATTR</tt>; EMPTY is tile 0 four times. The
+build keeps in the game the tiles of the items the script names with a
+number (for items only reached through flags, add a <tt>keep</tt> to
+gfx/tiles.txt). <tt>ITEMS_X</tt> 255: the engine doesn't draw them; it calls
+<tt>hud_items ()</tt> in your hud.h each time they change (and with the
+HUD), to draw them as you like from <tt>items []</tt>.</p>
+<pre>
+PLAYER HIT
+    IF EN_T = item
+    IF SLOTS FREE
+    THEN
+        OVERRIDE HIT
+        ADD ITEM 3
+        %GOT_LAMP = 1
+    END
+END
+</pre>
+
 <h3>Recipes</h3>
+<p>Baddies caught for good, one bit per baddie in a flag per room
+(<tt>%BIRDS</tt> for this one): a touch with the net catches it; coming
+back, the caught ones stay gone.</p>
+<pre>
+PLAYER HIT
+    IF PANT = nest
+    IF PLAYER HAS 4
+    THEN
+        OVERRIDE HIT
+        SET %BIRDS, EN_I
+        EN_T = OFF
+    END
+END
+
+ENTERING SCREEN nest
+    IF BIT %BIRDS, 0
+    THEN
+        EN_I = 0
+        EN_T = OFF
+    END
+    IF BIT %BIRDS, 1
+    THEN
+        EN_I = 1
+        EN_T = OFF
+    END
+END
+</pre>
+
 <p><b>A door and its key.</b> The key is in room <tt>hall</tt>, the door (solid
 bricks, BRIGHT) in room <tt>tower</tt>:</p>
 <pre>

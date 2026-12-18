@@ -474,6 +474,9 @@ unsigned char play (void) {
 
 	t_attr = 0x07; cls_all ();
 	hud_draw ();
+	#if ITEMS
+		items_show ();
+	#endif
 	s_n = 0; s_c = 0x80 | PLAYER_INK; spr_colour ();
 	#ifdef HAS_S_GAME
 		sc_sec = 0; script_run ();
@@ -520,6 +523,9 @@ unsigned char play (void) {
 					if (!sc_warp) {
 						t_attr = 0x07; cls_all ();
 						hud_draw ();
+						#if ITEMS
+							items_show ();
+						#endif
 						room_draw ();
 					}
 				}

@@ -14,9 +14,78 @@
  *
  * What the script asks the engine to do: sc_warp (WARP TO: sc_warp_n, x,
  * y, done after the frame), sc_override (OVERRIDE HIT), won, over.
+ *
+ * The inventory (ITEMS slots, config.h): items [], 0 = EMPTY. items_show
+ * draws it (each change, and with the HUD): item n with the 4 tiles from
+ * ITEM_CHAR + (n - 1) x 4, at ITEMS_X, ITEMS_Y, a slot every ITEMS_STEP
+ * columns; ITEMS_X 255: the game's hud_items () draws it instead.
  */
 
 unsigned char sc_sec, sc_override, sc_warp, sc_warp_n, sc_warp_x, sc_warp_y;
+
+#if ITEMS
+unsigned char items [8];
+
+#if ITEMS_X == 255
+void hud_items (void);                  /* the game's hud.h */
+void items_show (void) { hud_items (); }
+#else
+void items_show (void) {
+	#asm
+			ld  a, ITEM_ATTR
+			ld  (_t_attr), a
+			ld  hl, _items
+			ld  bc, ITEMS * 256 + ITEMS_X   ; B slots, C the column
+		.is_slot
+			push bc
+			push hl
+			ld  a, c
+			ld  (_t_col), a
+			ld  a, ITEMS_Y
+			ld  (_t_row), a
+			ld  a, (hl)
+			ld  d, a                    ; D: from tile to tile (EMPTY: 0)
+			or  a
+			jr  z, is_tiles
+			dec a
+			add a, a
+			add a, a
+			add a, ITEM_CHAR
+			ld  d, 1
+		.is_tiles
+			ld  e, a                    ; E: the tile
+			call is_two
+			ld  hl, _t_row
+			inc (hl)
+			ld  hl, _t_col
+			dec (hl)
+			dec (hl)
+			call is_two
+			pop hl
+			pop bc
+			inc hl
+			ld  a, c
+			add a, ITEMS_STEP
+			ld  c, a
+			djnz is_slot
+			ret
+		; tiles E and E + D at t_col and t_col + 1 (E, t_col go on)
+		.is_two
+			call is_one
+		.is_one
+			push de
+			ld  a, e
+			call pr_raw
+			pop de
+			ld  a, e
+			add a, d
+			ld  e, a
+			ld  hl, _t_col
+			inc (hl)
+	#endasm
+}
+#endif
+#endif
 
 #ifdef USE_SCRIPT
 
@@ -28,9 +97,15 @@ unsigned char flags [MAX_FLAGS];
 unsigned char *sc_pc;                   /* where the interpreter reads    */
 unsigned int sc_sp;                     /* the stack, for BREAK           */
 unsigned char sc_pi;                    /* the variable an action writes  */
+#ifdef USE_A_32
+unsigned char sc_iobj [7];              /* DRAW ITEM: a room object       */
+#endif
 
 void script_init (void) {
 	for (gi = 0; gi < MAX_FLAGS; ++ gi) flags [gi] = 0;
+	#if ITEMS
+		for (gi = 0; gi < 8; ++ gi) items [gi] = 0;
+	#endif
 	sc_warp = 0;
 }
 
@@ -51,8 +126,13 @@ void script_lib (void) {
 			ret
 
 		; HL = the address of variable A: 0-127 a flag, 80-88 the engine variables
-		; NPANT PX PY LIFE EN_T EN_X EN_Y HDR1 RAIN. Uses DE.
+		; NPANT PX PY LIFE EN_T EN_X EN_Y HDR1 RAIN, FE SLOT (its slot: the
+		; next operand). Uses DE.
 		.sc_addr
+	#if ITEMS
+			cp  $FE
+			jr  z, sca_slot
+	#endif
 			bit 7, a
 			jr  nz, sca_eng
 			and MAX_FLAGS - 1
@@ -75,6 +155,43 @@ void script_lib (void) {
 			ret
 		.sc_vars
 			defw _room, _px, _py, _life, _en_t, _en_x, _en_y, _room_hdr1, _rain_n
+	#ifdef SC_EN_I
+			defw _en_i
+	#endif
+	#if defined (USE_C_2C) || defined (USE_A_33) || defined (USE_A_34)
+		; A = bit A (0-7) set: 1, 2, 4 ... 128. Uses B.
+		.sc_mask
+			and 7
+			ld  b, a
+			ld  a, 1
+			ret z
+		.scm_next
+			add a, a
+			djnz scm_next
+			ret
+	#endif
+	#if ITEMS
+		.sca_slot
+			call sc_val
+			and 7
+			ld  e, a
+			ld  d, 0
+			ld  hl, _items
+			add hl, de
+			ret
+
+		; Z if A is in one of the ITEMS slots (HL: that slot), NZ if not.
+		; Uses B HL.
+		.sc_find
+			ld  hl, _items
+			ld  b, ITEMS
+		.scf_next
+			cp  (hl)
+			ret z
+			inc hl
+			djnz scf_next
+			ret
+	#endif
 
 		; a section at HL: clauses (LEN, conditions, FF, actions, FF) up to 00
 		.sc_section
@@ -262,6 +379,54 @@ void script_lib (void) {
 			jp  sc_false
 		.scc_n27
 	#endif
+	#ifdef USE_C_28
+			cp  $28                     ; PLAYER HAS X
+			jr  nz, scc_n28
+			call sc_val
+			call sc_find
+			jp  z, sc_true
+			jp  sc_false
+		.scc_n28
+	#endif
+	#ifdef USE_C_29
+			cp  $29                     ; PLAYER HASNT X
+			jr  nz, scc_n29
+			call sc_val
+			call sc_find
+			jp  nz, sc_true
+			jp  sc_false
+		.scc_n29
+	#endif
+	#ifdef USE_C_2A
+			cp  $2A                     ; SLOTS FREE: an EMPTY slot
+			jr  nz, scc_n2a
+			xor a
+			call sc_find
+			jp  z, sc_true
+			jp  sc_false
+		.scc_n2a
+	#endif
+	#ifdef USE_C_2B
+			cp  $2B                     ; NOT SLOTS FREE
+			jr  nz, scc_n2b
+			xor a
+			call sc_find
+			jp  nz, sc_true
+			jp  sc_false
+		.scc_n2b
+	#endif
+	#ifdef USE_C_2C
+			cp  $2C                     ; BIT F, N
+			jr  nz, scc_n2c
+			call sc_val
+			ld  c, a
+			call sc_val
+			call sc_mask
+			and c
+			jp  nz, sc_true
+			jp  sc_false
+		.scc_n2c
+	#endif
 			jp  sc_true                 ; F0 TRUE
 
 	#if defined (USE_C_21) || defined (USE_C_22)
@@ -314,9 +479,54 @@ void script_lib (void) {
 			ld  (hl), a
 		.sca_wrote
 			ld  a, (_sc_pi)             ; LIFE: the HUD too
+	#if ITEMS
+			cp  $FE                     ; (a SLOT: the inventory)
+			jp  z, _items_show
+	#endif
+	#ifdef SC_EN_WRITE
+			cp  $84                     ; EN_T: the baddie EN_I too (OFF,
+			jr  z, sca_ent              ; 0: none, hidden and harmless)
+			cp  $89                     ; EN_I: EN_T EN_X EN_Y from that one
+			jr  z, sca_eni
+	#endif
 			cp  $83
 			ret nz
 			jp  _hud_life
+	#ifdef SC_EN_WRITE
+		.sca_ent
+			call sca_enp
+			ret nc
+			ld  a, (_en_t)
+			ld  (hl), a
+			ret
+		.sca_eni
+			call sca_enp
+			ret nc
+			ld  a, (hl)
+			ld  (_en_t), a
+			inc hl
+			ld  a, (hl)
+			ld  (_en_x), a
+			inc hl
+			ld  a, (hl)
+			ld  (_en_y), a
+			ret
+		; HL = the record of baddie EN_I (its EN_T); NC if there is none
+		.sca_enp
+			ld  a, (_en_i)
+			cp  MAX_ENEMIES
+			ret nc
+			add a, a
+			add a, a
+			add a, a
+			add a, a
+			ld  e, a
+			ld  d, 0
+			ld  hl, _en
+			add hl, de
+			scf
+			ret
+	#endif
 		.sca_n00
 	#endif
 	#ifdef USE_A_20
@@ -329,6 +539,97 @@ void script_lib (void) {
 			ld  (_sc_pc), hl
 			ret
 		.sca_n20
+	#endif
+	#ifdef USE_A_30
+			cp  $30                     ; ADD ITEM X: in the first EMPTY slot
+			jr  nz, sca_n30
+			call sc_val
+			ld  c, a
+			xor a
+			call sc_find
+			ret nz                      ; (none: up to the script)
+			ld  (hl), c
+			jp  _items_show
+		.sca_n30
+	#endif
+	#ifdef USE_A_31
+			cp  $31                     ; REMOVE ITEM X: its first slot
+			jr  nz, sca_n31
+			call sc_val
+			call sc_find
+			ret nz
+			ld  (hl), 0
+			jp  _items_show
+		.sca_n31
+	#endif
+	#if defined (USE_A_33) || defined (USE_A_34)
+			cp  $33                     ; SET P, N / RESET P, N
+			jr  c, sca_n33
+			cp  $35
+			jr  nc, sca_n33
+			ld  c, a
+			ld  hl, (_sc_pc)            ; the place: FF, the variable
+			inc hl
+			ld  (_sc_pc), hl
+			push bc
+			call sc_val
+			ld  (_sc_pi), a
+			call sc_addr
+			push hl
+			call sc_val
+			call sc_mask
+			pop hl
+			pop bc
+			ld  b, a
+			ld  a, c
+			cp  $33
+			ld  a, (hl)
+			jr  nz, scs_reset
+			or  b
+			ld  (hl), a
+			ret
+		.scs_reset
+			ld  c, a
+			ld  a, b
+			cpl
+			and c
+			ld  (hl), a
+			ret
+		.sca_n33
+	#endif
+	#ifdef USE_A_32
+			cp  $32                     ; DRAW ITEM X, Y, N, ATTR: a room
+			jr  nz, sca_n32             ; object, figure 2 x 2 (EMPTY:
+			call sc_val                 ; a rect of tile 0)
+			ld  (_sc_iobj), a
+			inc a
+			ld  (_sc_iobj + 5), a
+			call sc_val
+			ld  (_sc_iobj + 1), a
+			inc a
+			ld  (_sc_iobj + 6), a
+			call sc_val
+			ld  b, 1
+			or  a
+			jr  z, scd_empty
+			dec a
+			add a, a
+			add a, a
+			add a, ITEM_CHAR
+			ld  b, $89
+		.scd_empty
+			ld  (_sc_iobj + 3), a
+			ld  a, b
+			ld  (_sc_iobj + 2), a
+			ld  hl, (_sc_pc)
+			ld  a, (hl)
+			inc hl
+			ld  (_sc_pc), hl
+			ld  (_sc_iobj + 4), a
+			ld  hl, _sc_iobj
+			ld  (_lp), hl
+			jp  _room_object
+		.sca_n32
 	#endif
 	#ifdef USE_A_6D
 			cp  $6D                     ; WARP TO N, X, Y

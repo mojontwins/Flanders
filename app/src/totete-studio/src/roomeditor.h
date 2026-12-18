@@ -74,6 +74,8 @@ class RoomEditor : public Editor {
 	std::vector<RoomObj> objs;
 	std::vector<Baddie> bads;
 	int max_enemies = 3;
+	void read_max ();                   // MAX_ENEMIES from config.h (it may have changed)
+	bool raise_max (int n);             // MAX_ENEMIES = n in config.h
 	bool modified = false;
 
 	/* the panel */
@@ -179,6 +181,7 @@ public:
 	void draw_art (const ArtPiece &a, int X, int Y, int z) const;
 	/* for tests */
 	void test_rect (int x, int y, int x2, int y2);
+	void test_raise (int n) { raise_max (n); fill_baddie_list (); }   // --test: roomraisemax
 	void test_baddie (const std::string &beh);
 	int test_count () const { return (int) objs.size (); }
 	void test_block (int qx, int qy, int c, int bright, int erase);

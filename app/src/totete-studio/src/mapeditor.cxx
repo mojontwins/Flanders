@@ -528,6 +528,7 @@ void MapEditor::add_room (int wx, int wy) {
 	if (map.start.empty ()) map.start = r.name;
 	canvas->select_room ((int) map.rooms.size () - 1);
 	touch ();
+	save ();                            /* saved at once: the tree has it, it opens */
 }
 
 void MapEditor::duplicate_room (int i) {
@@ -540,19 +541,37 @@ void MapEditor::duplicate_room (int i) {
 	map.rooms.push_back (r);
 	canvas->select_room ((int) map.rooms.size () - 1);
 	touch ();
+	save ();
 }
 
+/* off the map only, or its drawing (rooms.txt) too when no other room
+   draws it */
 void MapEditor::delete_room (int i) {
 	if (i < 0 || i >= (int) map.rooms.size ()) return;
-	if (fl_choice ("%s", tr ("button.cancel"), tr ("map.delete"), 0, trf ("map.ask_delete", map.rooms [i].name).c_str ()) != 1) return;
-	do_delete (i);
+	const std::string d = map.rooms [i].draws ();
+	bool shared = false;
+	for (int j = 0; j < (int) map.rooms.size (); j ++) if (j != i && map.rooms [j].draws () == d) shared = true;
+	bool has = rooms.find (d) >= 0;
+	int c;
+	if (shared || !has) c = fl_choice ("%s", tr ("button.cancel"), tr ("map.delete"), 0,
+	                                   trf (has ? "map.ask_delete_shared" : "map.ask_delete", map.rooms [i].name, d).c_str ());
+	else c = fl_choice ("%s", tr ("button.cancel"), tr ("map.delete_map"), tr ("map.delete_all"), trf ("map.ask_delete_all", map.rooms [i].name).c_str ());
+	if (c == 0) return;
+	do_delete (i, c == 2);
 }
 
-void MapEditor::do_delete (int i) {
+void MapEditor::do_delete (int i, bool drawing) {
 	snapshot ();
+	std::string d = map.rooms [i].draws ();
 	map.remove (i);
+	if (drawing) {
+		int k = rooms.find (d);
+		if (k >= 0) { rooms.rooms.erase (rooms.rooms.begin () + k); rooms_modified = true; }
+	}
 	canvas->forget ();
+	canvas->clear_pics ();
 	touch ();
+	save ();
 }
 
 void MapEditor::rename_room (int i) {
@@ -697,10 +716,10 @@ bool MapEditor::save () {
 	if (!modified) return true;
 	if (rooms_modified) {
 		if (!rooms.save ()) { fl_alert ("%s", trf ("msg.cant_write", rooms_path).c_str ()); return false; }
-		if (g_file_changed) g_file_changed (rooms_path);
 	}
 	update_script ();
 	if (!map.save ()) { fl_alert ("%s", trf ("msg.cant_write", map_path).c_str ()); return false; }
+	if (g_file_changed) g_file_changed (rooms_path);    /* (after map.txt: the tree reads both) */
 	loaded_names.clear ();
 	for (auto &r : map.rooms) loaded_names.push_back (r.name);
 	renamed.clear ();

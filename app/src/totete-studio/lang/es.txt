@@ -168,6 +168,7 @@ config.section.Baddies = Enemigos
 config.section.Keys = Teclas
 config.section.Memory = Memoria
 config.section.Code = Código
+config.section.Inventory = Inventario
 config.section.Sound = Sonido
 
 menu.close_view = Cerrar esta vista
@@ -190,8 +191,12 @@ map.duplicate = Duplicar (el mismo dibujo, sus propias salidas)
 map.to_backdrop = Copiar como fondo...
 map.ask_backdrop = El nombre del fondo (será "bg NOMBRE"):
 map.backdrop_made = Fondo "%1" hecho con el dibujo de esta pantalla (se guarda con el mapa). Elígelo en la lista Fondo de cualquier pantalla, en el editor de pantallas.
+map.ask_delete_shared = ¿Borrar la pantalla %1 del mapa? Sus salidas y enemigos se van también. Su dibujo (%2) se queda en rooms.txt: otra pantalla lo usa.
+map.ask_delete_all = ¿Borrar la pantalla %1?\n\nDel mapa: se van sus salidas y enemigos, su dibujo se queda en rooms.txt (para usarlo otra vez).\nDel todo: también su dibujo.\n\nCtrl+Z deshace cualquiera de las dos.
+map.delete_map = Del mapa
+map.delete_all = Del todo
 map.delete = Borrar
-map.ask_delete = ¿Borrar la pantalla %1? Sus salidas también se van (su dibujo se queda en rooms.txt).
+map.ask_delete = ¿Borrar la pantalla %1 del mapa? Sus salidas y enemigos se van también.
 map.ask_name = El nombre de la pantalla (letras, dígitos, _):
 map.name_taken = Ya hay una pantalla llamada %1.
 
@@ -243,7 +248,8 @@ room.pixel = píxel
 room.in_cells = (celdas)
 room.baddies_count = %1 de %2 enemigos (MAX_ENEMIES)
 room.not_in_map = Este dibujo no es una pantalla del mapa: no tiene enemigos.
-room.too_many = La pantalla ya tiene %1 enemigos, MAX_ENEMIES. ¿Añadir otro igualmente (y subir MAX_ENEMIES)?
+room.too_many8 = La pantalla ya tiene 8 enemigos, lo más que puede tener una pantalla (MAX_ENEMIES 8).
+room.too_many = La pantalla ya tiene %1 enemigos, MAX_ENEMIES. ¿Añadir otro igualmente y subir MAX_ENEMIES a %2 en config.h?
 
 # editor de efectos de sonido
 sfx.add = Añadir
@@ -402,6 +408,7 @@ wyz.help = El juego la toca en la pantalla de título con el reproductor WYZ, y 
 
 # el editor de historias
 tree.stories = Historias
+tree.src_unused = %1 (sin uso)
 story.new_story = Historia
 story.new_screen = Pantalla
 story.rename = Renombrar

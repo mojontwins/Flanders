@@ -63,6 +63,7 @@ static void step (void *) {
 			if (create_project (d, st, err)) { W->close_project (); W->open_project (d); }
 			else printf ("newproj: %s\n", err.c_str ());
 		}
+		else if (c == "configscroll") { ConfigEditor *e = dynamic_cast<ConfigEditor *> (W->current ()); if (e) e->test_scroll (atoi (a.c_str ())); }
 		else if (c == "settings") Fl::add_timeout (0.01, [] (void *) { W->settings (); });
 		else if (c == "newdialog") Fl::add_timeout (0.01, [] (void *) { W->new_project (); });
 		else if (c == "closedialog") { if (Fl::modal ()) Fl::modal ()->hide (); }
@@ -113,9 +114,10 @@ static void step (void *) {
 		else if (c == "mapoptimise") { MapEditor *m = dynamic_cast<MapEditor *> (W->current ()); if (m) { int n = m->do_optimise_all (); printf ("optimised %d drawings, %d bytes\n", n, m->last_optimised); fflush (stdout); } }
 		else if (c == "roomline") { RoomEditor *r = dynamic_cast<RoomEditor *> (W->current ()); int i; char t [200]; if (r && sscanf (a.c_str (), "%d,%199[^\n]", &i, t) == 2) { printf ("roomline %d: %s\n", i, r->apply_line (i, t) ? "ok" : "refused"); fflush (stdout); } }
 		else if (c == "roomoptimise") { RoomEditor *r = dynamic_cast<RoomEditor *> (W->current ()); if (r) r->optimise (); }
-		else if (c == "mapdelete") { MapEditor *m = dynamic_cast<MapEditor *> (W->current ()); if (m) m->do_delete (m->find (a)); }
+		else if (c == "mapdelete") { MapEditor *m = dynamic_cast<MapEditor *> (W->current ()); bool all = a.size () > 4 && a.compare (a.size () - 4, 4, ",all") == 0; if (m) m->do_delete (m->find (all ? a.substr (0, a.size () - 4) : a), all); }
 		else if (c == "roomrect") { RoomEditor *r = dynamic_cast<RoomEditor *> (W->current ()); int a1, b1, c1, d1; if (r && sscanf (a.c_str (), "%d,%d,%d,%d", &a1, &b1, &c1, &d1) == 4) r->test_rect (a1, b1, c1, d1); }
 		else if (c == "roombad") { RoomEditor *r = dynamic_cast<RoomEditor *> (W->current ()); if (r) r->test_baddie (a); }
+		else if (c == "roomraisemax") { RoomEditor *r = dynamic_cast<RoomEditor *> (W->current ()); if (r) r->test_raise (atoi (a.c_str ())); }
 		else if (c == "roombsel") { RoomEditor *r = dynamic_cast<RoomEditor *> (W->current ()); if (r) { r->set_layer (1); r->bselect (atoi (a.c_str ())); } }
 		else if (c == "roomlayer") { RoomEditor *r = dynamic_cast<RoomEditor *> (W->current ()); if (r) r->set_layer (atoi (a.c_str ())); }
 		else if (c == "roomsel") { RoomEditor *r = dynamic_cast<RoomEditor *> (W->current ()); if (r) { r->set_tool (0); r->select (atoi (a.c_str ())); } }

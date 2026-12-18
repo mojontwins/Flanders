@@ -22,7 +22,9 @@
  *             them its way)
  *   EN_F      its first frame (sprite_ftab); tiles: the tile
  *   EN_MODE   INK (+64 BRIGHT), +16 if the figure has mirrored frames
- *             (then EN_FACE 2 shows them); tiles: the attribute
+ *             (then EN_FACE 2 shows them), +32 it starts at X2, +128 at
+ *             Y2 (a box or span drawn up or left: the build puts X1 X2,
+ *             Y1 Y2 in order); tiles: the attribute
  *   EN_MX EN_MY EN_CT  the behaviour's own (speeds, a counter)
  *   EN_AN     the walking frame (0 / 1), set every frame
  *   EN_FACE   0 facing right, 2 facing left
@@ -249,6 +251,9 @@ void enemies_init (void) {
 			ld  (ix+EN_MODE), a
 			inc hl
 			push hl
+	#ifdef EN_FLIP
+			call en_start
+	#endif
 			ld  (ix+EN_ON), 1
 			ld  a, (ix+EN_T)            ; its own setting up
 			add a, a
@@ -272,6 +277,25 @@ void enemies_init (void) {
 	#endasm
 }
 
+#ifdef EN_FLIP
+/* where the baddie at IX starts: X2 / Y2 instead of X1 / Y1 (MODE +32,
+   +128) */
+void en_start_c (void) {
+	#asm
+		.en_start
+			bit 5, (ix+EN_MODE)
+			jr  z, es_y
+			ld  a, (ix+EN_X2)
+			ld  (ix+EN_X), a
+		.es_y
+			bit 7, (ix+EN_MODE)
+			ret z
+			ld  a, (ix+EN_Y2)
+			ld  (ix+EN_Y), a
+	#endasm
+}
+#endif
+
 #ifdef USE_A_E6
 /* RESPAWN (script): the baddie at IX back where it started, set up again */
 void en_respawn_c (void) {
@@ -281,6 +305,9 @@ void en_respawn_c (void) {
 			ld  (ix+EN_X), a
 			ld  a, (ix+EN_Y1)
 			ld  (ix+EN_Y), a
+	#ifdef EN_FLIP
+			call en_start
+	#endif
 			ld  (ix+EN_ON), 1
 			ld  (ix+EN_CT), 0
 			ld  a, (ix+EN_T)
@@ -473,6 +500,11 @@ void enemies_hit (void) {
 			ld  a, (ix+EN_Y)
 			ld  (_en_y), a
 			ld  (_en_hitp), ix
+	#ifdef SC_EN_I
+			ld  a, (_en_count)          ; en_i: which one (EN_I)
+			sub b
+			ld  (_en_i), a
+	#endif
 			ld  a, 1
 			ld  (_hit), a
 			ret

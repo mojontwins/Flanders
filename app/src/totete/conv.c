@@ -71,6 +71,7 @@ static void read_behaviours (Project *p) {
 			else if (strlen (w [j]) > 3 && !strcmp (w [j] + strlen (w [j]) - 3, "_es") && j + 1 < n) j ++;  /* X2_es "...": the Studio's */
 			else if (!strcmp (w [j], "harmless")) b->harmless = 1;
 			else if (!strcmp (w [j], "carries")) b->carries = 1;
+			else if (!strcmp (w [j], "flip")) b->flip = 1;
 			else if (!strcmp (w [j], "shape") && j + 1 < n) snprintf (b->shape, sizeof b->shape, "%s", w [++ j]);
 			else if (PN [k] && j + 1 < n) {
 				char *v = w [++ j];
@@ -872,13 +873,32 @@ void conv_run (Project *p) {
 				fr = fg->out;
 				mode = (e->mode & 0x47) | (fg->face ? 0x10 : 0);
 			}
-			buf_add (&maps, b->id);
-			for (k = 0; k < 5; k ++) buf_add (&maps, e->v [k]);
+			{               /* a box / span drawn up or left: the engine
+			                   gets it in order, and (sprites) starts at
+			                   that corner: MODE +32 at X2, +128 at Y2 */
+				int v [5], box = !strcmp (b->shape, "box");
+				memcpy (v, e->v, sizeof v);
+				if (b->flip && v [2] < v [0]) {         /* (list.txt: flip) */
+					int x = v [0]; v [0] = v [2]; v [2] = x;
+					mode |= 0x20; p->en_flip = 1;
+				}
+				if (b->flip && box && v [3] < v [1]) {
+					int y = v [1]; v [1] = v [3]; v [3] = y;
+					mode |= 0x80; p->en_flip = 1;
+				}
+				buf_add (&maps, b->id);
+				for (k = 0; k < 5; k ++) buf_add (&maps, v [k]);
+			}
 			buf_add (&maps, fr);
 			buf_add (&maps, mode);
 		}
 	}
 	for (t = 0; t < 256; t ++) if (p->tile_keep [t]) p->tile_used [t] = 1;
+	if ((config_int (&p->cfg, "ITEMS", 0) > 0 && config_int (&p->cfg, "ITEMS_X", 0) != 255) || p->use_a [0x32]) {
+		int c0 = config_int (&p->cfg, "ITEM_CHAR", 192);     /* the items' tiles: 4 each */
+		for (t = c0; t < c0 + 4 * p->item_max && t < 256; t ++) p->tile_used [t] = 1;
+		if (c0 + 4 * p->item_max > 256) die ("config.h", 0, "ITEM_CHAR + 4 x items (%d) goes past tile 255", p->item_max);
+	}
 	if (p->push_tile)                       /* one tile of the block in use: all four */
 		for (t = 0; t < 4; t ++) if (p->tile_used [p->push_tile + t])
 			for (j = 0; j < 4; j ++) p->tile_used [p->push_tile + j] = 1;
@@ -961,7 +981,10 @@ void conv_run (Project *p) {
 			if (p->use_c [i]) fprintf (f, "#define USE_C_%02X\n", i);
 			if (p->use_a [i]) fprintf (f, "#define USE_A_%02X\n", i);
 		}
+		if (p->en_write) fprintf (f, "#define SC_EN_WRITE\n");
+		if (p->en_i) fprintf (f, "#define SC_EN_I\n");
 	}
+	if (p->en_flip) fprintf (f, "#define EN_FLIP\n");
 	fprintf (f, "\nextern unsigned char tiles [];\nextern unsigned char tiles_idx [];\n");
 	fprintf (f, "extern unsigned char tp_bits [];\nextern unsigned char tp_list [];\nextern unsigned char tp_frames [];\nextern unsigned char tp_crumble [];\n");
 	fprintf (f, "extern unsigned char sprite_frames [];\nextern unsigned int sprite_ftab [];\n");

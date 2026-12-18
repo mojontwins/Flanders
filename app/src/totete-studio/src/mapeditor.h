@@ -71,6 +71,6 @@ public:
 	void test_link (const std::string &a, int side, const std::string &b, bool both);
 	void test_add () { add_room (40, 200); }
 	void do_rename (int i, const char *name);
-	void do_delete (int i);
+	void do_delete (int i, bool drawing = false);   // drawing: its design in rooms.txt too
 	int find (const std::string &n) const { return map.find (n); }
 };

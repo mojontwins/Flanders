@@ -1,6 +1,8 @@
 # TOTETE behaviours: NAME ID KIND [harmless] [carries] [shape S] [X1 "label"...]
 #   KIND sprite: the map line ends FIGURE INK; tiles: TILE ATTR (no sprite)
 #   harmless: touching it is no hit; carries: the player stands on it.
+#   flip: X2 may be left of X1 (a box: Y2 above Y1 too): the build puts
+#   them in order, and the baddie still starts at X1, Y1 (the far corner).
 #   shape: how editors draw its parameters: path (X1,Y1 to X2,Y2), span
 #   (X1 to X2 along row Y1), box ((X1,Y1)-(X2,Y2)), fall (at X1 from Y1
 #   down to Y2), cells (characters (X1,Y1)-(X2,Y2)). X1 Y1 X2 Y2 SPEED
@@ -39,11 +41,11 @@
 #             if Y2 isn't 0 (Y2: strength, 6 about 2 chars, 8 about 4);
 #             starts at (X2,Y1), back there if it falls out of the room
 linear    1  sprite                     shape path
-chaser    2  sprite                     shape span
-random    3  sprite                     shape span
+chaser    2  sprite                     shape span  flip
+random    3  sprite                     shape span  flip
 drop      4  sprite                     shape fall  X2 "wait (frames)"
 ghost     5  sprite                     shape span  SPEED "time shown (x 8 frames)"
-bouncer   6  sprite                     shape box
+bouncer   6  sprite                     shape box   flip
 hopper    7  sprite                     shape span  Y2 "hop height"
 platform  8  sprite harmless carries    shape path
 faller    9  sprite                     shape box
@@ -56,19 +58,19 @@ walker    15 sprite                     shape span  Y2 "jump (0: none, 6-8)"
 
 # What the Studio's baddie form says about each one
 help    linear   "Back and forth between (X1, Y1) and (X2, Y2), SPEED pixels a frame."
-help_es linear   "Va y viene entre (X1, Y1) y (X2, Y2), SPEED pÌxeles por frame."
-help    chaser   "Along row Y1, between X1 and X2, towards the player."
-help_es chaser   "Por la fila Y1, entre X1 y X2, hacia el jugador."
-help    random   "Along row Y1, between X1 and X2, turning at random."
-help_es random   "Por la fila Y1, entre X1 y X2, girando al azar."
+help_es linear   "Va y viene entre (X1, Y1) y (X2, Y2), SPEED p√≠xeles por frame."
+help    chaser   "Along row Y1, between X1 and X2, towards the player. X2 can go left of X1: it then starts at X1, the right end."
+help_es chaser   "Por la fila Y1, entre X1 y X2, hacia el jugador. X2 puede ir a la izquierda de X1: entonces empieza en X1, el extremo derecho."
+help    random   "Along row Y1, between X1 and X2, turning at random. X2 can go left of X1: it then starts at X1, the right end."
+help_es random   "Por la fila Y1, entre X1 y X2, girando al azar. X2 puede ir a la izquierda de X1: entonces empieza en X1, el extremo derecho."
 help    drop     "Falls from (X1, Y1) down to Y2, splashes, then waits X2 frames."
 help_es drop     "Cae desde (X1, Y1) hasta Y2, salpica y espera X2 frames."
 help    ghost    "Shows up at a random column between X1 and X2 on row Y1, for SPEED x 8 frames."
 help_es ghost    "Aparece en una columna al azar entre X1 y X2 en la fila Y1, durante SPEED x 8 frames."
-help    bouncer  "Bounces diagonally inside the box (X1, Y1)-(X2, Y2)."
-help_es bouncer  "Rebota en diagonal dentro de la caja (X1, Y1)-(X2, Y2)."
+help    bouncer  "Bounces diagonally inside the box (X1, Y1)-(X2, Y2). X2, Y2 can go up or left of X1, Y1: the box grows that way and it starts at X1, Y1."
+help_es bouncer  "Rebota en diagonal dentro de la caja (X1, Y1)-(X2, Y2). X2, Y2 pueden ir arriba o a la izquierda de X1, Y1: la caja crece hacia all√≠ y empieza en X1, Y1."
 help    hopper   "Along row Y1, between X1 and X2, hopping Y2 pixels high."
-help_es hopper   "Por la fila Y1, entre X1 y X2, dando saltitos de Y2 pÌxeles."
+help_es hopper   "Por la fila Y1, entre X1 y X2, dando saltitos de Y2 p√≠xeles."
 help    platform "Like linear, but harmless: the player can stand on it and is carried."
 help_es platform "Como linear, pero inofensiva: el jugador puede subirse y lo lleva."
 help    faller   "Drops at a random column between X1 and X2, from Y1 down to Y2, then walks."
@@ -82,6 +84,6 @@ help_es flood    "Las filas de (X1, Y1)-(X2, Y2), en caracteres, se llenan una a
 help    rain     "Falls from Y1 to Y2 at a random column between X1 and X2, again and again. RAIN counts the drops; RESPAWN in PLAYER HIT makes a touch a catch."
 help_es rain     "Cae de Y1 a Y2 en una columna al azar entre X1 y X2, una y otra vez. RAIN cuenta las gotas; RESPAWN en PLAYER HIT hace que tocarla sea cogerla."
 help    item     "Stands at (X1, Y1). Touching it runs PLAYER HIT (EN_T = item). It is gone as soon as flag X2 isn't 0, so set that flag in the script when it is taken (OVERRIDE HIT, %FLAG = 1). Flag 255: always there."
-help_es item     "Est· en (X1, Y1). Tocarlo ejecuta PLAYER HIT (EN_T = item). Desaparece en cuanto el flag X2 no es 0: pon ese flag en el script al cogerlo (OVERRIDE HIT, %FLAG = 1). Flag 255: siempre est·."
+help_es item     "Est√° en (X1, Y1). Tocarlo ejecuta PLAYER HIT (EN_T = item). Desaparece en cuanto el flag X2 no es 0: pon ese flag en el script al cogerlo (OVERRIDE HIT, %FLAG = 1). Flag 255: siempre est√°."
 help    walker   "Goes after the player on foot between X1 and X2, starting at (X2, Y1). Y2 not 0: it jumps (6 about 2 characters, 8 about 4)."
 help_es walker   "Persigue al jugador a pie entre X1 y X2, empezando en (X2, Y1). Y2 distinto de 0: salta (6 unos 2 caracteres, 8 unos 4)."

@@ -1,6 +1,7 @@
 /*
  * TOTETE Studio - projtree.cxx
  */
+#include <cstring>
 #include "projtree.h"
 #include "files.h"
 #include "i18n.h"
@@ -81,17 +82,38 @@ void ProjectTree::scan (const std::string &d) {
 		auto w = words (l);
 		if (w.size () >= 2 && w [0] == "sfx") add (fSfx, IK_SFX, w [1], sfx, w [1]);
 	}
+	bool st_title = false, st_won = false, st_over = false;    /* stories doing the title / the endings */
 	{
 		std::string st = join (d, "gfx/stories.txt"), fSt = tr ("tree.stories");
 		add ("", IK_STORY, fSt, st);
 		for (const std::string &l : read_lines (st)) {
 			auto w = words (l);
 			if (w.size () >= 2 && (w [0] == "story" || w [0] == "screen" || w [0] == "figure")) add (fSt, IK_STORY, w [1], st, w [1]);
+			if (w.size () == 2 && w [0] == "title") st_title = true;
+			if (w.size () == 2 && w [0] == "won") st_won = true;
+			if (w.size () == 2 && w [0] == "over") st_over = true;
 		}
 	}
 	add ("", IK_MUSIC, tr ("tree.music"), join (d, cpc ? "sound/title.wyz" : "sound/title.txt"));
+	/* the game's code: the usual four, then every other .h / .c of the
+	   game's folder (extern.h, its data...); one a story replaces says so */
 	for (const char *f : { "title.h", "ending.h", "hud.h", "user.h" })
-		if (file_exists (join (d, f))) add (fSrc, IK_TEXT, f, join (d, f));
+		if (file_exists (join (d, f))) {
+			bool unused = (!strcmp (f, "title.h") && st_title) || (!strcmp (f, "ending.h") && st_won && st_over);
+			add (fSrc, IK_TEXT, unused ? trf ("tree.src_unused", f) : std::string (f), join (d, f));
+		}
+	{
+		std::vector<std::string> more;
+		std::error_code e;
+		for (auto it = fs::directory_iterator (d, e); it != fs::directory_iterator (); it.increment (e)) {
+			std::string n = it->path ().filename ().string (), ext = it->path ().extension ().string ();
+			if (!it->is_regular_file () || (ext != ".h" && ext != ".c")) continue;
+			if (n == "config.h" || n == "title.h" || n == "ending.h" || n == "hud.h" || n == "user.h") continue;
+			more.push_back (n);
+		}
+		std::sort (more.begin (), more.end ());
+		for (const std::string &n : more) add (fSrc, IK_TEXT, n, join (d, n));
+	}
 	/* the game's own engine */
 	std::string eng = join (d, "engine");
 	if (dir_exists (eng)) {

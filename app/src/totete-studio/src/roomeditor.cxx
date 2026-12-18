@@ -414,7 +414,9 @@ public:
 			fl_color (c);
 			fl_line_style (FL_DASH, s ? 2 : 1);
 			if (bh && bh->tiles) {
-				fl_rect (ox + hs [0].first * z, oy + hs [0].second * z, (hs [1].first - hs [0].first + 1) * z, (hs [1].second - hs [0].second + 1) * z);
+				int x0 = std::min (hs [0].first, hs [1].first), x1 = std::max (hs [0].first, hs [1].first);
+				int y0 = std::min (hs [0].second, hs [1].second), y1 = std::max (hs [0].second, hs [1].second);
+				fl_rect (ox + x0 * z, oy + y0 * z, (x1 - x0 + 1) * z, (y1 - y0 + 1) * z);
 			} else {
 				int f = ed->figure (b.fig);
 				int fr = f >= 0 ? ed->figs [f].first : -1;
@@ -422,9 +424,12 @@ public:
 					fl_line (ox + (hs [0].first + 8) * z, oy + (hs [0].second + 8) * z, ox + (hs [1].first + 8) * z, oy + (hs [1].second + 8) * z);
 					draw_sprite (fr, hs [1].first, hs [1].second, b.ink, true);
 				} else if (shape == "span") {
-					fl_line (ox + b.v [0] * z, oy + (b.v [1] + 16) * z + 2, ox + (b.v [2] + 16) * z, oy + (b.v [1] + 16) * z + 2);
+					int x0 = std::min (b.v [0], b.v [2]), x1 = std::max (b.v [0], b.v [2]);   /* (drawn left: flip) */
+					fl_line (ox + x0 * z, oy + (b.v [1] + 16) * z + 2, ox + (x1 + 16) * z, oy + (b.v [1] + 16) * z + 2);
 				} else if (shape == "box") {
-					fl_rect (ox + b.v [0] * z, oy + b.v [1] * z, (b.v [2] - b.v [0] + 16) * z, (b.v [3] - b.v [1] + 16) * z);
+					int x0 = std::min (b.v [0], b.v [2]), x1 = std::max (b.v [0], b.v [2]);   /* (drawn up or left: flip) */
+					int y0 = std::min (b.v [1], b.v [3]), y1 = std::max (b.v [1], b.v [3]);
+					fl_rect (ox + x0 * z, oy + y0 * z, (x1 - x0 + 16) * z, (y1 - y0 + 16) * z);
 				} else if (shape == "fall") {
 					fl_line (ox + (b.v [0] + 8) * z, oy + (b.v [1] + 16) * z, ox + (b.v [0] + 8) * z, oy + (b.v [3] + 16) * z);
 				}
@@ -917,11 +922,36 @@ void RoomEditor::load_lists () {
 		if (w.size () < 2 || !isdigit ((unsigned char) w [0][0])) continue;
 		figs.push_back ({ w [1], atoi (w [0].c_str ()), w.size () > 2 && w [2] == "face" });
 	}
-	max_enemies = 3;
-	for (const std::string &l : read_lines (join (dir, "config.h"))) {
-		config_define (l, "MAX_ENEMIES", max_enemies);
-	}
+	read_max ();
 	sprites.load (join (dir, "gfx/sprites.png"));
+}
+
+void RoomEditor::read_max () {
+	max_enemies = 3;
+	for (const std::string &l : read_lines (join (dir, "config.h"))) config_define (l, "MAX_ENEMIES", max_enemies);
+}
+
+/* config.h: its MAX_ENEMIES line to n (one added if there is none); the
+   Configuration editor reloads it */
+bool RoomEditor::raise_max (int n) {
+	std::string path = join (dir, "config.h"), out;
+	bool done = false;
+	for (const std::string &l : read_lines (path)) {
+		int v;
+		if (!done && config_define (l, "MAX_ENEMIES", v)) {
+			size_t p = l.find ("MAX_ENEMIES") + 11;
+			while (p < l.size () && (l [p] == ' ' || l [p] == '\t')) p ++;
+			size_t q = p;
+			while (q < l.size () && isdigit ((unsigned char) l [q])) q ++;
+			out += l.substr (0, p) + std::to_string (n) + l.substr (q) + "\n";
+			done = true;
+		} else out += l + "\n";
+	}
+	if (!done) out += "#define MAX_ENEMIES     " + std::to_string (n) + "\n";
+	if (!write_file (path, out)) { fl_alert ("%s", trf ("msg.cant_write", path).c_str ()); return false; }
+	max_enemies = n;
+	if (g_file_changed) g_file_changed (path);
+	return true;
 }
 
 void RoomEditor::gfx_changed () {
@@ -1178,6 +1208,7 @@ void RoomEditor::fill_baddie_list () {
 	}
 	if (bsel >= 0 && bsel < blist->size ()) blist->select (bsel + 1);
 	static std::string t;
+	read_max ();                        /* (changed in Configuration meanwhile?) */
 	t = trf ("room.baddies_count", std::to_string (n), std::to_string (max_enemies));
 	if (mi < 0) t = tr ("room.not_in_map");
 	bnote->copy_label (t.c_str ());
@@ -1346,7 +1377,12 @@ void RoomEditor::add_baddie () {
 	if (mi < 0) { fl_alert ("%s", tr ("room.not_in_map")); return; }
 	int n = 0;
 	for (auto &b : bads) if (!b.is_raw) n ++;
-	if (n >= max_enemies && fl_choice ("%s", tr ("button.cancel"), tr ("room.add"), 0, trf ("room.too_many", std::to_string (max_enemies)).c_str ()) != 1) return;
+	read_max ();
+	if (n >= max_enemies) {             /* past it: raise MAX_ENEMIES (8 at most) */
+		if (n >= 8) { fl_alert ("%s", tr ("room.too_many8")); return; }
+		if (fl_choice ("%s", tr ("button.cancel"), tr ("room.add"), 0, trf ("room.too_many", std::to_string (max_enemies), std::to_string (n + 1)).c_str ()) != 1) return;
+		if (!raise_max (n + 1)) return;
+	}
 	int k = c_beh->value ();
 	if (k < 0 || k >= (int) behs.size ()) return;
 	snapshot ();
@@ -1495,6 +1531,7 @@ void RoomEditor::optimise () {
    this editor saved it) */
 void RoomEditor::activated () {
 	if (!modified && (file_stamp (map_path) != st_map || file_stamp (rooms_path) != st_rooms)) reload ();
+	else fill_baddie_list ();           /* (MAX_ENEMIES may have changed) */
 }
 
 /* a room that draws a shared design ("uses" in map.txt): what is drawn

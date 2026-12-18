@@ -47,6 +47,7 @@ typedef struct {
 	int tiles;                          /* 1: FIGURE is a tile, INK an attribute (toggle) */
 	int harmless;                       /* touching it doesn't hit the player */
 	int carries;                        /* the player can stand on it */
+	int flip;                           /* list.txt flip: X2 < X1 (box: Y2 < Y1) starts there */
 	char shape [16];                    /* how editors draw its parameters:
 	                                       path span box fall cells (list.txt) */
 	char label [5][48];                 /* X1 Y1 X2 Y2 SPEED, when they mean
@@ -144,6 +145,10 @@ typedef struct {
 	int has_script, has_stories;
 	Buf sc_index, sc_data, sc_texts;
 	int use_c [256], use_a [256];
+	int item_max;
+	int en_write;                       /* the script writes EN_T or EN_I */
+	int en_i;                           /* the script names EN_I (or writes EN_T) */
+	int en_flip;                        /* a baddie starts at its box's X2 or Y2 */                       /* the highest item number the script writes */
 	int has_s [8];                      /* by section kind, see scc.c */
 
 	/* sound (sfx.c) and the title song */

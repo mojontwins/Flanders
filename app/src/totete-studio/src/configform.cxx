@@ -153,9 +153,9 @@ struct ConfigEditor::Row {
 	static void cb (Fl_Widget *, void *d) { Row *r = (Row *) d; r->ed->changed (r); }
 
 	void create (int X, int Y) {
-		label = new Fl_Box (X, Y, 250, 26);
+		label = new Fl_Box (X, Y, 340, 26);       /* (long Spanish labels fit) */
 		label->align (FL_ALIGN_RIGHT | FL_ALIGN_INSIDE);
-		int cx = X + 258;
+		int cx = X + 348;
 		const std::string &t = o->type;
 		if (t == "number" || t == "attr_num") {
 			Fl_Spinner *s = new Fl_Spinner (cx, Y, 90, 26);
@@ -196,7 +196,7 @@ struct ConfigEditor::Row {
 			Fl_Check_Button *fl = new Fl_Check_Button (cx + 310, Y, 80, 26);
 			for (Fl_Widget *x : { (Fl_Widget *) ink, (Fl_Widget *) paper, (Fl_Widget *) br, (Fl_Widget *) fl }) { x->callback (cb, this); w.push_back (x); }
 		}
-		help = new Fl_Box (cx, Y + 26, 500, 18);
+		help = new Fl_Box (cx, Y + 26, 640, 18);
 		help->align (FL_ALIGN_LEFT | FL_ALIGN_INSIDE | FL_ALIGN_CLIP);
 		help->labelsize (11);
 	}
@@ -347,6 +347,8 @@ void ConfigEditor::build () {
 	new Fl_Box (X, Y, 10, 16);
 	scroll->end ();
 }
+
+void ConfigEditor::test_scroll (int y) { scroll->scroll_to (0, y); redraw (); }
 
 void ConfigEditor::reload () {
 	lines = read_lines (path);

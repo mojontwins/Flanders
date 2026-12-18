@@ -40,10 +40,12 @@ class ConfigEditor : public Editor {
 	void changed (Row *r);
 	friend struct Row;
 public:
+	void test_scroll (int y);           // --test: configscroll:Y
 	std::function<void ()> open_text;
 	ConfigEditor (int x, int y, int w, int h, const std::string &config_h, const std::string &config_def);
 	~ConfigEditor ();
 	bool dirty () const override { return modified; }
+	bool autosave () const override { return true; }    // (the room editor reads MAX_ENEMIES from it)
 	bool save () override;
 	void reload () override;
 	void relabel () override;
